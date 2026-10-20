@@ -11,6 +11,17 @@
 ! below-cloud washout by falling precipitation,
 ! and evaporative release in a bottom-up column sweep (WASHO),
 ! accumulating wet-removal tendencies directly into `const_tend`.
+!
+! RUN (the CAM reference is neu_wetdep_tend, called from chemistry.F90
+! BEFORE gas-phase chemistry with the shared ptend and a single apply):
+! the difference-form tendency accumulates into the shared constituent
+! tendency array. Suite placement mirrors CAM: this scheme runs before
+! the gas-phase chemistry chain (which solves from the same
+! pre-deposition state) and the accumulated tendency is applied once
+! afterwards, reproducing CAM's single ptend apply; an in-place update
+! here would instead feed post-removal concentrations to chemistry.
+! cmfdqr is CAM's RPRDTOT: consume the deep+shallow sum produced by
+! convect_shallow_sum_to_deep rather than re-summing here.
 module gas_wetdep_neu_ccpp
   use ccpp_kinds, only: kind_phys
 
