@@ -96,18 +96,21 @@
   </entry>
 
   <entry id="flbc_list">
-    <type>char*16(30)</type>
+    <type>char*16(100)</type>
     <category>chemistry</category>
     <group>chem_lbc</group>
     <standard_name>list_of_species_for_lower_boundary_conditions</standard_name>
     <units>none</units>
     <desc>
       List of species whose lower boundary conditions are prescribed from
-      flbc_file.
+      flbc_file. Each name must be a registered constituent.
 
-      Currently only greenhouse gas species are supported:
+      The scheme itself fills only the greenhouse gas species:
       'CO2', 'CH4', 'N2O', 'CFC11', 'CFC12',
       and 'CFC11eq' (CFC11 equivalent, which fills the CFC11 constituent).
+      Any other name is a chemistry species whose bottom-layer value a
+      chemistry scheme in the suite applies (e.g. chem_fixed_lower_bc); such
+      a name is an error without that scheme.
     </desc>
     <values>
       <value>''</value>
