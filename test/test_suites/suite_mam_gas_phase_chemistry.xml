@@ -19,6 +19,10 @@
       chem_mechanism_select     - checks the selection; exports the mechanism sizes
                                   that dimension the chain's suite arrays
       chem_species_map          - species -> constituent map, molar mass cross-check
+      prescribe_lower_boundary_conditions
+                                - the lower boundary file (CAM's mo_flbc) and its
+                                  time window; chem_fixed_lower_bc claims the
+                                  mechanism species of flbc_list from it
       prescribed_oxidants       - O3/OH/NO3/HO2 (the mechanism's prescribed invariants)
       mam_mode_metadata, chem_vmr_metadata (membership from the species map),
       mam_gasaerexch_setup, to_be_ccppized_temporary (wv_sat_init for newnuc),
@@ -62,6 +66,7 @@
     <scheme>chem_mechanism_trop_strat_mam5_t1s1</scheme>
     <scheme>chem_mechanism_select</scheme>
     <scheme>chem_species_map</scheme>
+    <scheme>prescribe_lower_boundary_conditions</scheme>
     <scheme>prescribed_oxidants</scheme>
 
     <scheme>mam_mode_metadata</scheme>

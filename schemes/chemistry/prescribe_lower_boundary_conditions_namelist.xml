@@ -92,6 +92,11 @@
     <values>
       <value>UNSET</value>
       <value sim_type="historical">${DIN_LOC_ROOT}/atm/waccm/lb/LBC_1750-2015_CMIP6_GlobAnnAvg_c180926.nc</value>
+      <!-- Chemistry mechanisms (CAM's chem_surfvals_nl defaults for the
+           trop_strat family); the last matching value wins, so these follow
+           the sim_type value. -->
+      <value chem_mechanism="trop_strat_mam5_t1s1">${DIN_LOC_ROOT}/atm/waccm/lb/LBC_1765-2100_1.9x2.5_CCMI_RCP60_za_RNOCStrend_c141002.nc</value>
+      <value chem_mechanism="trop_strat_mam5_t4s2">${DIN_LOC_ROOT}/atm/waccm/lb/LBC_1765-2100_1.9x2.5_CCMI_RCP60_za_RNOCStrend_c141002.nc</value>
     </values>
   </entry>
 
@@ -115,6 +120,10 @@
     <values>
       <value>''</value>
       <value sim_type="historical">'CO2','CH4','N2O','CFC11eq','CFC12'</value>
+      <!-- Chemistry mechanisms: CAM build-namelist's trop_strat list plus OCS
+           and SF6, which these mechanisms carry; the last matching value wins. -->
+      <value chem_mechanism="trop_strat_mam5_t1s1">'CCL4','CF2CLBR','CF3BR','CFC11','CFC113','CFC12','CH3BR','CH3CCL3','CH3CL','CH4','CO2','H2','HCFC22','N2O','CFC114','CFC115','HCFC141B','HCFC142B','CH2BR2','CHBR3','H2402','OCS','SF6'</value>
+      <value chem_mechanism="trop_strat_mam5_t4s2">'CCL4','CF2CLBR','CF3BR','CFC11','CFC113','CFC12','CH3BR','CH3CCL3','CH3CL','CH4','CO2','H2','HCFC22','N2O','CFC114','CFC115','HCFC141B','HCFC142B','CH2BR2','CHBR3','H2402','OCS','SF6'</value>
     </values>
   </entry>
 
