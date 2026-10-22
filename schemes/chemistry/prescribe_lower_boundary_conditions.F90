@@ -2,21 +2,20 @@
 !
 ! Reads a CHEM_LBC_FILE dataset of surface mole fractions
 ! on a zonal-mean (lat x time) or longitude-latitude (lon x lat x time) grid
-! and, every timestep, updates each species in flbc_list based on its
-! constituent's advected flag:
-!  - non-advected: the time-interpolated global-mean volume mixing ratio (vmr)
-!    is written as a whole-column uniform mass mixing ratio.
+! and advances its read window every timestep. Each species in flbc_list is
+! either claimed by the scheme that applies it, or filled here:
 !
-!  - advected (prognostic chemistry): the time-interpolated per-column value
-!    is pinned into the bottom two vertical levels as a dry mass mixing ratio.
+!  - A chemistry scheme that applies the lower boundary itself (CAM's
+!    flbc_set overwrites the bottom-layer vmr of the mechanism species inside
+!    the chemistry step) claims its species with lbc_claim_species in its
+!    init phase and reads their per-column values with lbc_column_vmr in its
+!    run phase. Claimed species are left alone here.
 !
-! A chemistry scheme that applies the lower boundary itself (CAM's flbc_set
-! overwrites the bottom-layer vmr of the mechanism species inside the
-! chemistry step) claims its species with lbc_claim_species in its init phase
-! and reads their per-column values with lbc_column_vmr in its run phase.
-! Claimed species are left alone here. Only the greenhouse gases whose molar
-! mass radiation_utils knows can be filled here; any other listed constituent
-! must be claimed.
+!  - An unclaimed species must be a non-advected greenhouse gas (only the
+!    greenhouse gas molar masses are known, through radiation_utils): its time-interpolated
+!    global-mean volume mixing ratio is written as a whole-column uniform
+!    mass mixing ratio, CAM's chem_surfvals/ghg_data fill of the radiation
+!    gases. Any other unclaimed species is an error at the first timestep.
 !
 ! The scheme is inactive unless flbc_file is set.
 !
@@ -52,7 +51,7 @@ module prescribe_lower_boundary_conditions
      character(len=16)            :: species = ' '   ! species name as given in flbc_list
      character(len=32)            :: fldname = ' '   ! netCDF variable name in flbc_file
      integer                      :: const_idx = -1  ! constituent array index the species fills
-     logical                      :: is_advected = .false. ! advected constituent: pin bottom levels instead of global-mean fill
+     logical                      :: is_advected = .false. ! advected constituent: must be claimed, never filled here
      logical                      :: is_ghg = .false. ! greenhouse gas with a molar mass known to radiation_utils
      logical                      :: claimed = .false. ! applied by a chemistry scheme, skipped here
      real(kind_phys)              :: mmr_factor = 1._kind_phys ! conversion factor: vmr -> mass mixing ratio w.r.t. dry air
@@ -307,12 +306,14 @@ contains
         return
       end if
 
-      ! Bottom-boundary pinning writes the constituent as a dry mass mixing ratio;
-      ! require consistency:
-      if (flbcs(m)%is_advected .and. .not. (is_mass_mmr .and. is_dry_mmr)) then
-        errmsg = subname // ': advected constituent for flbc_list member "' // &
+      ! The global-mean fill writes the constituent as a dry mass mixing ratio;
+      ! require consistency for the fill candidates (claimed species are
+      ! applied in vmr by their claimant):
+      if (flbcs(m)%is_ghg .and. .not. flbcs(m)%is_advected .and. &
+          .not. (is_mass_mmr .and. is_dry_mmr)) then
+        errmsg = subname // ': non-advected constituent for flbc_list member "' // &
                  trim(flbcs(m)%species) // '" is not a dry mass mixing ratio;' // &
-                 ' lower-boundary pinning is only implemented for that convention'
+                 ' the global-mean fill is only implemented for that convention'
         errflg = 1
         return
       end if
@@ -324,6 +325,9 @@ contains
         return
       end if
 
+      ! Only the greenhouse gases have a molar mass here, so only they can be
+      ! filled by this scheme; anything else must be claimed by a chemistry
+      ! scheme before the first timestep, which is checked in timestep_init.
       if (flbcs(m)%is_ghg) then
         ! conversion factor from vmr to mass mixing ratio w.r.t. dry air:
         ! get_molar_mass_ratio returns (molar mass of dry air)/(molar mass of species)
@@ -332,15 +336,6 @@ contains
           return
         end if
         flbcs(m)%mmr_factor = 1._kind_phys/flbcs(m)%mmr_factor
-      else if (.not. flbcs(m)%is_advected) then
-        ! Only the greenhouse gases have a molar mass here, so only they can
-        ! fill a non-advected constituent; anything else is a chemistry
-        ! species that a chemistry scheme must claim before the first timestep.
-        errmsg = subname // ': flbc_list member "' // trim(flbcs(m)%species) // &
-                 '" is not a greenhouse gas (CO2, CH4, N2O, CFC11, CFC12, CFC11eq)' // &
-                 ' and its constituent is not advected'
-        errflg = 1
-        return
       end if
 
     end do species_loop
@@ -463,11 +458,10 @@ contains
 !> \section arg_table_prescribe_lower_boundary_conditions_timestep_init  Argument Table
 !! \htmlinclude prescribe_lower_boundary_conditions_timestep_init.html
   subroutine prescribe_lower_boundary_conditions_timestep_init( &
-    ncol, pver, lat, lon, curr_date, curr_sec, constituents, &
+    ncol, lat, lon, curr_date, curr_sec, constituents, &
     errmsg, errflg)
 
     integer,            intent(in)    :: ncol   ! number of columns [count]
-    integer,            intent(in)    :: pver   ! number of vertical layers [count]
     real(kind_phys),    intent(in)    :: lat(:) ! latitude of columns [rad]
     real(kind_phys),    intent(in)    :: lon(:) ! longitude of columns [rad]
     integer,            intent(in)    :: curr_date ! current model date [YYYYMMDD]
@@ -515,9 +509,8 @@ contains
       end if
     end if
 
-    ! Update each species' constituent converted to a dry mass mixing ratio:
-    ! non-advected constituents get a whole-column uniform fill with the global mean vmr;
-    ! advected constituents get the per-column value pinned into the bottom two levels.
+    ! Fill each unclaimed species' non-advected constituent with the global
+    ! mean vmr converted to a whole-column uniform dry mass mixing ratio.
     ! Species claimed by a chemistry scheme are applied there from the same weights.
     call get_dels(curr_date, curr_sec, dels, last, next, errmsg, errflg)
     if (errflg /= 0) then
@@ -539,15 +532,17 @@ contains
         errflg = 1
         return
       end if
+      ! CAM pins an advected species inside the chemistry step (flbc_set), so
+      ! the scheme applying it must claim it; the core never writes one.
       if (flbcs(m)%is_advected) then
-        constituents(:, pver, flbcs(m)%const_idx) = &
-             (flbcs(m)%vmr(:, last) &
-              + dels*(flbcs(m)%vmr(:, next) - flbcs(m)%vmr(:, last)))*flbcs(m)%mmr_factor
-        constituents(:, pver - 1, flbcs(m)%const_idx) = constituents(:, pver, flbcs(m)%const_idx)
-      else
-        call global_mean_vmr(flbcs(m), ncol, dels, last, next, vmr_gmean)
-        constituents(:, :, flbcs(m)%const_idx) = vmr_gmean*flbcs(m)%mmr_factor
+        errmsg = 'prescribe_lower_boundary_conditions_timestep_init: flbc_list member "' // &
+                 trim(flbcs(m)%species) // '" fills an advected constituent, which must be' // &
+                 ' applied by a chemistry scheme (lbc_claim_species) instead of this fill'
+        errflg = 1
+        return
       end if
+      call global_mean_vmr(flbcs(m), ncol, dels, last, next, vmr_gmean)
+      constituents(:, :, flbcs(m)%const_idx) = vmr_gmean*flbcs(m)%mmr_factor
     end do
 
   end subroutine prescribe_lower_boundary_conditions_timestep_init
@@ -847,38 +842,56 @@ contains
     name = flbcs(m)%species
   end function lbc_species_name
 
-  ! Hand listed species m to the caller: timestep_init no longer touches its
+  ! Hand a listed species to the caller: timestep_init no longer touches its
   ! constituent. Called from an init phase that runs after this scheme's.
-  subroutine lbc_claim_species(m, errmsg, errflg)
-    integer,          intent(in)  :: m
+  ! handle is the species' index for lbc_column_vmr, or 0 when the name is
+  ! not in flbc_list (the caller decides whether that is an error).
+  ! Claiming an already-claimed species is an error: every species has
+  ! exactly one applier.
+  subroutine lbc_claim_species(name, handle, errmsg, errflg)
+    character(len=*), intent(in)  :: name
+    integer,          intent(out) :: handle
     character(len=*), intent(out) :: errmsg
     integer,          intent(out) :: errflg
 
+    integer :: m
+
     errmsg = ''
     errflg = 0
-    if (m < 1 .or. m > flbc_cnt) then
-      write(errmsg, '(a,i0,a,i0,a)') 'lbc_claim_species: species index ', m, &
-           ' is outside the flbc_list of ', flbc_cnt, ' species'
-      errflg = 1
-      return
-    end if
-    flbcs(m)%claimed = .true.
+    handle = 0
+    do m = 1, flbc_cnt
+      if (trim(flbcs(m)%species) == trim(name)) then
+        if (flbcs(m)%claimed) then
+          errmsg = 'lbc_claim_species: species "' // trim(name) // &
+                   '" is already claimed by another scheme'
+          errflg = 1
+          return
+        end if
+        flbcs(m)%claimed = .true.
+        handle = m
+        return
+      end if
+    end do
   end subroutine lbc_claim_species
 
-  ! Per-column vmr of listed species m at the current step, interpolated in
+  ! Per-column vmr of a claimed species at the current step, interpolated in
   ! time with the weights of this step's timestep_init: CAM's flbc_set
   ! expression, so a caller writing it into its bottom layer matches CAM.
-  subroutine lbc_column_vmr(m, ncol, vmr_out, errmsg, errflg)
-    integer,          intent(in)  :: m
+  ! handle comes from lbc_claim_species.
+  subroutine lbc_column_vmr(handle, ncol, vmr_out, errmsg, errflg)
+    integer,          intent(in)  :: handle
     integer,          intent(in)  :: ncol       ! number of columns [count]
     real(kind_phys),  intent(out) :: vmr_out(:) ! (ncol) [mol mol-1]
     character(len=*), intent(out) :: errmsg
     integer,          intent(out) :: errflg
 
+    integer :: m
+
     errmsg = ''
     errflg = 0
+    m = handle
     if (m < 1 .or. m > flbc_cnt) then
-      write(errmsg, '(a,i0,a,i0,a)') 'lbc_column_vmr: species index ', m, &
+      write(errmsg, '(a,i0,a,i0,a)') 'lbc_column_vmr: species handle ', m, &
            ' is outside the flbc_list of ', flbc_cnt, ' species'
       errflg = 1
       return

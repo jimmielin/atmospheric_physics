@@ -22,7 +22,7 @@ module chem_fixed_lower_bc
   public :: chem_fixed_lower_bc_run
 
   integer              :: nlbc = 0      ! claimed mechanism species
-  integer, allocatable :: lbc_ndx(:)    ! their index in the lower boundary list
+  integer, allocatable :: lbc_ndx(:)    ! their claim handle for lbc_column_vmr
   integer, allocatable :: lbc_slot(:)   ! their slot in the working vmr (constituent index)
 
 contains
@@ -40,7 +40,7 @@ contains
     character(len=*), intent(out) :: errmsg
     integer,          intent(out) :: errflg
 
-    integer           :: m, n, spc, slot
+    integer           :: m, n, spc, slot, handle
     character(len=16) :: name
 
     errmsg = ''
@@ -75,11 +75,16 @@ contains
        ! the working vmr is in constituent order, so the species map gives the slot (CAM: map2chm)
        slot = chem_spc_cnst_ndx( spc )
        if( slot < 1 ) cycle
-       nlbc = nlbc + 1
-       lbc_ndx(nlbc)  = m
-       lbc_slot(nlbc) = slot
-       call lbc_claim_species( m, errmsg, errflg )
+       call lbc_claim_species( trim( name ), handle, errmsg, errflg )
        if( errflg /= 0 ) return
+       if( handle < 1 ) then
+          errflg = 1
+          errmsg = 'chem_fixed_lower_bc_init: could not claim listed species "' // trim( name ) // '"'
+          return
+       end if
+       nlbc = nlbc + 1
+       lbc_ndx(nlbc)  = handle
+       lbc_slot(nlbc) = slot
     end do
 
     if( amIRoot ) then
