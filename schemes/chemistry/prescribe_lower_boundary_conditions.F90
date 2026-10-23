@@ -169,7 +169,7 @@ contains
     integer            :: yr, mon, day
     integer            :: wrk_date, wrk_sec
     real(kind_phys)    :: wrk_time
-    character(len=32)  :: mw_species
+    character(len=32)  :: target_constituent_name
     logical            :: is_mass_mmr, is_dry_mmr
     real(kind_phys), allocatable :: file_lat(:)
     real(kind_phys)    :: d2r
@@ -262,8 +262,9 @@ contains
       flbcs(m)%species = trim(flbc_list(m))
       flbcs(m)%is_ghg = any(ghg_names == flbc_list(m))
 
-      ! netCDF variable naming: CFC11 and CFC12 are
-      ! stored under their chemical formulas.
+      ! netCDF variable naming: CFC11 and CFC12 are stored under their chemical formulas.
+      !REMOVECAM: in the distant future where we have the opportunity to restructure input files
+      ! we should remove this semi-permanent quirk.
       if (trim(flbcs(m)%species) == 'CFC11') then
         flbcs(m)%fldname = 'CFCL3_LBC'
       else if (trim(flbcs(m)%species) == 'CFC12') then
@@ -271,18 +272,17 @@ contains
       else
         flbcs(m)%fldname = trim(flbcs(m)%species)//'_LBC'
       end if
+      !REMOVECAM_END
 
-      ! CFC11eq fills the CFC11 constituent; every other species fills the
-      ! constituent matching its own name.  The molar mass of the filled
-      ! constituent is used for the vmr -> mmr conversion.
+      ! CFC11eq fills the CFC11 constituent.
+      ! Every other species fills the constituent matching its own name.
+      ! The molar mass of the filled constituent is used for the vmr -> mmr conversion.
+      target_constituent_name = trim(flbcs(m)%species)
       if (trim(flbcs(m)%species) == 'CFC11eq') then
-        mw_species = 'CFC11'
-      else
-        mw_species = trim(flbcs(m)%species)
+        target_constituent_name = 'CFC11'
       end if
 
-      ! find the constituent whose standard name is the species name
-      call ccpp_constituent_index(trim(mw_species), flbcs(m)%const_idx, errflg, errmsg)
+      call ccpp_constituent_index(trim(target_constituent_name), flbcs(m)%const_idx, errflg, errmsg)
       if (errflg /= 0) then
         return
       end if
@@ -318,6 +318,7 @@ contains
         return
       end if
 
+      ! Consistency check: ensure we are not filling the same constituent from two LBC entries
       if (any(flbcs(1:m - 1)%const_idx == flbcs(m)%const_idx)) then
         errmsg = subname // ': flbc_list members "' // trim(flbcs(m)%species) // &
                  '" and another entry (CFC11 and CFC11eq?) fill the same constituent'
@@ -331,7 +332,7 @@ contains
       if (flbcs(m)%is_ghg) then
         ! conversion factor from vmr to mass mixing ratio w.r.t. dry air:
         ! get_molar_mass_ratio returns (molar mass of dry air)/(molar mass of species)
-        call get_molar_mass_ratio(trim(mw_species), flbcs(m)%mmr_factor, errmsg, errflg)
+        call get_molar_mass_ratio(trim(target_constituent_name), flbcs(m)%mmr_factor, errmsg, errflg)
         if (errflg /= 0) then
           return
         end if
