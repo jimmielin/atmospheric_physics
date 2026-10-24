@@ -1,27 +1,22 @@
-! Prescribe time-varying chemical lower boundary (or total column) conditions.
+! Read time-varying chemical lower boundary conditions and serve them to the
+! schemes that apply them.
 !
-! Reads a CHEM_LBC_FILE dataset of surface mole fractions
+! Reads a CHEM_LBC_FILE dataset of surface volume mixing ratios (VMRs)
 ! on a zonal-mean (lat x time) or longitude-latitude (lon x lat x time) grid
-! and advances its read window every timestep. Each species in flbc_list is
-! either claimed by the scheme that applies it, or filled here:
+! and advances its read window every timestep.
 !
-!  - A chemistry scheme that applies the lower boundary itself (CAM's
-!    flbc_set overwrites the bottom-layer vmr of the mechanism species inside
-!    the chemistry step) claims its species with lbc_claim_species in its
-!    init phase and reads their per-column values with lbc_column_vmr in its
-!    run phase. Claimed species are left alone here.
+! This scheme is a provider of LBC data and does not write to
+! the constituents array. Instead, it provides data to other CCPP schemes
+! following this lifecycle:
 !
-!  - An unclaimed species must be a non-advected greenhouse gas (only the
-!    greenhouse gas molar masses are known, through radiation_utils): its time-interpolated
-!    global-mean volume mixing ratio is written as a whole-column uniform
-!    mass mixing ratio, CAM's chem_surfvals/ghg_data fill of the radiation
-!    gases. Any other unclaimed species is an error at the first timestep.
+! init: use lbc_activate_species to "activate" this species.
+! timestep_init/run:
+!   use lbc_column_vmr to get per-column VMRs (generally used for prognostic chem) -or-
+!   use lbc_global_mean_vmr for global mean VMRs (generally used for GHGs)
 !
-! The scheme is inactive unless flbc_file is set.
-!
-! Not portable: the horizontal interpolation, the periodic bracket search,
-! the global mean and the calendar come from host modules (interpolate_data,
-! tracer_data, gmean_mod, time_manager).
+! for consistency, all species must be "active" at first timestep (LBC read)
+! this ensures that ALL flbc entries in the namelist are applied to the model
+! by another scheme and not silently unused.
 !
 ! Based on original CAM version from Francis Vitt et al.
 module prescribe_lower_boundary_conditions
@@ -39,36 +34,23 @@ module prescribe_lower_boundary_conditions
   public :: prescribe_lower_boundary_conditions_timestep_init
   public :: prescribe_lower_boundary_conditions_final
 
-  ! interface for a chemistry scheme that applies the lower boundary itself
+  ! interfaces for the consuming CCPP schemes that apply the data this module reads:
   public :: lbc_initialized
   public :: lbc_species_count
   public :: lbc_species_name
-  public :: lbc_claim_species
+  public :: lbc_activate_species
   public :: lbc_column_vmr
+  public :: lbc_global_mean_vmr
 
   ! per-species lower boundary condition state
   type :: flbc
-     character(len=16)            :: species = ' '   ! species name as given in flbc_list
-     character(len=32)            :: fldname = ' '   ! netCDF variable name in flbc_file
-     integer                      :: const_idx = -1  ! constituent array index the species fills
-     logical                      :: is_advected = .false. ! advected constituent: must be claimed, never filled here
-     logical                      :: is_ghg = .false. ! greenhouse gas with a molar mass known to radiation_utils
-     logical                      :: claimed = .false. ! applied by a chemistry scheme, skipped here
-     real(kind_phys)              :: mmr_factor = 1._kind_phys ! conversion factor: vmr -> mass mixing ratio w.r.t. dry air
-     real(kind_phys), allocatable :: vmr(:, :)       ! surface vmr on model columns (columns, time window)
-     logical                      :: has_mean = .false. ! file provides <species>_LBC_mean global means
-     real(kind_phys), allocatable :: vmr_mean(:)     ! global mean vmr from file (time window)
+    character(len=16)            :: species = ' '         ! species name as given in flbc_list
+    character(len=32)            :: fldname = ' '         ! netCDF variable name in flbc_file
+    logical                      :: active = .false.      ! some scheme looked this species up at init
+    real(kind_phys), allocatable :: vmr(:, :)             ! surface vmr on model columns (columns, time window)
+    logical                      :: has_mean = .false.    ! file provides <species>_LBC_mean global means
+    real(kind_phys), allocatable :: vmr_mean(:)           ! global mean vmr from file (time window)
   end type flbc
-
-  ! number of time samples to read ahead of the current time (SERIAL)
-  integer, parameter :: time_span = 1
-
-  ! greenhouse gas species accepted in flbc_list.
-  ! CFC11eq is the CMIP CFC11-equivalent (all other halogens expressed as
-  ! CFC11) and fills the CFC11 constituent.
-  integer, parameter :: nghg = 6
-  character(len=8), parameter :: ghg_names(nghg) = &
-       [character(len=8) :: 'CO2', 'CH4', 'N2O', 'CFC11', 'CFC12', 'CFC11eq']
 
   ! dataset time coordinate and current read window
   integer                       :: ntimes = 0
@@ -100,6 +82,10 @@ module prescribe_lower_boundary_conditions
   integer         :: next_cur = -1
   logical         :: dels_valid = .false.
 
+  ! every listed species has been looked up by a consumer: checked once at
+  ! the first timestep_init, after every consumer's init has had its chance
+  logical :: lbc_active_check = .false.
+
   ! dataset grid sizes and horizontal interpolation weights to the physics columns.
   ! The columns and the dataset grid do not change, so the weights are built once.
   integer           :: nlat = 0
@@ -116,6 +102,9 @@ module prescribe_lower_boundary_conditions
   integer, parameter :: missing_variable_error_code = 3
   integer, parameter :: wrong_rank_error_code = 5
 
+  ! number of time samples to read ahead of the current time (SERIAL)
+  integer, parameter :: time_span = 1
+
 contains
 
 !> \section arg_table_prescribe_lower_boundary_conditions_init  Argument Table
@@ -125,7 +114,6 @@ contains
     curr_date, curr_sec, &
     flbc_file, flbc_list, flbc_type, &
     flbc_cycle_yr, flbc_fixed_ymd, flbc_fixed_tod, &
-    const_props, &
     errmsg, errflg)
 
     ! portable netCDF reader for the dataset
@@ -134,13 +122,8 @@ contains
     ! Host model dependency for interpolation:
     use interpolate_data, only: lininterp_init
 
-    ! framework dependencies to look up and describe constituents
-    use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t, int_unassigned
-    use ccpp_scheme_utils,         only: ccpp_constituent_index
-
     ! portable dependencies
     use atmos_phys_string_utils, only: to_upper
-    use radiation_utils,         only: get_molar_mass_ratio
 
     logical,            intent(in)  :: amIRoot
     integer,            intent(in)  :: iulog
@@ -159,8 +142,6 @@ contains
     integer,            intent(in)  :: flbc_fixed_ymd ! fixed date YYYYMMDD (FIXED only)
     integer,            intent(in)  :: flbc_fixed_tod ! fixed time of day [s] (FIXED only)
 
-    type(ccpp_constituent_prop_ptr_t), intent(in) :: const_props(:) ! constituent properties
-
     character(len=*),   intent(out) :: errmsg
     integer,            intent(out) :: errflg
 
@@ -169,8 +150,6 @@ contains
     integer            :: yr, mon, day
     integer            :: wrk_date, wrk_sec
     real(kind_phys)    :: wrk_time
-    character(len=32)  :: target_constituent_name
-    logical            :: is_mass_mmr, is_dry_mmr
     real(kind_phys), allocatable :: file_lat(:)
     real(kind_phys)    :: d2r
     character(len=512) :: read_errmsg
@@ -179,12 +158,16 @@ contains
     errmsg = ''
     errflg = 0
 
+    ! CCPP init phases are idempotent:
+    if(lbc_initialized) return
+
     is_root = amIRoot
     log_unit = iulog
     pi_const = pi
     lbc_initialized = .true.
     flbc_cnt = 0
     dels_valid = .false.
+    lbc_active_check = .false.
 
     ! check if user has specified an input dataset
     if (flbc_file == 'UNSET' .or. len_trim(flbc_file) == 0) then
@@ -260,7 +243,6 @@ contains
     species_loop: do m = 1, flbc_cnt
 
       flbcs(m)%species = trim(flbc_list(m))
-      flbcs(m)%is_ghg = any(ghg_names == flbc_list(m))
 
       ! netCDF variable naming: CFC11 and CFC12 are stored under their chemical formulas.
       !REMOVECAM: in the distant future where we have the opportunity to restructure input files
@@ -274,69 +256,12 @@ contains
       end if
       !REMOVECAM_END
 
-      ! CFC11eq fills the CFC11 constituent.
-      ! Every other species fills the constituent matching its own name.
-      ! The molar mass of the filled constituent is used for the vmr -> mmr conversion.
-      target_constituent_name = trim(flbcs(m)%species)
-      if (trim(flbcs(m)%species) == 'CFC11eq') then
-        target_constituent_name = 'CFC11'
-      end if
-
-      call ccpp_constituent_index(trim(target_constituent_name), flbcs(m)%const_idx, errflg, errmsg)
-      if (errflg /= 0) then
-        return
-      end if
-      if (flbcs(m)%const_idx == int_unassigned) then
-        errmsg = subname // ': no constituent found for flbc_list member "' // &
-                 trim(flbcs(m)%species) // '"'
+      ! Disallow duplicate entries:
+      if (any(flbcs(1:m - 1)%species == flbcs(m)%species)) then
+        errmsg = subname // ': flbc_list member "' // trim(flbcs(m)%species) // &
+                 '" is listed twice'
         errflg = 1
         return
-      end if
-
-      call const_props(flbcs(m)%const_idx)%is_advected(flbcs(m)%is_advected, errflg, errmsg)
-      if (errflg /= 0) then
-        return
-      end if
-      call const_props(flbcs(m)%const_idx)%is_mass_mixing_ratio(is_mass_mmr, errflg, errmsg)
-      if (errflg /= 0) then
-        return
-      end if
-      call const_props(flbcs(m)%const_idx)%is_dry(is_dry_mmr, errflg, errmsg)
-      if (errflg /= 0) then
-        return
-      end if
-
-      ! The global-mean fill writes the constituent as a dry mass mixing ratio;
-      ! require consistency for the fill candidates (claimed species are
-      ! applied in vmr by their claimant):
-      if (flbcs(m)%is_ghg .and. .not. flbcs(m)%is_advected .and. &
-          .not. (is_mass_mmr .and. is_dry_mmr)) then
-        errmsg = subname // ': non-advected constituent for flbc_list member "' // &
-                 trim(flbcs(m)%species) // '" is not a dry mass mixing ratio;' // &
-                 ' the global-mean fill is only implemented for that convention'
-        errflg = 1
-        return
-      end if
-
-      ! Consistency check: ensure we are not filling the same constituent from two LBC entries
-      if (any(flbcs(1:m - 1)%const_idx == flbcs(m)%const_idx)) then
-        errmsg = subname // ': flbc_list members "' // trim(flbcs(m)%species) // &
-                 '" and another entry (CFC11 and CFC11eq?) fill the same constituent'
-        errflg = 1
-        return
-      end if
-
-      ! Only the greenhouse gases have a molar mass here, so only they can be
-      ! filled by this scheme; anything else must be claimed by a chemistry
-      ! scheme before the first timestep, which is checked in timestep_init.
-      if (flbcs(m)%is_ghg) then
-        ! conversion factor from vmr to mass mixing ratio w.r.t. dry air:
-        ! get_molar_mass_ratio returns (molar mass of dry air)/(molar mass of species)
-        call get_molar_mass_ratio(trim(target_constituent_name), flbcs(m)%mmr_factor, errmsg, errflg)
-        if (errflg /= 0) then
-          return
-        end if
-        flbcs(m)%mmr_factor = 1._kind_phys/flbcs(m)%mmr_factor
       end if
 
     end do species_loop
@@ -459,7 +384,7 @@ contains
 !> \section arg_table_prescribe_lower_boundary_conditions_timestep_init  Argument Table
 !! \htmlinclude prescribe_lower_boundary_conditions_timestep_init.html
   subroutine prescribe_lower_boundary_conditions_timestep_init( &
-    ncol, lat, lon, curr_date, curr_sec, constituents, &
+    ncol, lat, lon, curr_date, curr_sec, &
     errmsg, errflg)
 
     integer,            intent(in)    :: ncol   ! number of columns [count]
@@ -467,7 +392,6 @@ contains
     real(kind_phys),    intent(in)    :: lon(:) ! longitude of columns [rad]
     integer,            intent(in)    :: curr_date ! current model date [YYYYMMDD]
     integer,            intent(in)    :: curr_sec  ! elapsed seconds of current date [s]
-    real(kind_phys),    intent(inout) :: constituents(:,:,:) ! constituent array (ncol, pver, pcnst)
 
     character(len=*),   intent(out)   :: errmsg
     integer,            intent(out)   :: errflg
@@ -477,7 +401,6 @@ contains
     integer           :: last, next
     real(kind_phys)   :: dels
     real(kind_phys)   :: wrk_time
-    real(kind_phys)   :: vmr_gmean
 
     errmsg = ''
     errflg = 0
@@ -485,6 +408,24 @@ contains
     if (flbc_cnt < 1) then
       return
     end if
+
+    ! Verify that all LBC entries have been activated by at least one CCPP scheme.
+    if (.not. lbc_active_check) then
+      do m = 1, flbc_cnt
+        if (.not. flbcs(m)%active) then
+          ! abort here: all flbc_list entries MUST be claimed
+          ! this is to prevent silent failures in the flbc_list where an entry is added
+          ! but it actually has no effect on the model:
+          errmsg = 'prescribe_lower_boundary_conditions_timestep_init: no scheme in the suite' // &
+                   ' applies flbc_list member "' // trim(flbcs(m)%species) // &
+                   '" (no lbc_activate_species lookup during init)'
+          errflg = 1
+          return
+        end if
+      end do
+    end if
+
+    lbc_active_check = .true.
 
     ! Advance the SERIAL read window when current time passes it
     if (lbc_type == 'SERIAL') then
@@ -510,9 +451,7 @@ contains
       end if
     end if
 
-    ! Fill each unclaimed species' non-advected constituent with the global
-    ! mean vmr converted to a whole-column uniform dry mass mixing ratio.
-    ! Species claimed by a chemistry scheme are applied there from the same weights.
+    ! Cache this step's time interpolation for the consumers' reads
     call get_dels(curr_date, curr_sec, dels, last, next, errmsg, errflg)
     if (errflg /= 0) then
       return
@@ -521,30 +460,6 @@ contains
     last_cur = last
     next_cur = next
     dels_valid = .true.
-
-    do m = 1, flbc_cnt
-      if (flbcs(m)%claimed) then
-        cycle
-      end if
-      if (.not. flbcs(m)%is_ghg) then
-        errmsg = 'prescribe_lower_boundary_conditions_timestep_init: flbc_list member "' // &
-                 trim(flbcs(m)%species) // '" is not a greenhouse gas and no chemistry' // &
-                 ' scheme claimed it (lbc_claim_species) during init'
-        errflg = 1
-        return
-      end if
-      ! CAM pins an advected species inside the chemistry step (flbc_set), so
-      ! the scheme applying it must claim it; the core never writes one.
-      if (flbcs(m)%is_advected) then
-        errmsg = 'prescribe_lower_boundary_conditions_timestep_init: flbc_list member "' // &
-                 trim(flbcs(m)%species) // '" fills an advected constituent, which must be' // &
-                 ' applied by a chemistry scheme (lbc_claim_species) instead of this fill'
-        errflg = 1
-        return
-      end if
-      call global_mean_vmr(flbcs(m), ncol, dels, last, next, vmr_gmean)
-      constituents(:, :, flbcs(m)%const_idx) = vmr_gmean*flbcs(m)%mmr_factor
-    end do
 
   end subroutine prescribe_lower_boundary_conditions_timestep_init
 
@@ -576,6 +491,7 @@ contains
     flbc_cnt = 0
     dels_valid = .false.
     lbc_initialized = .false.
+    lbc_active_check = .false.
     if (allocated(dates)) then
       deallocate (dates)
     end if
@@ -593,7 +509,7 @@ contains
 
   ! Private helpers:
 
-  ! Read one species' lower bndy values for the current time window and
+  ! Read one species' lower boundary values for the current time window and
   ! interpolate horizontally to the physics columns.
   subroutine flbc_get(lbcs, ncol, to_lats, to_lons, errmsg, errflg)
 
@@ -601,7 +517,7 @@ contains
     use interpolate_data, only: lininterp_init, lininterp
 
     type(flbc),        intent(inout) :: lbcs
-    integer,           intent(in)    :: ncol       ! number of columns [count]
+    integer,           intent(in)    :: ncol
     real(kind_phys),   intent(in)    :: to_lats(:) ! latitude of columns [rad]
     real(kind_phys),   intent(in)    :: to_lons(:) ! longitude of columns [rad]
     character(len=*),  intent(out)   :: errmsg
@@ -800,85 +716,42 @@ contains
 
   end subroutine get_dels
 
-  ! Time-interpolated global mean vmr of one species:
-  ! from the file's global mean variable when present, otherwise a global
-  ! mean over the horizontally interpolated columns.
-  subroutine global_mean_vmr(lbcs, ncol, dels, last, next, vmr_out)
-
-    ! This scheme is non-portable due to dependency: Global mean module gmean from src/utils
-    use gmean_mod,    only: gmean
-
-    type(flbc),      intent(in)  :: lbcs
-    integer,         intent(in)  :: ncol   ! number of columns [count]
-    real(kind_phys), intent(in)  :: dels
-    integer,         intent(in)  :: last
-    integer,         intent(in)  :: next
-    real(kind_phys), intent(out) :: vmr_out
-
-    ! local variables
-    real(kind_phys) :: vmr_arr(ncol)
-
-    if (lbcs%has_mean) then
-      vmr_out = lbcs%vmr_mean(last) &
-                + dels*(lbcs%vmr_mean(next) - lbcs%vmr_mean(last))
-    else
-      vmr_arr(:ncol) = lbcs%vmr(:ncol, last) &
-                       + dels*(lbcs%vmr(:ncol, next) - lbcs%vmr(:ncol, last))
-      call gmean(vmr_arr, vmr_out)
-    end if
-
-  end subroutine global_mean_vmr
-
-  ! Interface for a chemistry scheme that applies the lower boundary itself:
+  ! Interface for the consuming schemes that apply the lower boundary data:
 
   ! Number of listed species (zero while the scheme is idle).
-  integer function lbc_species_count()
+  pure integer function lbc_species_count()
     lbc_species_count = flbc_cnt
   end function lbc_species_count
 
   ! Name of listed species m as given in flbc_list.
-  function lbc_species_name(m) result(name)
+  pure function lbc_species_name(m) result(name)
     integer, intent(in) :: m
     character(len=16)   :: name
     name = flbcs(m)%species
   end function lbc_species_name
 
-  ! Hand a listed species to the caller: timestep_init no longer touches its
-  ! constituent. Called from an init phase that runs after this scheme's.
-  ! handle is the species' index for lbc_column_vmr, or 0 when the name is
-  ! not in flbc_list (the caller decides whether that is an error).
-  ! Claiming an already-claimed species is an error: every species has
-  ! exactly one applier.
-  subroutine lbc_claim_species(name, handle, errmsg, errflg)
+  ! Mark a species in the LBC list as "activated",
+  ! i.e., another CCPP scheme promises (by contract) that it will retrieve the LBC value
+  ! of that species and apply it to the constituents array.
+  ! This is a one (LBC) to many (>= 1) relationship.
+  ! If a species is not matched, the handle returns 0.
+  subroutine lbc_activate_species(name, handle)
     character(len=*), intent(in)  :: name
     integer,          intent(out) :: handle
-    character(len=*), intent(out) :: errmsg
-    integer,          intent(out) :: errflg
 
     integer :: m
 
-    errmsg = ''
-    errflg = 0
     handle = 0
     do m = 1, flbc_cnt
       if (trim(flbcs(m)%species) == trim(name)) then
-        if (flbcs(m)%claimed) then
-          errmsg = 'lbc_claim_species: species "' // trim(name) // &
-                   '" is already claimed by another scheme'
-          errflg = 1
-          return
-        end if
-        flbcs(m)%claimed = .true.
+        flbcs(m)%active = .true.
         handle = m
         return
       end if
     end do
-  end subroutine lbc_claim_species
+  end subroutine lbc_activate_species
 
-  ! Per-column vmr of a claimed species at the current step, interpolated in
-  ! time with the weights of this step's timestep_init: CAM's flbc_set
-  ! expression, so a caller writing it into its bottom layer matches CAM.
-  ! handle comes from lbc_claim_species.
+  ! Get per-column time-interpolated VMR of a LBC species at the current timestep.
   subroutine lbc_column_vmr(handle, ncol, vmr_out, errmsg, errflg)
     integer,          intent(in)  :: handle
     integer,          intent(in)  :: ncol       ! number of columns [count]
@@ -906,25 +779,60 @@ contains
                      + dels_cur*(flbcs(m)%vmr(:ncol, next_cur) - flbcs(m)%vmr(:ncol, last_cur))
   end subroutine lbc_column_vmr
 
+  ! Get global mean time-interpolated VMR of a LBC species at the current timestep.
+  subroutine lbc_global_mean_vmr(handle, ncol, vmr_out, errmsg, errflg)
+
+    ! Non-portable due to host dependency: Global mean module gmean from src/utils
+    use gmean_mod,    only: gmean
+
+    integer,          intent(in)  :: handle
+    integer,          intent(in)  :: ncol     ! number of columns [count]
+    real(kind_phys),  intent(out) :: vmr_out  ! [mol mol-1]
+    character(len=*), intent(out) :: errmsg
+    integer,          intent(out) :: errflg
+
+    ! local variables
+    real(kind_phys) :: vmr_arr(ncol)
+
+    errmsg = ''
+    errflg = 0
+    if (handle < 1 .or. handle > flbc_cnt) then
+      write(errmsg, '(a,i0,a,i0,a)') 'lbc_global_mean_vmr: species handle ', handle, &
+           ' is outside the flbc_list of ', flbc_cnt, ' species'
+      errflg = 1
+      return
+    end if
+    if (.not. dels_valid) then
+      errmsg = 'lbc_global_mean_vmr: prescribe_lower_boundary_conditions_timestep_init has not run this step'
+      errflg = 1
+      return
+    end if
+
+    if (flbcs(handle)%has_mean) then
+      ! mean is from file
+      vmr_out = flbcs(handle)%vmr_mean(last_cur) &
+                + dels_cur*(flbcs(handle)%vmr_mean(next_cur) - flbcs(handle)%vmr_mean(last_cur))
+    else
+      ! mean computed from host
+      vmr_arr(:ncol) = flbcs(handle)%vmr(:ncol, last_cur) &
+                       + dels_cur*(flbcs(handle)%vmr(:ncol, next_cur) - flbcs(handle)%vmr(:ncol, last_cur))
+      call gmean(vmr_arr, vmr_out)
+    end if
+
+  end subroutine lbc_global_mean_vmr
+
   ! Convert an integer date and seconds of day to a float time coordinate
   ! consistent with the model calendar.
   subroutine flt_date(ncdate, ncsec, time)
 
-    ! Host model dependency for calendar math, applied to dataset dates as well
-    ! as the current date, so it cannot be threaded as data by standard name.
-    ! A portable replacement needs the calendar type and the reference date
-    ! threaded as arguments to stay bit-for-bit; until such a utility exists
-    ! this stays a host dependency like tracer_data and interpolate_data.
+    ! Host model dependency for calendar math on dataset and model times.
     use time_manager, only: timemgr_datediff
 
     integer,         intent(in)  :: ncdate ! date YYYYMMDD
     integer,         intent(in)  :: ncsec  ! seconds of day
     real(kind_phys), intent(out) :: time
 
-    ! Days since 0001-01-01, CAM's time_utils flt_date, which mo_flbc and
-    ! chem_surfvals use. The fixed reference keeps the fractional-day rounding,
-    ! and so the interpolation weights, bit-for-bit with CAM and independent
-    ! of the reference date of the run's clock.
+    ! Reference datetime matching CAM time_utils::flt_date for bfb:
     integer, parameter :: refymd = 00010101
     integer, parameter :: reftod = 0
 
