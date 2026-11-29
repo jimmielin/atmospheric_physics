@@ -1,5 +1,5 @@
 ! ** This module is not for production runs **
-! It is used for snapshot testing of modal aerosol modal physics schemes
+! It is used for snapshot testing of modal aerosol physics schemes
 ! using the multi-snapshot capability, thus these interstitials are needed to
 ! "inject" quantities from the multi-snapshot, or
 ! "snapshot" intermediate quantities into appropriate standard names for snapshot comparisons.
@@ -23,7 +23,7 @@ contains
   ! production suites, so that snapshot suites (which omit chem_vmr_pack)
   ! trap accidental reads of non-workspace slots the same way.
 !> \section arg_table_mam_vmr_inject_presetsox_run Argument Table
-!! \htmlinclude mam_vmr_inject_presetsox_run.html
+!! \htmlinclude arg_table_mam_vmr_inject_presetsox_run.html
   subroutine mam_vmr_inject_presetsox_run(ncol, vmr_presetsox, vmr, errmsg, errflg)
     use ccpp_kinds, only: kind_phys
     use ieee_arithmetic,   only: ieee_value, ieee_signaling_nan
@@ -56,7 +56,7 @@ contains
   ! Copy the working VMR after modal_aero_newnuc_ccpp into vmr_postnewnuc for
   ! snapshot comparison against aerochem_vmr_postnewnuc.
 !> \section arg_table_mam_vmr_checkpoint_postnewnuc_run Argument Table
-!! \htmlinclude mam_vmr_checkpoint_postnewnuc_run.html
+!! \htmlinclude arg_table_mam_vmr_checkpoint_postnewnuc_run.html
   subroutine mam_vmr_checkpoint_postnewnuc_run(ncol, vmr, vmr_postnewnuc, &
                                                errmsg, errflg)
     use ccpp_kinds, only: kind_phys
@@ -77,7 +77,7 @@ contains
   ! Copy the working VMR after modal_aero_coag_ccpp into vmr_postcoag for
   ! snapshot comparison against aerochem_vmr_postcoag.
 !> \section arg_table_mam_vmr_checkpoint_postcoag_run Argument Table
-!! \htmlinclude mam_vmr_checkpoint_postcoag_run.html
+!! \htmlinclude arg_table_mam_vmr_checkpoint_postcoag_run.html
   subroutine mam_vmr_checkpoint_postcoag_run(ncol, vmr, vmr_postcoag, &
                                              errmsg, errflg)
     use ccpp_kinds, only: kind_phys

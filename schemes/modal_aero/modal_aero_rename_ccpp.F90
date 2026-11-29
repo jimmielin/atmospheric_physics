@@ -18,11 +18,11 @@
 ! At the point rename runs in the VMR cluster, setsox has already updated `vmr`
 ! in place whereas gasaerexch has only written its tendency into `dqdt`. To
 ! reconstruct dry volume before and after both processes:
-!   - `dqdt_other` (from mam_setsox_tendency) is subtracted from `vmr` to
+!   - dqdt_other (from mam_setsox_tendency) is subtracted from vmr to
 !     recover pre-growth volume:  dryvol_old = V(vmr - dt * dqdt_other)
-!   - `dqdt_other + dqdt` gives the combined growth increment `deldryvol`, and
-!     rename accumulates its transfer tendencies into `dqdt` and `dotend` for
-!     `mam_vmr_apply`.
+!   - dqdt_other + dqdt gives the combined growth increment deldryvol, and
+!     rename accumulates its transfer tendencies into dqdt and dotend for
+!     mam_vmr_apply.
 module modal_aero_rename_ccpp
   implicit none
   private
@@ -33,7 +33,7 @@ module modal_aero_rename_ccpp
 contains
 
 !> \section arg_table_modal_aero_rename_ccpp_init Argument Table
-!! \htmlinclude modal_aero_rename_ccpp_init.html
+!! \htmlinclude arg_table_modal_aero_rename_ccpp_init.html
   subroutine modal_aero_rename_ccpp_init(const_props, iulog, amIRoot, &
     modal_accum_coarse_exch, &
     pi, &
@@ -67,7 +67,8 @@ contains
     if (ntot_amode_val < 1) return
 
     num_q = size(const_props)
-    allocate(cnst_names(num_q))
+    allocate(cnst_names(num_q), stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) return
     do m = 1, num_q
        call const_props(m)%standard_name(cnst_names(m), errflg, errmsg)
        if (errflg /= 0) return
@@ -108,7 +109,7 @@ contains
   end subroutine modal_aero_rename_ccpp_init
 
 !> \section arg_table_modal_aero_rename_ccpp_run Argument Table
-!! \htmlinclude modal_aero_rename_ccpp_run.html
+!! \htmlinclude arg_table_modal_aero_rename_ccpp_run.html
   subroutine modal_aero_rename_ccpp_run( &
        ncol, pver, num_q, deltat, gravit, pi, loffset, &
        troplev, pdel, &

@@ -1,18 +1,18 @@
 ! CCPP wrapper for modal aerosol dry size diagnosis and number bounding
-! (`modal_aero_calcsize_run`).
+! (modal_aero_calcsize_run).
 !
-! For each mode, diagnoses the dry geometric-mean number diameter (`dgncur_a`)
+! For each mode, diagnoses the dry geometric-mean number diameter (dgncur_a)
 ! from dry volume and number MMR, relaxes out-of-bounds interstitial and
-! cloud-borne number (`num_a*`, `num_c*`) toward `[dgnumlo, dgnumhi]` over a
-! 1-day timescale (`tadj = 86400 s`), and transfers number and mass between the
-! Aitken and accumulation modes (`ipair = 1` in `mam_mode_metadata`) when
+! cloud-borne number (num_a*, num_c*) toward [dgnumlo, dgnumhi] over a
+! 1-day timescale (tadj = 86400 s), and transfers number and mass between the
+! Aitken and accumulation modes (ipair = 1 in mam_mode_metadata) when
 ! mean particle size crosses their geometric boundary.
 !
-! NOTE: Tendencies accumulate into `constituent_tendencies` without mutating
-! `constituents` in place so that `modal_aero_calcdry_ccpp` and
-! `modal_aero_wateruptake_ccpp` (which read `constituents` via
-! `aero_state%get_ambient_mmr`) see the pre-update interstitial MMRs before
-! `apply_constituent_tendencies` runs at the end of the wet cluster.
+! NOTE: Tendencies accumulate into constituent_tendencies without mutating
+! constituents in place so that modal_aero_calcdry_ccpp and
+! modal_aero_wateruptake_ccpp (which read constituents via
+! aero_state%get_ambient_mmr) see the pre-update interstitial MMRs before
+! apply_constituent_tendencies runs at the end of the wet cluster.
 module modal_aero_calcsize_ccpp
   implicit none
   private
@@ -22,7 +22,7 @@ module modal_aero_calcsize_ccpp
 contains
 
 !> \section arg_table_modal_aero_calcsize_ccpp_run Argument Table
-!! \htmlinclude modal_aero_calcsize_ccpp_run.html
+!! \htmlinclude arg_table_modal_aero_calcsize_ccpp_run.html
   subroutine modal_aero_calcsize_ccpp_run( &
        ncol, pver, num_constituents, deltat, top_lev, &
        pdel, gravit, pi, &
@@ -46,8 +46,7 @@ contains
          npair_renamexf_val, &
          nspecfrm_renamexf_arr, modefrm_renamexf_arr, modetoo_renamexf_arr, &
          lspecfrma_renamexf_arr, lspectooa_renamexf_arr, &
-         lspecfrmc_renamexf_arr, lspectooc_renamexf_arr, &
-         num_mam_constituents
+         lspecfrmc_renamexf_arr, lspectooc_renamexf_arr
 
     integer,          intent(in)    :: ncol
     integer,          intent(in)    :: pver

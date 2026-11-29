@@ -22,7 +22,7 @@ module aero_wetdep_ccpp
 contains
 
 !> \section arg_table_aero_wetdep_ccpp_init Argument Table
-!! \htmlinclude aero_wetdep_ccpp_init.html
+!! \htmlinclude arg_table_aero_wetdep_ccpp_init.html
   subroutine aero_wetdep_ccpp_init(amIRoot, iulog, pi, boltz, r_universal, &
     sol_facti_cloud_borne, sol_factb_interstitial, sol_factic_interstitial, &
     errmsg, errflg)
@@ -93,11 +93,8 @@ contains
 
     allocate(aero_cnst_id(aero_props%nbins(), 0:maxval(aero_props%nspecies())), &
              aero_cnst_id_cw(aero_props%nbins(), 0:maxval(aero_props%nspecies())), &
-             stat=errflg)
-    if (errflg /= 0) then
-      errmsg = subname // ': not able to allocate aero_cnst_id arrays'
-      return
-    end if
+             stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) return
     aero_cnst_id(:,:)    = -1
     aero_cnst_id_cw(:,:) = -1
 
@@ -131,7 +128,7 @@ contains
   end subroutine aero_wetdep_ccpp_init
 
 !> \section arg_table_aero_wetdep_ccpp_run Argument Table
-!! \htmlinclude aero_wetdep_ccpp_run.html
+!! \htmlinclude arg_table_aero_wetdep_ccpp_run.html
   subroutine aero_wetdep_ccpp_run(ncol, pver, dt, temp, pmid, pdel, &
     cldt, dp_frac, sh_frac, icwmrdp, icwmrsh, rprddp, rprdsh, &
     nevapr_shcu, nevapr_dpcu, prain, evapr, bergso, &
@@ -177,10 +174,7 @@ contains
     real(kind_phys),  intent(in)    :: const(:,:,:)       ! (ncol,pver,num_const) constituent mmr
     real(kind_phys),  intent(inout) :: const_tend(:,:,:)  ! (ncol,pver,num_const) constituent tendencies [kg kg-1 s-1]
     real(kind_phys),  intent(inout), target :: fracis(:,:,:) ! (ncol,pver,num_const) insoluble fraction of transported species
-    real(kind_phys),  intent(inout) :: aerdepwet(:,:)     ! (ncol,num_const) surface wet deposition flux [kg m-2 s-1];
-                                                          ! interstitial rows (at interstitial constituent indices) accumulate on
-                                                          ! top of convproc's convective removal; cloud-borne rows are stored at
-                                                          ! the cloud-borne constituent indices
+    real(kind_phys),  intent(inout) :: aerdepwet(:,:)     ! (ncol,num_const) surface wet deposition flux [kg m-2 s-1] (accumulates onto convproc)
     ! Diagnostic-only exports, consumed by aero_wetdep_diagnostics. Each row sits at
     ! the constituent index of the species it belongs to (interstitial or cloud-borne).
     real(kind_phys),  intent(out)   :: dqdt_wetdep(:,:,:)   ! (ncol,pver,num_const) wet deposition tendency [kg kg-1 s-1]
@@ -347,7 +341,7 @@ contains
        strt_loop   = 1
        end_loop    = 2
        stride_loop = 1
-    endif
+    end if
 
     prec(:ncol)=0._kind_phys
     do k=1,pver
@@ -355,7 +349,7 @@ contains
           isprx(:ncol,k) = .true.
        elsewhere
           isprx(:ncol,k) = .false.
-       endwhere
+       end where
        prec(:ncol) = prec(:ncol) + (prain(:ncol,k) + cmfdqr(:ncol,k) - evapr(:ncol,k)) &
                     *pdel(:ncol,k)/gravit
     end do
@@ -385,18 +379,15 @@ contains
              sol_factb  = 0.0_kind_phys   ! all below-cloud scav OFF (anything cloud-borne is located "in-cloud")
              sol_facti  = sol_facti_cloud_borne   ! strat in-cloud scav cloud-borne tuning factor
              sol_factic = 0.0_kind_phys   ! conv   in-cloud scav OFF (having this on would mean that conv precip collects strat droplets)
-             f_act_conv = 0.0_kind_phys   ! conv   in-cloud scav OFF (having this on would mean
+             f_act_conv = 0.0_kind_phys   ! conv   in-cloud scav OFF
 
           end if
           if (convproc_do_aer .and. lphase == 1) then
-             ! if modal aero convproc is turned on for aerosols, then
-             !    turn off the convective in-cloud removal for interstitial aerosols
-             !    (but leave the below-cloud on, as convproc only does in-cloud)
-             !    and turn off the outfld SFWET, SFSIC, SFSID, SFSEC, and SFSED calls
-             ! for (stratiform)-cloudborne aerosols, convective wet removal
-             !    (all forms) is zero, so no action is needed
+             ! When aero_convproc_ccpp handles convective in-cloud removal of
+             ! interstitial aerosols, disable it here while keeping below-cloud
+             ! scavenging active (stratiform cloud-borne convective removal is already 0).
              sol_factic = 0.0_kind_phys
-          endif
+          end if
 
           ! CAM: diam_wet = aero_state%wet_diameter(m,ncol,pver).
 
@@ -434,14 +425,14 @@ contains
                 insolfr_ptr => fracis(:,:,ndx)
              else
                 insolfr_ptr => fracis_nadv
-             endif
+             end if
 
              if (cldbrn) then
                 q_tmp(1:ncol,:) = const(1:ncol,:,ndx_cw)
                 jnv = 0
                 if (convproc_do_aer) then
                    qqcw_sav(:ncol,:,l) = q_tmp(1:ncol,:)
-                endif
+                end if
                 qqcw_in = nan
                 f_act_conv = nan
              else ! interstial aerosol
@@ -480,8 +471,8 @@ contains
                   bergso_in=bergso )
              if (errflg /= 0) return
 
-             if(convproc_do_aer) then
-                if(cldbrn) then
+             if (convproc_do_aer) then
+                if (cldbrn) then
                    ! save resuspension of cloudborne species
                    rtscavt(1:ncol,:,l) = rcscavt(1:ncol,:) + rsscavt(1:ncol,:)
                    ! wetdepa_v2 adds the resuspension of cloudborne to the dqdt of cloudborne (as a source)
@@ -491,7 +482,7 @@ contains
                    ! add resuspension of cloudborne species to dqdt of interstitial species
                    dqdt_tmp(1:ncol,:) = dqdt_tmp(1:ncol,:) + rtscavt(1:ncol,:,l)
                 end if
-             endif
+             end if
 
              if (cldbrn) then
                 const_tend(1:ncol,:,ndx_cw) = const_tend(1:ncol,:,ndx_cw) + dqdt_tmp(1:ncol,:)
@@ -519,8 +510,8 @@ contains
              do k=1,pver
                 do i=1,ncol
                    sflx(i)=sflx(i)+dqdt_tmp(i,k)*pdel(i,k)/gravit
-                enddo
-             enddo
+                end do
+             end do
              if (cldbrn) then
                 if (ndx_cw>0) aerdepwet(:ncol,ndx_cw) = sflx(:ncol)
              else

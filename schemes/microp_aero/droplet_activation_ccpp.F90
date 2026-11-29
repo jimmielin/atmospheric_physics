@@ -41,7 +41,7 @@ module droplet_activation_ccpp
 contains
 
 !> \section arg_table_droplet_activation_ccpp_init Argument Table
-!! \htmlinclude droplet_activation_ccpp_init.html
+!! \htmlinclude arg_table_droplet_activation_ccpp_init.html
   subroutine droplet_activation_ccpp_init( &
     ntot_amode, &
     use_preexisting_ice, &
@@ -127,11 +127,8 @@ contains
     allocate( &
       aer_cnst_idx_(aprops%nbins(), 0:maxval(aprops%nmasses())),    &
       aer_cnst_idx_cw_(aprops%nbins(), 0:maxval(aprops%nmasses())), &
-      dotend_(nele_tot_), stat=errflg)
-    if (errflg /= 0) then
-      errmsg = 'droplet_activation_ccpp_init: unable to allocate index maps'
-      return
-    end if
+      dotend_(nele_tot_), stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) return
     aer_cnst_idx_    = -1
     aer_cnst_idx_cw_ = -1
     dotend_          = .false.
@@ -184,7 +181,7 @@ contains
   end subroutine droplet_activation_ccpp_init
 
 !> \section arg_table_droplet_activation_ccpp_run Argument Table
-!! \htmlinclude droplet_activation_ccpp_run.html
+!! \htmlinclude arg_table_droplet_activation_ccpp_run.html
   subroutine droplet_activation_ccpp_run( &
     ncol, pver, top_lev, deltatin, &
     t, pmid, pint, pdel, rpdel, zm, kvh, &

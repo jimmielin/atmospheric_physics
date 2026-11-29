@@ -27,7 +27,7 @@ module aero_convproc_ccpp
 contains
 
 !> \section arg_table_aero_convproc_ccpp_init Argument Table
-!! \htmlinclude aero_convproc_ccpp_init.html
+!! \htmlinclude arg_table_aero_convproc_ccpp_init.html
   subroutine aero_convproc_ccpp_init(amIRoot, iulog, pi, mwh2o, r_universal, &
     rhoh2o, convproc_do_aer, errmsg, errflg)
     use ccpp_kinds,     only: kind_phys
@@ -110,11 +110,9 @@ contains
       nbins    = aero_props%nbins()
       ncnstaer = aero_props%ncnst_tot()
 
-      allocate(aer_cnst_ndx(ncnstaer), aer_cnst_ndx_cw(ncnstaer), stat=errflg)
-      if (errflg /= 0) then
-        errmsg = 'aero_convproc_ccpp_init: unable to allocate constituent index maps'
-        return
-      end if
+      allocate(aer_cnst_ndx(ncnstaer), aer_cnst_ndx_cw(ncnstaer), &
+               stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
       aer_cnst_ndx(:)    = -1
       aer_cnst_ndx_cw(:) = -1
 
@@ -144,7 +142,7 @@ contains
   end subroutine aero_convproc_ccpp_init
 
 !> \section arg_table_aero_convproc_ccpp_run Argument Table
-!! \htmlinclude aero_convproc_ccpp_run.html
+!! \htmlinclude arg_table_aero_convproc_ccpp_run.html
   subroutine aero_convproc_ccpp_run(ncol, pver, dt, temp, pmid, pdeldry, &
     dp_frac, icwmrdp, rprddp, nevapr_dpcu, &
     zm_du, zm_eu, zm_ed, zm_dp, zm_jt, zm_maxg, zm_ideep, &
@@ -180,9 +178,7 @@ contains
     integer,          intent(in)    :: zm_ideep(:)        ! (ncol) ZM gathered column indices
     real(kind_phys),  intent(inout) :: const(:,:,:)       ! (ncol,pver,num_const) constituent mmr; cloud-borne updated in place
     real(kind_phys),  intent(inout) :: const_tend(:,:,:)  ! (ncol,pver,num_const) constituent tendencies [kg kg-1 s-1]
-    real(kind_phys),  intent(out)   :: aerdepwet(:,:)     ! (ncol,num_const) surface wet deposition flux [kg m-2 s-1];
-                                                      ! convproc zeroes all rows and accumulates the interstitial rows,
-                                                      ! aero_wetdep_ccpp then adds stratiform and cloud-borne scavenging
+    real(kind_phys),  intent(out)   :: aerdepwet(:,:)     ! (ncol,num_const) surface wet deposition flux [kg m-2 s-1]
     ! Diagnostic-only exports:
     real(kind_phys),  intent(out)   :: qsrflx_incloud(:,:)   ! (ncol,num_const) in-cloud removal flux [kg m-2 s-1]
     real(kind_phys),  intent(out)   :: qsrflx_evapres(:,:)   ! (ncol,num_const) precip-evap resuspension flux [kg m-2 s-1]

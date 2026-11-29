@@ -18,7 +18,7 @@ contains
   ! If H2SO4 or Aitken-mode sulfate/number is absent then newnuc does not run.
   ! See bypass messages below...
 !> \section arg_table_modal_aero_newnuc_ccpp_init Argument Table
-!! \htmlinclude modal_aero_newnuc_ccpp_init.html
+!! \htmlinclude arg_table_modal_aero_newnuc_ccpp_init.html
   subroutine modal_aero_newnuc_ccpp_init(&
     amIRoot, iulog, &
     pi, rgas, avogad, mwso4, mwnh4, &
@@ -138,7 +138,7 @@ contains
   end subroutine modal_aero_newnuc_ccpp_init
 
 !> \section arg_table_modal_aero_newnuc_ccpp_run Argument Table
-!! \htmlinclude modal_aero_newnuc_ccpp_run.html
+!! \htmlinclude arg_table_modal_aero_newnuc_ccpp_run.html
   subroutine modal_aero_newnuc_ccpp_run(ncol, pver, top_lev, num_q, loffset, &
                                         deltat, t, pmid, pdel, zm, pblh,     &
                                         qv, cld, vmr, gravit,                &

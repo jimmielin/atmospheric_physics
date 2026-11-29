@@ -46,12 +46,13 @@ module aero_emissions_ccpp
 contains
 
 !> \section arg_table_aero_emissions_ccpp_init Argument Table
-!! \htmlinclude aero_emissions_ccpp_init.html
+!! \htmlinclude arg_table_aero_emissions_ccpp_init.html
   subroutine aero_emissions_ccpp_init(amIRoot, iulog, dust_emis_fact,       &
     seasalt_emis_scale, zender_soil_erod_from_atm, pi, rair, gravit,        &
     errmsg, errflg)
     use mam_mode_metadata,    only: ntot_amode_val, nspec_amode_arr, &
-                                    spec_name_amode_arr
+                                    spec_name_amode_arr, &
+                                    lmassptr_amode_arr, numptr_amode_arr
     use modal_dust_emissions, only: modal_dust_emissions_init
     use sslt_sections,        only: sslt_sections_init
 
@@ -70,9 +71,9 @@ contains
     ! (dust_emis_sclfctr, dust_dmt_vwr) from smallest to largest mode diameter
     ! (Aitken mode 2, accumulation mode 1, coarse mode 3). Scanning modes in
     ! mymodes order pairs each dust species with its corresponding size bin.
-    integer, parameter :: mymodes(7) = (/ 2, 1, 3, 4, 5, 6, 7 /)
+    integer, parameter :: mymodes(7) = [2, 1, 3, 4, 5, 6, 7]
 
-    integer            :: nmodes, m, mm, l, ndx, nspec, ierr
+    integer            :: nmodes, m, mm, l, ndx, nspec
     character(len=32)  :: spec_name
     character(len=*), parameter :: subname = 'aero_emissions_ccpp_init'
 
@@ -97,14 +98,11 @@ contains
     dust_active = dust_nbin > 0
 
     if (dust_active) then
-      allocate(dust_names(2*dust_nbin), dust_indices(2*dust_nbin), stat=ierr)
-      if (ierr /= 0) then
-        errflg = 1
-        errmsg = subname//': allocation of dust tables failed'
-        return
-      end if
+      allocate(dust_names(2*dust_nbin), dust_indices(2*dust_nbin), &
+               stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
 
-      ! Resolve dust mass and number species in CAM dust_init's scan order.
+      ! Populate dust mass and number species in mymodes diameter order.
       ndx = 0
       do mm = 1, nmodes
         m = mymodes(mm)
@@ -113,22 +111,22 @@ contains
           spec_name = spec_name_amode_arr(l, m)
           if (spec_name(:3) == 'dst') then
             ndx = ndx + 1
-            dust_names(ndx)           = spec_name
-            dust_names(dust_nbin+ndx) = 'num_'//spec_name(5:)
-            call resolve_constituent(dust_names(ndx),           dust_indices(ndx),           errmsg, errflg)
-            if (errflg /= 0) return
-            call resolve_constituent(dust_names(dust_nbin+ndx), dust_indices(dust_nbin+ndx), errmsg, errflg)
-            if (errflg /= 0) return
+            dust_names(ndx)             = spec_name
+            dust_names(dust_nbin+ndx)   = 'num_'//spec_name(5:)
+            dust_indices(ndx)           = lmassptr_amode_arr(l, m)
+            dust_indices(dust_nbin+ndx) = numptr_amode_arr(m)
+            if (dust_indices(ndx) <= 0 .or. dust_indices(dust_nbin+ndx) <= 0) then
+              errflg = 1
+              errmsg = subname//': unresolved dust constituent index for '//trim(spec_name)
+              return
+            end if
           end if
         end do
       end do
 
-      allocate(dust_emis_sclfctr(dust_nbin), dust_dmt_vwr(dust_nbin), stat=ierr)
-      if (ierr /= 0) then
-        errflg = 1
-        errmsg = subname//': allocation of dust size distribution failed'
-        return
-      end if
+      allocate(dust_emis_sclfctr(dust_nbin), dust_dmt_vwr(dust_nbin), &
+               stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
 
       call modal_dust_emissions_init( ntot_amode=nmodes, dust_nbin=dust_nbin,   &
                                       pi=pi, rair=rair, gravit=gravit,          &
@@ -150,12 +148,9 @@ contains
     seasalt_active = seasalt_nbin > 0
 
     if (seasalt_active) then
-      allocate(seasalt_names(2*seasalt_nbin), seasalt_indices(2*seasalt_nbin), stat=ierr)
-      if (ierr /= 0) then
-        errflg = 1
-        errmsg = subname//': allocation of seasalt tables failed'
-        return
-      end if
+      allocate(seasalt_names(2*seasalt_nbin), seasalt_indices(2*seasalt_nbin), &
+               stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
 
       ndx = 0
       do m = 1, nmodes
@@ -164,12 +159,15 @@ contains
           spec_name = spec_name_amode_arr(l, m)
           if (spec_name(:3) == 'ncl') then
             ndx = ndx + 1
-            seasalt_names(ndx)              = spec_name
-            seasalt_names(seasalt_nbin+ndx) = 'num_'//spec_name(5:)
-            call resolve_constituent(seasalt_names(ndx),              seasalt_indices(ndx),              errmsg, errflg)
-            if (errflg /= 0) return
-            call resolve_constituent(seasalt_names(seasalt_nbin+ndx), seasalt_indices(seasalt_nbin+ndx), errmsg, errflg)
-            if (errflg /= 0) return
+            seasalt_names(ndx)                = spec_name
+            seasalt_names(seasalt_nbin+ndx)   = 'num_'//spec_name(5:)
+            seasalt_indices(ndx)              = lmassptr_amode_arr(l, m)
+            seasalt_indices(seasalt_nbin+ndx) = numptr_amode_arr(m)
+            if (seasalt_indices(ndx) <= 0 .or. seasalt_indices(seasalt_nbin+ndx) <= 0) then
+              errflg = 1
+              errmsg = subname//': unresolved sea-salt constituent index for '//trim(spec_name)
+              return
+            end if
           end if
         end do
       end do
@@ -188,7 +186,7 @@ contains
   end subroutine aero_emissions_ccpp_init
 
 !> \section arg_table_aero_emissions_ccpp_run Argument Table
-!! \htmlinclude aero_emissions_ccpp_run.html
+!! \htmlinclude arg_table_aero_emissions_ccpp_run.html
   subroutine aero_emissions_ccpp_run(ncol, pver, u, v, zm, sst, ocnfrac, &
     dstflx, soil_erodibility, pi, cflx, soil_erod_diag, cflx_dust_diag,  &
     errmsg, errflg)
@@ -211,7 +209,6 @@ contains
     character(len=*), intent(out)   :: errmsg
     integer,          intent(out)   :: errflg
 
-    ! local vars (CAM dust_emis marshal)
     real(kind_phys) :: soil_erod_in(ncol)
     integer         :: m
 
@@ -274,22 +271,5 @@ contains
                                         pi=pi, cflx=cflx )
     end if
   end subroutine aero_emissions_ccpp_run
-
-  ! Look up a required CCPP constituent index by name.
-  subroutine resolve_constituent(name, index, errmsg, errflg)
-    use ccpp_scheme_utils, only: ccpp_constituent_index
-
-    character(len=*), intent(in)  :: name
-    integer,          intent(out) :: index
-    character(len=*), intent(out) :: errmsg
-    integer,          intent(out) :: errflg
-
-    call ccpp_constituent_index(trim(name), index, errflg, errmsg)
-    if (errflg /= 0) return
-    if (index <= 0) then
-      errflg = 1
-      errmsg = 'aero_emissions_ccpp_init: constituent not found: '//trim(name)
-    end if
-  end subroutine resolve_constituent
 
 end module aero_emissions_ccpp
