@@ -20,7 +20,7 @@ module aero_drydep_diagnostics
 contains
 
 !> \section arg_table_aero_drydep_diagnostics_init Argument Table
-!! \htmlinclude aero_drydep_diagnostics_init.html
+!! \htmlinclude arg_table_aero_drydep_diagnostics_init.html
    subroutine aero_drydep_diagnostics_init(const_props, errmsg, errflg)
       use cam_history,                      only: history_add_field
       use cam_history_support,              only: horiz_only
@@ -80,7 +80,7 @@ contains
    end subroutine aero_drydep_diagnostics_init
 
 !> \section arg_table_aero_drydep_diagnostics_run Argument Table
-!! \htmlinclude aero_drydep_diagnostics_run.html
+!! \htmlinclude arg_table_aero_drydep_diagnostics_run.html
    subroutine aero_drydep_diagnostics_run(ncol, aerdepdry, &
       fv_diag, ram1_diag, dep_trb_diag, dep_grv_diag, dqdt_drydep, depvel_diag, &
       errmsg, errflg)

@@ -10,13 +10,8 @@
 !  - constituent indices (for both interstitial and cloud-borne species)
 !  - mode geometry and species properties from physprop
 !    (via radiative_aerosol)
-! Because this depends on CAM-SIMA/CAM radiative_aerosol infrastructure, the
-! dependency is kept contained: this module (and the register-phase
-! mam_constituents, which runs before this init) are the only places MAM
-! schemes touch radiative_aerosol. Consumer schemes read the exported arrays
-! (incl. mode_type_amode_arr / spec_type_amode_arr / spec_name_amode_arr)
-! instead, so porting MAM to another host model only requires reimplementing
-! the resolution here.
+! Only this module and the register-phase mam_constituents scheme call
+! radiative_aerosol; other MAM schemes read the exported arrays here.
 !
 ! ---------------------------------------------------------------------------
 !                      What do all these indices mean?
@@ -55,7 +50,7 @@
 !                              mmr<->vmr conversion*
 !    * because of this, its value is b4b-critical and requires
 !      a preimage tweak to the 'true' mw to ensure the round-trip is bfb.
-!      see mam_constituents scheme.
+!      see mam_constituents and chem_molar_mass_kgmol in ccpp_chem_utils.
 !
 ! Worked example (trop_mam4; l = species slot within the mode):
 !   m=1 accum   nspec=6  so4/pom/soa/bc/dst/ncl _a1    num_a1 num_c1
@@ -152,8 +147,7 @@ module mam_mode_metadata
   real(kind_phys), allocatable, public, protected :: specmw_amode_arr(:,:)  ! species molar mass [g mol-1]
   real(kind_phys), allocatable, public, protected :: spechygro_arr(:,:)     ! species hygroscopicity
 
-  ! physprop mode types and species types/names, exported so that consumer
-  ! schemes resolve them here instead of each using radiative_aerosol in init.
+  ! Per-mode and per-species physprop identifiers
   character(len=32), allocatable, public, protected :: mode_type_amode_arr(:)   ! mode type ('accum', 'coarse', ...)
   character(len=32), allocatable, public, protected :: spec_type_amode_arr(:,:) ! species type ('sulfate', 's-organic', ...)
   character(len=32), allocatable, public, protected :: spec_name_amode_arr(:,:) ! interstitial species name ('so4_a1', ...)
@@ -200,7 +194,7 @@ module mam_mode_metadata
 contains
 
 !> \section arg_table_mam_mode_metadata_init Argument Table
-!! \htmlinclude mam_mode_metadata_init.html
+!! \htmlinclude arg_table_mam_mode_metadata_init.html
   subroutine mam_mode_metadata_init(const_props, modal_accum_coarse_exch,      &
                                     pi, loffset, errmsg, errflg)
     use radiative_aerosol,  only: rad_aer_get_info, &
@@ -227,12 +221,8 @@ contains
     errmsg = ''
     errflg = 0
 
-    ! If you need to know one thing about the indexing of MAM within CAM-SIMA,
-    ! it is this: all constituent arrays in either MMR or VMR space are indexed
-    ! the same, which are CCPP constituent indices.
-    ! No distinction between chem/aero tracers and other constituents:
+    ! MMR and packed VMR arrays share CCPP constituent indices (see module header).
     loffset = 0
-    ! and no distinction between interstitial and cloud-borne (just non-advect)
 
     ! Get mode count
     call rad_aer_get_info(0, nmodes=nmodes)
@@ -248,26 +238,28 @@ contains
     end do
 
     ! Allocate arrays
-    allocate(nspec_amode_arr(nmodes))
-    allocate(dgnum_amode_arr(nmodes))
-    allocate(dgnumlo_amode_arr(nmodes))
-    allocate(dgnumhi_amode_arr(nmodes))
-    allocate(alnsg_amode_arr(nmodes))
-    allocate(voltonumb_amode_arr(nmodes))
-    allocate(voltonumblo_amode_arr(nmodes))
-    allocate(voltonumbhi_amode_arr(nmodes))
-    allocate(specdens_amode_arr(nspec_max_val, nmodes))
-    allocate(mprognum_amode_arr(nmodes))
-    allocate(lmassptr_amode_arr(nspec_max_val, nmodes))
-    allocate(numptr_amode_arr(nmodes))
-    allocate(lmassptrcw_amode_arr(nspec_max_val, nmodes))
-    allocate(numptrcw_amode_arr(nmodes))
-    allocate(sigmag_amode_arr(nmodes))
-    allocate(specmw_amode_arr(nspec_max_val, nmodes))
-    allocate(spechygro_arr(nspec_max_val, nmodes))
-    allocate(mode_type_amode_arr(nmodes))
-    allocate(spec_type_amode_arr(nspec_max_val, nmodes))
-    allocate(spec_name_amode_arr(nspec_max_val, nmodes))
+    allocate(nspec_amode_arr(nmodes), &
+             dgnum_amode_arr(nmodes), &
+             dgnumlo_amode_arr(nmodes), &
+             dgnumhi_amode_arr(nmodes), &
+             alnsg_amode_arr(nmodes), &
+             voltonumb_amode_arr(nmodes), &
+             voltonumblo_amode_arr(nmodes), &
+             voltonumbhi_amode_arr(nmodes), &
+             specdens_amode_arr(nspec_max_val, nmodes), &
+             mprognum_amode_arr(nmodes), &
+             lmassptr_amode_arr(nspec_max_val, nmodes), &
+             numptr_amode_arr(nmodes), &
+             lmassptrcw_amode_arr(nspec_max_val, nmodes), &
+             numptrcw_amode_arr(nmodes), &
+             sigmag_amode_arr(nmodes), &
+             specmw_amode_arr(nspec_max_val, nmodes), &
+             spechygro_arr(nspec_max_val, nmodes), &
+             mode_type_amode_arr(nmodes), &
+             spec_type_amode_arr(nspec_max_val, nmodes), &
+             spec_name_amode_arr(nspec_max_val, nmodes), &
+             stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) return
 
     specdens_amode_arr(:,:) = 0.0_kind_phys
     lmassptr_amode_arr(:,:) = -1
@@ -310,8 +302,8 @@ contains
       ! REAL exponents (**3._kind_phys) are required for b4b with CAM,
       ! which uses **3._r8 / **2._r8 here; integer exponents round differently
       ! and will cause answer differences.
-      ! However, I think integer exponents should be used after we retire CAM
-      ! as **3._kind_phys is possibly a transcendal operation.
+      ! Integer exponents should replace these once CAM is retired, as
+      ! **3._kind_phys may invoke a transcendental pow() call.
       !REMOVECAM_END
       voltonumb_amode_arr(m) = 1.0_kind_phys / ( (pi/6.0_kind_phys) * &
          (dgnum**3._kind_phys) * exp(4.5_kind_phys * alnsg_amode_arr(m)**2._kind_phys) )
@@ -371,18 +363,20 @@ contains
 
     ! Rename transfer pairs. They are allocated to the maximum pair count
     ! and resolved below in resolve_renamexf_pairs.
-    allocate(nspecfrm_renamexf_arr(maxpair_renamexf))
-    allocate(modefrm_renamexf_arr(maxpair_renamexf))
-    allocate(modetoo_renamexf_arr(maxpair_renamexf))
-    allocate(igrow_shrink_renamexf_arr(maxpair_renamexf))
-    allocate(ixferable_all_renamexf_arr(maxpair_renamexf))
-    allocate(strat_only_renamexf_arr(maxpair_renamexf))
-    allocate(lspecfrma_renamexf_arr(nspec_max_val+1, maxpair_renamexf))
-    allocate(lspectooa_renamexf_arr(nspec_max_val+1, maxpair_renamexf))
-    allocate(lspecfrmc_renamexf_arr(nspec_max_val+1, maxpair_renamexf))
-    allocate(lspectooc_renamexf_arr(nspec_max_val+1, maxpair_renamexf))
-    allocate(ixferable_a_renamexf_arr(nspec_max_val, maxpair_renamexf))
-    allocate(ixferable_c_renamexf_arr(nspec_max_val, maxpair_renamexf))
+    allocate(nspecfrm_renamexf_arr(maxpair_renamexf), &
+             modefrm_renamexf_arr(maxpair_renamexf), &
+             modetoo_renamexf_arr(maxpair_renamexf), &
+             igrow_shrink_renamexf_arr(maxpair_renamexf), &
+             ixferable_all_renamexf_arr(maxpair_renamexf), &
+             strat_only_renamexf_arr(maxpair_renamexf), &
+             lspecfrma_renamexf_arr(nspec_max_val+1, maxpair_renamexf), &
+             lspectooa_renamexf_arr(nspec_max_val+1, maxpair_renamexf), &
+             lspecfrmc_renamexf_arr(nspec_max_val+1, maxpair_renamexf), &
+             lspectooc_renamexf_arr(nspec_max_val+1, maxpair_renamexf), &
+             ixferable_a_renamexf_arr(nspec_max_val, maxpair_renamexf), &
+             ixferable_c_renamexf_arr(nspec_max_val, maxpair_renamexf), &
+             stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) return
 
     nspecfrm_renamexf_arr(:)      = 0
     modefrm_renamexf_arr(:)       = -1
@@ -451,9 +445,9 @@ contains
     ! MAM5: A stratospheric coarse mode ('coarse_strat', MAM5) swaps in accum<->stracoar (1005/5001);
     ! MAM4: otherwise accum<->coarse is used.
     if (modeptr_stracoar_val > 0) then
-      ipair_select = (/ 2001, 1005, 5001 /)
+      ipair_select = [2001, 1005, 5001]
     else
-      ipair_select = (/ 2001, 1003, 3001 /)
+      ipair_select = [2001, 1003, 3001]
     end if
 
     if (modal_accum_coarse_exch) then
@@ -597,7 +591,7 @@ contains
   ! Number of trailing characters a mode index contributes to a constituent
   ! name (so4_a1 -> 1, mode 12 -> 2, ...).
   ! Mirrors the nchfrmskip/nchtooskip logic of CAM's name matching
-  ! (also used by resolve_pcage_pairs in modal_aero_gasaerexch_setup).
+  ! (also used by resolve_pcage_pairs in modal_aero_gasaerexch_ccpp).
   pure function mode_index_suffix_len(m) result(n)
     integer, intent(in) :: m
     integer :: n

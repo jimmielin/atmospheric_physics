@@ -18,7 +18,7 @@ module mam_constituents
 contains
 
 !> \section arg_table_mam_constituents_register Argument Table
-!! \htmlinclude mam_constituents_register.html
+!! \htmlinclude arg_table_mam_constituents_register.html
   subroutine mam_constituents_register(constituent_props, errmsg, errflg)
     use ccpp_constituent_prop_mod, only: ccpp_constituent_properties_t
     use ccpp_kinds,                only: kind_phys
@@ -28,7 +28,7 @@ contains
     use ccpp_chem_utils,           only: chem_molar_mass_kgmol
 
     type(ccpp_constituent_properties_t), allocatable, intent(out) :: constituent_props(:)
-    character(len=512), intent(out) :: errmsg
+    character(len=*),   intent(out) :: errmsg
     integer,            intent(out) :: errflg
 
     integer :: nmodes, nspec
@@ -49,7 +49,8 @@ contains
     call rad_aer_get_info(0, nmodes=nmodes)
 
     if (nmodes < 1) then
-      allocate(constituent_props(0))
+      allocate(constituent_props(0), stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) errmsg = subname // ': ' // trim(errmsg)
       return
     end if
 
@@ -60,7 +61,11 @@ contains
       total_constituents = total_constituents + 2*nspec + 2
     end do
 
-    allocate(constituent_props(total_constituents))
+    allocate(constituent_props(total_constituents), stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) then
+      errmsg = subname // ': ' // trim(errmsg)
+      return
+    end if
     idx = 0
 
     do m = 1, nmodes

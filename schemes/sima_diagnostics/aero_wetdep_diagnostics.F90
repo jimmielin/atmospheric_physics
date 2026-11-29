@@ -28,7 +28,7 @@ module aero_wetdep_diagnostics
 contains
 
 !> \section arg_table_aero_wetdep_diagnostics_init Argument Table
-!! \htmlinclude aero_wetdep_diagnostics_init.html
+!! \htmlinclude arg_table_aero_wetdep_diagnostics_init.html
    subroutine aero_wetdep_diagnostics_init(const_props, convproc_do_aer, &
       deepconv_wetdep_history, errmsg, errflg)
       use cam_history,                      only: history_add_field
@@ -59,11 +59,8 @@ contains
       if (errflg /= 0) return
 
       nmodes = ntot_amode_val
-      allocate(solfactb_name(nmodes), stat=errflg)
-      if (errflg /= 0) then
-         errmsg = 'aero_wetdep_diagnostics_init: unable to allocate solfactb_name'
-         return
-      end if
+      allocate(solfactb_name(nmodes), stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
       do m = 1, nmodes
          write(solfactb_name(m),'(a,i2.2)') 'SOLFACTB', m
          call history_add_field(trim(solfactb_name(m)), 'below cld sol fact', &
@@ -138,7 +135,7 @@ contains
    end subroutine aero_wetdep_diagnostics_init
 
 !> \section arg_table_aero_wetdep_diagnostics_run Argument Table
-!! \htmlinclude aero_wetdep_diagnostics_run.html
+!! \htmlinclude arg_table_aero_wetdep_diagnostics_run.html
    subroutine aero_wetdep_diagnostics_run(ncol, pver, aerdepwet, &
       dqdt_wetdep, icscavt_diag, isscavt_diag, bcscavt_diag, bsscavt_diag, &
       fracis_wetdep, sfsic, sfsis, sfsbc, sfsbs, sfses, sol_factb_diag, &

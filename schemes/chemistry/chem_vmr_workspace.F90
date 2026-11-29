@@ -221,7 +221,7 @@ contains
   ! run after chem_vmr_pack initializes the VMR workspace.
   ! Omit in snapshot suites since snapshots read oxidants as VMRs.
 !> \section arg_table_chem_vmr_fill_invariants_init Argument Table
-!! \htmlinclude chem_vmr_fill_invariants_init.html
+!! \htmlinclude arg_table_chem_vmr_fill_invariants_init.html
   subroutine chem_vmr_fill_invariants_init(amIRoot, iulog, num_q, &
        const_props, errmsg, errflg)
     use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
@@ -250,11 +250,8 @@ contains
     ninv = count(chem_vmr_slot_kind(:) == CHEM_VMR_SLOT_INVARIANT)
     if (allocated(inv_slots)) deallocate(inv_slots)
     if (allocated(inv_mw))    deallocate(inv_mw)
-    allocate(inv_slots(ninv), inv_mw(ninv), stat=errflg)
-    if (errflg /= 0) then
-      errmsg = 'chem_vmr_fill_invariants_init: allocate failed'
-      return
-    end if
+    allocate(inv_slots(ninv), inv_mw(ninv), stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) return
 
     n = 0
     do m = 1, num_q
@@ -274,7 +271,7 @@ contains
   end subroutine chem_vmr_fill_invariants_init
 
 !> \section arg_table_chem_vmr_fill_invariants_run Argument Table
-!! \htmlinclude chem_vmr_fill_invariants_run.html
+!! \htmlinclude arg_table_chem_vmr_fill_invariants_run.html
   subroutine chem_vmr_fill_invariants_run(ncol, mbar, constituents, vmr, &
        errmsg, errflg)
 

@@ -2,8 +2,8 @@
 !
 ! Scales the VMR-space column integral qsrflx_nnuc (sum_k dqdt * pdel / g) by
 ! MW_i / MW_dry to output column tendencies in [# m-2 s-1] (Aitken number,
-! MW = 1 g mol-1) and [kg m-2 s-1] (Aitken sulfate, H2SO4, and optional Aitken
-! ammonium + NH3).
+! MW = 1.0074 g mol-1) and [kg m-2 s-1] (Aitken sulfate, H2SO4, and optional
+! Aitken ammonium + NH3).
 module modal_aero_newnuc_diagnostics
    use ccpp_kinds, only: kind_phys
 
@@ -22,7 +22,7 @@ module modal_aero_newnuc_diagnostics
 contains
 
 !> \section arg_table_modal_aero_newnuc_diagnostics_init Argument Table
-!! \htmlinclude modal_aero_newnuc_diagnostics_init.html
+!! \htmlinclude arg_table_modal_aero_newnuc_diagnostics_init.html
    subroutine modal_aero_newnuc_diagnostics_init(const_props, mwdry, errmsg, errflg)
       use ccpp_scheme_utils,         only: ccpp_constituent_index
       use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
@@ -71,7 +71,8 @@ contains
 
       ! Register one field per nucleating species using a helper to assign
       ! units and initialize field factors in module storage:
-      allocate(fld_name(5), fld_cidx(5), fld_factor(5))
+      allocate(fld_name(5), fld_cidx(5), fld_factor(5), stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
       nfld = 0
       call add_field(lnumait, .true.,  const_props, mwdry, errmsg, errflg)
       if (errflg /= 0) return
@@ -133,7 +134,7 @@ contains
    end subroutine add_field
 
 !> \section arg_table_modal_aero_newnuc_diagnostics_run Argument Table
-!! \htmlinclude modal_aero_newnuc_diagnostics_run.html
+!! \htmlinclude arg_table_modal_aero_newnuc_diagnostics_run.html
    subroutine modal_aero_newnuc_diagnostics_run(ncol, qsrflx_nnuc, errmsg, errflg)
       use cam_history, only: history_out_field
 

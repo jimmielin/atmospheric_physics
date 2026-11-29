@@ -28,7 +28,7 @@ module aero_convproc_diagnostics
 contains
 
 !> \section arg_table_aero_convproc_diagnostics_init Argument Table
-!! \htmlinclude aero_convproc_diagnostics_init.html
+!! \htmlinclude arg_table_aero_convproc_diagnostics_init.html
    subroutine aero_convproc_diagnostics_init(const_props, convproc_do_aer, &
       convproc_do_evaprain_atonce, deepconv_wetdep_history, errmsg, errflg)
       use cam_history,                      only: history_add_field
@@ -114,7 +114,7 @@ contains
    end subroutine aero_convproc_diagnostics_init
 
 !> \section arg_table_aero_convproc_diagnostics_run Argument Table
-!! \htmlinclude aero_convproc_diagnostics_run.html
+!! \htmlinclude arg_table_aero_convproc_diagnostics_run.html
    subroutine aero_convproc_diagnostics_run(ncol, aerdepwet, &
       qsrflx_incloud, qsrflx_evapres, conu, dcondt_wetdep, dcondt_resusp, &
       mfup_max, wcldbase, kcldbase, errmsg, errflg)

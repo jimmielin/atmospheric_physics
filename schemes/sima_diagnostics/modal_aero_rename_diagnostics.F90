@@ -23,7 +23,7 @@ module modal_aero_rename_diagnostics
 contains
 
 !> \section arg_table_modal_aero_rename_diagnostics_init Argument Table
-!! \htmlinclude modal_aero_rename_diagnostics_init.html
+!! \htmlinclude arg_table_modal_aero_rename_diagnostics_init.html
    subroutine modal_aero_rename_diagnostics_init(const_props, mwdry, errmsg, errflg)
       use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
       use mam_mode_metadata,         only: npair_renamexf_val, nspecfrm_renamexf_arr, &
@@ -42,7 +42,8 @@ contains
       errflg = 0
 
       num_q = size(const_props)
-      allocate(dotend(num_q), dotendqqcw(num_q))
+      allocate(dotend(num_q), dotendqqcw(num_q), stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
       dotend(:)     = .false.
       dotendqqcw(:) = .false.
 
@@ -57,7 +58,9 @@ contains
          end do
       end do
 
-      allocate(fld_name(2*num_q), fld_cidx(2*num_q), fld_factor(2*num_q), fld_iscw(2*num_q))
+      allocate(fld_name(2*num_q), fld_cidx(2*num_q), fld_factor(2*num_q), &
+               fld_iscw(2*num_q), stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
       nfld = 0
       do l = 1, num_q
          if (dotend(l)) then
@@ -122,7 +125,7 @@ contains
    end subroutine add_field
 
 !> \section arg_table_modal_aero_rename_diagnostics_run Argument Table
-!! \htmlinclude modal_aero_rename_diagnostics_run.html
+!! \htmlinclude arg_table_modal_aero_rename_diagnostics_run.html
    subroutine modal_aero_rename_diagnostics_run(ncol, qsrflx_rename, qqcwsrflx_rename, &
         errmsg, errflg)
       use cam_history, only: history_out_field

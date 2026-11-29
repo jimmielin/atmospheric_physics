@@ -3,7 +3,7 @@
 ! Integrates the VMR-space coagulation tendency dqdt_coag [s-1] over column
 ! pressure thickness and scales by MW_i / (g * MW_dry) to output column fluxes
 ! in [kg m-2 s-1] for mass species and [# m-2 s-1] for mode number species
-! (which carry MW = 1 g mol-1).
+! (which carry MW = 1.0074 g mol-1; see chem_molar_mass_kgmol).
 !
 ! Registered only for species that participate in coagulation: all species in
 ! the "from" modes (Aitken, plus primary carbon when present), the accumulation
@@ -27,7 +27,7 @@ module modal_aero_coag_diagnostics
 contains
 
 !> \section arg_table_modal_aero_coag_diagnostics_init Argument Table
-!! \htmlinclude modal_aero_coag_diagnostics_init.html
+!! \htmlinclude arg_table_modal_aero_coag_diagnostics_init.html
    subroutine modal_aero_coag_diagnostics_init(const_props, mwdry, gravit, errmsg, errflg)
       use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
       use mam_mode_metadata,         only: modeptr_aitken_val, modeptr_accum_val, &
@@ -58,8 +58,10 @@ contains
       macc = modeptr_accum_val
 
       allocate(fld_name(num_mam_constituents), fld_cidx(num_mam_constituents), &
-               fld_factor(num_mam_constituents))
-      allocate(from_base(max(1, nspec_max_val*ntot_amode_val)))
+               fld_factor(num_mam_constituents), &
+               from_base(max(1, nspec_max_val*ntot_amode_val)), &
+               stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
       nfld  = 0
       nbase = 0
 
@@ -197,7 +199,7 @@ contains
    end function strip_mode_suffix
 
 !> \section arg_table_modal_aero_coag_diagnostics_run Argument Table
-!! \htmlinclude modal_aero_coag_diagnostics_run.html
+!! \htmlinclude arg_table_modal_aero_coag_diagnostics_run.html
    subroutine modal_aero_coag_diagnostics_run(ncol, dqdt_coag, pdel, errmsg, errflg)
       use cam_history, only: history_out_field
 
