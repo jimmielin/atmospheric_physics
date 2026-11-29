@@ -11,7 +11,7 @@ module droplet_activation_diagnostics
 
    ! CCN diagnostic field names (one per supersaturation level)
    character(len=8), parameter :: ccn_name(6) = &
-                    (/'CCN1','CCN2','CCN3','CCN4','CCN5','CCN6'/)
+                    ['CCN1','CCN2','CCN3','CCN4','CCN5','CCN6']
 
    ! Aerosol element table (mode outer, number then mass species inner)
    integer :: nelem_ = 0
@@ -23,7 +23,7 @@ module droplet_activation_diagnostics
 contains
 
 !> \section arg_table_droplet_activation_diagnostics_init Argument Table
-!! \htmlinclude droplet_activation_diagnostics_init.html
+!! \htmlinclude arg_table_droplet_activation_diagnostics_init.html
    subroutine droplet_activation_diagnostics_init(const_props, errmsg, errflg)
       use cam_history,         only: history_add_field
       use cam_history_support, only: horiz_only
@@ -65,11 +65,8 @@ contains
                                    name_is, name_cw, is_number, errmsg, errflg)
       if (errflg /= 0) return
 
-      allocate(fieldname_(nelem_), fieldname_cw_(nelem_), stat=errflg)
-      if (errflg /= 0) then
-         errmsg = 'droplet_activation_diagnostics_init: unable to allocate field names'
-         return
-      end if
+      allocate(fieldname_(nelem_), fieldname_cw_(nelem_), stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
 
       do e = 1, nelem_
          fieldname_(e)    = trim(name_is(e)) // '_mixnuc1'
@@ -86,7 +83,7 @@ contains
    end subroutine droplet_activation_diagnostics_init
 
 !> \section arg_table_droplet_activation_diagnostics_run Argument Table
-!! \htmlinclude droplet_activation_diagnostics_run.html
+!! \htmlinclude arg_table_droplet_activation_diagnostics_run.html
    subroutine droplet_activation_diagnostics_run( &
       psat, &
       wtke, nsource, ndropmix, ndropcol, lcloud, ccn, &

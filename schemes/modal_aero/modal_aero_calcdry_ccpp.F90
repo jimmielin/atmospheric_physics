@@ -1,11 +1,11 @@
 ! CCPP wrapper for modal aerosol dry single-particle properties
-! (`modal_aero_calcdry_run` in `modal_aero_calcsize.F90`).
+! (modal_aero_calcdry_run in modal_aero_calcsize.F90).
 !
-! Computes per-mode volume-weighted hygroscopicity (`hygro`), single-particle
-! dry volume/radius/mass (`dryvol`, `dryrad`, `drymass`), sulfate dry volume
-! (`so4dryvol`, when `do_strat_sulfate`), and bounded number concentration
-! (`naer`) from `dgncur_a` and the interstitial MMRs accessed through the
-! polymorphic `aerosol_properties` / `aerosol_state` interface.
+! Computes per-mode volume-weighted hygroscopicity (hygro), single-particle
+! dry volume/radius/mass (dryvol, dryrad, drymass), sulfate dry volume
+! (so4dryvol, when do_strat_sulfate), and bounded number concentration
+! (naer) from dgncur_a and the interstitial MMRs accessed through the
+! polymorphic aerosol_properties / aerosol_state interface.
 module modal_aero_calcdry_ccpp
   implicit none
   private
@@ -15,7 +15,7 @@ module modal_aero_calcdry_ccpp
 contains
 
 !> \section arg_table_modal_aero_calcdry_ccpp_run Argument Table
-!! \htmlinclude modal_aero_calcdry_ccpp_run.html
+!! \htmlinclude arg_table_modal_aero_calcdry_ccpp_run.html
   subroutine modal_aero_calcdry_ccpp_run( &
        ncol, pver, top_lev, &
        do_strat_sulfate, &

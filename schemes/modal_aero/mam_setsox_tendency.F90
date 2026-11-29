@@ -9,7 +9,8 @@
 !
 ! This tendency is consumed by modal_aero_rename_ccpp as `dqdt_other`
 ! (continuous growth from aqueous chemistry).
-! Non-chemistry-aerosol slots are skipped.
+! CHEM_VMR_SLOT_NONE slots hold signaling NaNs in vmr/vmr_entry and are skipped
+! so they remain 0 in setsox_vmr_tend without raising FP invalid.
 module mam_setsox_tendency
   implicit none
   private
@@ -19,7 +20,7 @@ module mam_setsox_tendency
 contains
 
 !> \section arg_table_mam_setsox_tendency_run Argument Table
-!! \htmlinclude mam_setsox_tendency_run.html
+!! \htmlinclude arg_table_mam_setsox_tendency_run.html
   subroutine mam_setsox_tendency_run(ncol, num_q, deltat, &
                                      vmr, vmr_entry, setsox_vmr_tend, &
                                      errmsg, errflg)

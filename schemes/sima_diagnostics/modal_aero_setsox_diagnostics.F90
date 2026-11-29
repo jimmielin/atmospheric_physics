@@ -23,7 +23,7 @@ module modal_aero_setsox_diagnostics
 contains
 
 !> \section arg_table_modal_aero_setsox_diagnostics_init Argument Table
-!! \htmlinclude modal_aero_setsox_diagnostics_init.html
+!! \htmlinclude arg_table_modal_aero_setsox_diagnostics_init.html
    subroutine modal_aero_setsox_diagnostics_init(const_props, errmsg, errflg)
       use cam_history,               only: history_add_field
       use cam_history_support,       only: horiz_only
@@ -44,7 +44,8 @@ contains
       ! One AQSO4/AQH2SO4 pair per mode that owns a cloud-borne sulfate species.
       ! aqso4/aqh2so4 are mode-indexed, so remember which mode each field reads.
       allocate(fld_mode(ntot_amode_val), fld_aqso4_name(ntot_amode_val), &
-               fld_aqh2so4_name(ntot_amode_val))
+               fld_aqh2so4_name(ntot_amode_val), stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
       nmode_fld = 0
 
       do m = 1, ntot_amode_val
@@ -91,7 +92,7 @@ contains
    end subroutine modal_aero_setsox_diagnostics_init
 
 !> \section arg_table_modal_aero_setsox_diagnostics_run Argument Table
-!! \htmlinclude modal_aero_setsox_diagnostics_run.html
+!! \htmlinclude arg_table_modal_aero_setsox_diagnostics_run.html
    subroutine modal_aero_setsox_diagnostics_run(ncol, aqso4, aqh2so4, &
         aqso4_h2o2, aqso4_o3, xphlwc, errmsg, errflg)
       use cam_history, only: history_out_field

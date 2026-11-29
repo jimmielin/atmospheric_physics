@@ -16,14 +16,14 @@ module sulfur_chemistry_stub
 contains
 
 !> \section arg_table_sulfur_chemistry_stub_register Argument Table
-!! \htmlinclude sulfur_chemistry_stub_register.html
+!! \htmlinclude arg_table_sulfur_chemistry_stub_register.html
   subroutine sulfur_chemistry_stub_register(constituent_props, errmsg, errflg)
     use ccpp_constituent_prop_mod, only: ccpp_constituent_properties_t
     use ccpp_kinds,                only: kind_phys
     use ccpp_chem_utils,           only: chem_constituent_qmin, chem_molar_mass_kgmol
 
     type(ccpp_constituent_properties_t), allocatable, intent(out) :: constituent_props(:)
-    character(len=512), intent(out) :: errmsg
+    character(len=*),   intent(out) :: errmsg
     integer,            intent(out) :: errflg
 
     integer, parameter :: ngas = 4
@@ -42,7 +42,11 @@ contains
     errmsg = ''
     errflg = 0
 
-    allocate(constituent_props(ngas+noxid))
+    allocate(constituent_props(ngas+noxid), stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) then
+      errmsg = 'sulfur_chemistry_stub_register: ' // trim(errmsg)
+      return
+    end if
 
     do n = 1, ngas
       call constituent_props(n)%instantiate( &

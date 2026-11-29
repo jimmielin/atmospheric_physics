@@ -23,31 +23,36 @@ module modal_aero_gasaerexch_diagnostics
 contains
 
 !> \section arg_table_modal_aero_gasaerexch_diagnostics_init Argument Table
-!! \htmlinclude modal_aero_gasaerexch_diagnostics_init.html
+!! \htmlinclude arg_table_modal_aero_gasaerexch_diagnostics_init.html
    subroutine modal_aero_gasaerexch_diagnostics_init(const_props, mwdry, errmsg, errflg)
       use ccpp_scheme_utils,         only: ccpp_constituent_index
       use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
       use mam_mode_metadata,         only: ntot_amode_val, nspec_amode_arr, &
-                                           lmassptr_amode_arr
+                                           lmassptr_amode_arr, num_mam_constituents
 
       type(ccpp_constituent_prop_ptr_t), intent(in)  :: const_props(:)
       real(kind_phys),                   intent(in)  :: mwdry   ! dry-air molar mass [g mol-1]
       character(len=*),                  intent(out) :: errmsg
       integer,                           intent(out) :: errflg
 
-      integer           :: m, l, idx, ig
-      character(len=8)  :: gas_names(4)
+      integer, parameter :: ngas = 4
+      character(len=8), parameter :: gas_names(ngas) = &
+           [character(len=8) :: 'H2SO4', 'NH3', 'MSA', 'SOAG']
+
+      integer           :: m, l, idx, ig, max_fld
       character(len=64) :: cname
 
       errmsg = ''
       errflg = 0
 
-      allocate(fld_name(64), fld_cidx(64), fld_factor(64))
+      max_fld = ngas + num_mam_constituents
+      allocate(fld_name(max_fld), fld_cidx(max_fld), fld_factor(max_fld), &
+               stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
       nfld = 0
 
-      ! --- condensable gases (CAM: idx_h2so4/idx_nh3/idx_msa/idx_soag) ---
-      gas_names = (/ 'H2SO4   ', 'NH3     ', 'MSA     ', 'SOAG    ' /)
-      do ig = 1, size(gas_names)
+      ! --- condensable gases ---
+      do ig = 1, ngas
          call ccpp_constituent_index(trim(gas_names(ig)), idx, errflg, errmsg)
          if (errflg /= 0) return
          if (idx > 0) then
@@ -106,7 +111,7 @@ contains
    end subroutine add_field
 
 !> \section arg_table_modal_aero_gasaerexch_diagnostics_run Argument Table
-!! \htmlinclude modal_aero_gasaerexch_diagnostics_run.html
+!! \htmlinclude arg_table_modal_aero_gasaerexch_diagnostics_run.html
    subroutine modal_aero_gasaerexch_diagnostics_run(ncol, qsrflx_gaexch, errmsg, errflg)
       use cam_history, only: history_out_field
 

@@ -47,7 +47,7 @@ module chem_vmr_metadata
 contains
 
 !> \section arg_table_chem_vmr_metadata_init Argument Table
-!! \htmlinclude chem_vmr_metadata_init.html
+!! \htmlinclude arg_table_chem_vmr_metadata_init.html
   subroutine chem_vmr_metadata_init(amIRoot, iulog, num_q, const_props, &
                                     errmsg, errflg)
     use ccpp_kinds,                only: kind_phys
@@ -85,11 +85,8 @@ contains
     errflg = 0
 
     if (allocated(chem_vmr_slot_kind)) deallocate(chem_vmr_slot_kind)
-    allocate(chem_vmr_slot_kind(num_q), stat=errflg)
-    if (errflg /= 0) then
-      errmsg = 'chem_vmr_metadata_init: unable to allocate chem_vmr_slot_kind'
-      return
-    end if
+    allocate(chem_vmr_slot_kind(num_q), stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) return
     chem_vmr_slot_kind(:) = CHEM_VMR_SLOT_NONE
 
     ! Mark all MAM aerosol constituents (interstitial + cloud-borne, number + mass) as SOLVED.

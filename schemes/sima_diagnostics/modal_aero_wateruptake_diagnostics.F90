@@ -18,7 +18,7 @@ module modal_aero_wateruptake_diagnostics
 contains
 
 !> \section arg_table_modal_aero_wateruptake_diagnostics_init Argument Table
-!! \htmlinclude modal_aero_wateruptake_diagnostics_init.html
+!! \htmlinclude arg_table_modal_aero_wateruptake_diagnostics_init.html
    subroutine modal_aero_wateruptake_diagnostics_init(errmsg, errflg)
       use cam_history,         only: history_add_field
       use cam_history_support, only: horiz_only
@@ -34,7 +34,9 @@ contains
       errflg = 0
 
       nmodes = ntot_amode_val
-      allocate(dgnd_name(nmodes), dgnw_name(nmodes), wat_name(nmodes))
+      allocate(dgnd_name(nmodes), dgnw_name(nmodes), wat_name(nmodes), &
+               stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
 
       ! Per-mode fields, matching CAM's exact naming (write(trnum,'(i3.3)')m):
       !   dgnd_a<trnum(2:3)>, dgnw_a<trnum(2:3)>, wat_a<trnum(3:3)>.
@@ -66,7 +68,7 @@ contains
    end subroutine modal_aero_wateruptake_diagnostics_init
 
 !> \section arg_table_modal_aero_wateruptake_diagnostics_run Argument Table
-!! \htmlinclude modal_aero_wateruptake_diagnostics_run.html
+!! \htmlinclude arg_table_modal_aero_wateruptake_diagnostics_run.html
    subroutine modal_aero_wateruptake_diagnostics_run(ncol, pver, top_lev, &
         dgncur_a, dgncur_awet, qaerwat, maer, dryvol, drymass, pmid, t, &
         rair, errmsg, errflg)

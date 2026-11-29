@@ -37,7 +37,7 @@ module modal_aero_setsox_ccpp
 contains
 
 !> \section arg_table_modal_aero_setsox_ccpp_init Argument Table
-!! \htmlinclude modal_aero_setsox_ccpp_init.html
+!! \htmlinclude arg_table_modal_aero_setsox_ccpp_init.html
   subroutine modal_aero_setsox_ccpp_init(amIRoot, iulog, pi, &
     avogad, r_universal, mwco2, mwdry, &
     do_aqueous_sulfur_chemistry_aerosol_update, &
@@ -120,7 +120,7 @@ contains
 
     if (amIRoot) then
        write(iulog,*) 'modal_aero_setsox_ccpp_init: has_sox = ',has_sox
-    endif
+    end if
 
     if( has_sox ) then
        if (amIRoot) then
@@ -185,7 +185,7 @@ contains
   end subroutine modal_aero_setsox_ccpp_init
 
 !> \section arg_table_modal_aero_setsox_ccpp_run Argument Table
-!! \htmlinclude modal_aero_setsox_ccpp_run.html
+!! \htmlinclude arg_table_modal_aero_setsox_ccpp_run.html
   subroutine modal_aero_setsox_ccpp_run(ncol, pver, deltat, &
     press, pdel, tfld, mbar, lwc, cldfrc, cldnum, co2mmr, vmr, &
     boltz, gravit, &
@@ -269,11 +269,8 @@ contains
     !        l = 0   is mode number num_c*, which drives aqu_gain_binfraction
     !        l >= 1  are mass species *_c*.
     ! Gather cloud-borne VMR slots into compact qcw and scatter back after setsox_sub.
-    allocate(qcw(ncol, pver, aero_props%ncnst_tot()), stat=errflg)
-    if (errflg /= 0) then
-      errmsg = 'modal_aero_setsox_ccpp_run: unable to allocate qcw'
-      return
-    end if
+    allocate(qcw(ncol, pver, aero_props%ncnst_tot()), stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) return
 
     do m = 1, aero_props%nbins()
       do l = 0, aero_props%nspecies(m)

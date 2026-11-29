@@ -24,7 +24,7 @@ module aero_drydep_ccpp
 contains
 
 !> \section arg_table_aero_drydep_ccpp_init Argument Table
-!! \htmlinclude aero_drydep_ccpp_init.html
+!! \htmlinclude arg_table_aero_drydep_ccpp_init.html
   subroutine aero_drydep_ccpp_init(amIRoot, iulog, errmsg, errflg)
     use mam_mode_metadata, only: ntot_amode_val, mode_type_amode_arr
 
@@ -51,7 +51,7 @@ contains
   end subroutine aero_drydep_ccpp_init
 
 !> \section arg_table_aero_drydep_ccpp_run Argument Table
-!! \htmlinclude aero_drydep_ccpp_run.html
+!! \htmlinclude arg_table_aero_drydep_ccpp_run.html
   subroutine aero_drydep_ccpp_run(ncol, pver, dt, temp, pmid, pdel, pint, &
     obklen, ustar, landfrac, icefrac, ocnfrac, fvin, ram1in, &
     fraction_landuse, n_land_type, top_lev, &
@@ -90,9 +90,7 @@ contains
     real(kind_phys),  intent(in)    :: wetdens(:,:,:)     ! (ncol,pver,nmodes) wet density of modal aerosol [kg m-3]
     real(kind_phys),  intent(in)    :: const(:,:,:)       ! (ncol,pver,num_const) constituent mmr
     real(kind_phys),  intent(inout) :: const_tend(:,:,:)  ! (ncol,pver,num_const) constituent tendencies [kg kg-1 s-1]
-    real(kind_phys),  intent(out)   :: aerdepdry(:,:)     ! (ncol,num_const) surface dry deposition flux [kg m-2 s-1];
-                                                          ! interstitial rows at interstitial constituent indices,
-                                                          ! cloud-borne rows at cloud-borne constituent indices
+    real(kind_phys),  intent(out)   :: aerdepdry(:,:)     ! (ncol,num_const) surface dry deposition flux [kg m-2 s-1]
     ! Diagnostic-only exports, consumed by aero_drydep_diagnostics.
     ! dep_trb/dep_grv rows sit at the constituent index of the species (interstitial or cloud-borne);
     ! dqdt_drydep and depvel are interstitial-only.
@@ -113,7 +111,6 @@ contains
 
     character(len=*), parameter :: subname = 'aero_drydep_ccpp'
 
-    ! local vars (CAM aero_model_drydep, pcols -> ncol)
     real(kind_phys) :: fv(ncol)            ! for dry dep velocities, from land modified over ocean & ice
     real(kind_phys) :: ram1(ncol)          ! for dry dep velocities, from land modified over ocean & ice
 
@@ -176,7 +173,7 @@ contains
     rad_drop(:,:) = 5.0e-6_kind_phys
     dens_drop(:,:) = rhoh2o
     sg_drop(:,:) = 1.46_kind_phys
-    jvlc = 3    ! dmleung: jvlc = 3, moment = 0 => dry dep velocity for number of cloud-borne aerosols
+    jvlc = 3    ! jvlc = 3, moment = 0 => dry dep velocity for number of cloud-borne aerosols
     call modal_aero_depvel_part( ncol,temp(:,:), pmid(:,:), ram1, fv,  &
                      vlc_dry(:,:,jvlc), vlc_trb(:,jvlc), vlc_grv(:,:,jvlc),  &
                      rad_drop(:,:), dens_drop(:,:), sg_drop(:,:), 0, &
@@ -201,14 +198,12 @@ contains
             dens_aer(1:ncol,:) = wetdens(1:ncol,:,m)
             sg_aer(1:ncol,:) = sigmag_amode_arr(m)
 
-            ! asphericity effect on slowing down gravitational settling velocity
-            ! for internally mixed coarse-mode aerosols (Yue Huang et al., 2020)
-            ! Huang et al. (2020) showed that aspherical dust has reduced gravitational settling by 15-20 %.
-            ! Since (1) MAM modes are internally mixed, and (2) sea spray aerosols are also aspherical,
-            ! for now dmleung applies asphericity correction to grav. set. velocity for the whole coarse mode.
+            ! Asphericity slows gravitational settling of dust by 15-20%
+            ! (Huang et al., 2020); because MAM modes are internally mixed and
+            ! sea spray is also non-spherical, apply it to the whole coarse mode.
             aspherical = (m == n_coarse_dust)
 
-            jvlc = 1   ! dmleung: jvlc = 1, moment = 0 => dry dep velocity for number of interstitial aerosols
+            jvlc = 1   ! jvlc = 1, moment = 0 => dry dep velocity for number of interstitial aerosols
             call modal_aero_depvel_part( ncol, temp(:,:), pmid(:,:), ram1, fv,  &
                        vlc_dry(:,:,jvlc), vlc_trb(:,jvlc), vlc_grv(:,:,jvlc),  &
                        rad_aer(:,:), dens_aer(:,:), sg_aer(:,:), 0, &
@@ -231,7 +226,7 @@ contains
                else
                   mm = numptrcw_amode_arr(m)
                   jvlc = 3
-               endif
+               end if
             else if (lspec <= nspec_amode_arr(m)) then   ! non-water mass
                if (lphase == 1) then
                   mm = lmassptr_amode_arr(lspec,m)
@@ -239,7 +234,7 @@ contains
                else
                   mm = lmassptrcw_amode_arr(lspec,m)
                   jvlc = 4
-               endif
+               end if
             else   ! water mass
                ! Bypass dry deposition of aerosol water.
                cycle

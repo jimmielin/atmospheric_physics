@@ -1,5 +1,5 @@
-! Apply accumulated gas-aerosol exchange and renaming VMR tendencies (`dqdt`)
-! to the working `vmr` array prior to new-particle nucleation and coagulation.
+! Apply accumulated gas-aerosol exchange and renaming VMR tendencies (dqdt)
+! to the working vmr array prior to new-particle nucleation and coagulation.
 module mam_vmr_apply
   implicit none
   private
@@ -13,7 +13,7 @@ module mam_vmr_apply
 contains
 
 !> \section arg_table_mam_vmr_apply_init Argument Table
-!! \htmlinclude mam_vmr_apply_init.html
+!! \htmlinclude arg_table_mam_vmr_apply_init.html
   subroutine mam_vmr_apply_init(errmsg, errflg)
     use ccpp_scheme_utils, only: ccpp_constituent_index
 
@@ -23,8 +23,6 @@ contains
     errmsg = ''
     errflg = 0
 
-    ! Resolved here rather than borrowed from modal_aero_gasaerexch_ccpp so that
-    ! this scheme does not depend on another scheme's init having run.
     call ccpp_constituent_index('H2SO4', idx_h2so4, errflg, errmsg)
     if (errflg /= 0) return
     if (idx_h2so4 <= 0) idx_h2so4 = 0
@@ -32,7 +30,7 @@ contains
   end subroutine mam_vmr_apply_init
 
 !> \section arg_table_mam_vmr_apply_run Argument Table
-!! \htmlinclude mam_vmr_apply_run.html
+!! \htmlinclude arg_table_mam_vmr_apply_run.html
   subroutine mam_vmr_apply_run(ncol, pver, num_q, deltat, top_lev, &
                                dotend, dqdt, vmr, del_h2so4_aeruptk, &
                                errmsg, errflg)
@@ -58,8 +56,8 @@ contains
 
     !REMOVECAM:
     ! Recover del_h2so4_aeruptk (change in H2SO4 VMR from uptake, used by modal_aero_newnuc_ccpp)
-    ! as the stored difference `vmr_after - vmr_before` around the apply loop
-    ! rather than `dqdt * deltat` to remain bit-for-bit with CAM.
+    ! as the stored difference vmr_after - vmr_before around the apply loop
+    ! rather than dqdt * deltat to remain bit-for-bit with CAM.
     if (idx_h2so4 > 0) then
        del_h2so4_aeruptk(1:ncol,:) = vmr(1:ncol,:,idx_h2so4)
     else

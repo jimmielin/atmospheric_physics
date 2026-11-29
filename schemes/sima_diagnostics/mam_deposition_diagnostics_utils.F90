@@ -42,11 +42,9 @@ contains
 
       ! num_mam_constituents counts both phases; one element per interstitial slot.
       e = num_mam_constituents / 2
-      allocate(idx_is(e), idx_cw(e), name_is(e), name_cw(e), is_number(e), stat=errflg)
-      if (errflg /= 0) then
-         errmsg = 'mam_deposition_elements: unable to allocate element table'
-         return
-      end if
+      allocate(idx_is(e), idx_cw(e), name_is(e), name_cw(e), is_number(e), &
+               stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
 
       nelem = 0
       do m = 1, ntot_amode_val

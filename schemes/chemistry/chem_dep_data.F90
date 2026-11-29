@@ -35,7 +35,7 @@ module chem_dep_data
 contains
 
 !> \section arg_table_chem_dep_data_init Argument Table
-!! \htmlinclude chem_dep_data_init.html
+!! \htmlinclude arg_table_chem_dep_data_init.html
   subroutine chem_dep_data_init(amIRoot, iulog, dep_data_file, errmsg, errflg)
     use ccpp_io_reader, only: abstract_netcdf_reader_t, create_netcdf_reader_t
 
