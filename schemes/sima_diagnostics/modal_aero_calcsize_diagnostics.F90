@@ -22,27 +22,30 @@ module modal_aero_calcsize_diagnostics
 contains
 
 !> \section arg_table_modal_aero_calcsize_diagnostics_init Argument Table
-!! \htmlinclude modal_aero_calcsize_diagnostics_init.html
+!! \htmlinclude arg_table_modal_aero_calcsize_diagnostics_init.html
    subroutine modal_aero_calcsize_diagnostics_init(const_props, errmsg, errflg)
       use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
       use mam_mode_metadata,         only: ntot_amode_val, mprognum_amode_arr, &
                                            numptr_amode_arr, numptrcw_amode_arr, &
                                            npair_renamexf_val, nspecfrm_renamexf_arr, &
                                            lspecfrma_renamexf_arr, lspectooa_renamexf_arr, &
-                                           lspecfrmc_renamexf_arr, lspectooc_renamexf_arr
+                                           lspecfrmc_renamexf_arr, lspectooc_renamexf_arr, &
+                                           num_mam_constituents
 
       type(ccpp_constituent_prop_ptr_t), intent(in)  :: const_props(:)
       character(len=*),                  intent(out) :: errmsg
       integer,                           intent(out) :: errflg
 
-      integer :: m, iq, ipair
+      integer :: m, iq, ipair, max_fld
 
       errmsg = ''
       errflg = 0
 
-      ! generous upper bound: number (both jac, both source/sink) + transfer
-      ! (from+to, both jac, both suffixes)
-      allocate(fld_name(256), fld_cidx(256), fld_isrc(256))
+      ! Each MAM constituent can register at most 4 fields (_sfcsiz1..4).
+      max_fld = max(1, 4 * num_mam_constituents)
+      allocate(fld_name(max_fld), fld_cidx(max_fld), fld_isrc(max_fld), &
+               stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
       nfld = 0
 
       ! --- number-adjust source/sink (*_sfcsiz1, *_sfcsiz2) ---
@@ -135,7 +138,7 @@ contains
    end subroutine add_field
 
 !> \section arg_table_modal_aero_calcsize_diagnostics_run Argument Table
-!! \htmlinclude modal_aero_calcsize_diagnostics_run.html
+!! \htmlinclude arg_table_modal_aero_calcsize_diagnostics_run.html
    subroutine modal_aero_calcsize_diagnostics_run(ncol, &
         qsrflx_csiz1, qsrflx_csiz2, qsrflx_csiz3, qsrflx_csiz4, errmsg, errflg)
       use cam_history, only: history_out_field

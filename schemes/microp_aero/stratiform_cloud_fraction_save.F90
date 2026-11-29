@@ -11,7 +11,7 @@ module stratiform_cloud_fraction_save
 contains
 
 !> \section arg_table_stratiform_cloud_fraction_save_run Argument Table
-!! \htmlinclude stratiform_cloud_fraction_save_run.html
+!! \htmlinclude arg_table_stratiform_cloud_fraction_save_run.html
   subroutine stratiform_cloud_fraction_save_run(ncol, pver, top_lev, ast, concld, &
                                                 cldo, concld_prev, errmsg, errflg)
 

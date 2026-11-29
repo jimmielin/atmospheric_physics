@@ -1,16 +1,16 @@
 ! Partition per-constituent aerosol wet and dry deposition fluxes at the
-! surface into the fields passed to the coupler (CAM lineage: aero_deposition_cam).
+! surface into the fields passed to the coupler.
 !
 ! Two schemes share this module's constituent index tables:
-! aero_deposition_setwet_ccpp aggregates the surface wet-deposition fluxes
-! (`aerdepwet`: interstitial rows at interstitial constituent indices,
-! cloud-borne rows at cloud-borne indices) into positive-downward exports —
-! total black carbon (`bcphiwet`, summing hydrophilic and hydrophobic modes),
-! total organic carbon (`ocphiwet`), and 4 CAM4 bulk dust size bins
-! (`dstwet1..4` via `aerosol_properties%rebin_bulk_fluxes`).
-! aero_deposition_setdry_ccpp does the same for dry deposition (`aerdepdry`),
-! keeping hydrophilic and hydrophobic carbon in separate exports
-! (`bcphidry`/`bcphodry`, `ocphidry`/`ocphodry`), with dust in `dstdry1..4`.
+! - aero_deposition_setwet_ccpp aggregates surface wet-deposition fluxes
+!   (aerdepwet, indexed by interstitial and cloud-borne CCPP constituent
+!   indices) into positive-downward exports: total black carbon (bcphiwet,
+!   summing hydrophilic and hydrophobic modes), total organic carbon
+!   (ocphiwet), and 4 CAM4 bulk dust size bins (dstwet1..4 via
+!   aerosol_properties%rebin_bulk_fluxes).
+! - aero_deposition_setdry_ccpp does the same for dry deposition (aerdepdry),
+!   keeping hydrophilic and hydrophobic carbon in separate exports
+!   (bcphidry/bcphodry, ocphidry/ocphodry), with dust in dstdry1..4.
 module aero_deposition_ccpp
   use ccpp_kinds, only: kind_phys
 
@@ -23,7 +23,7 @@ module aero_deposition_ccpp
   public :: aero_deposition_setdry_ccpp_run
 
   ! Constituent indices (into the aerdepwet/aerdepdry 2nd dim) and counts per
-  ! aerosol type, shared by both schemes; the `_cw` lists hold each species'
+  ! aerosol type, shared by both schemes; the _cw lists hold each species'
   ! cloud-borne partner constituent.
   ! Resolved once by whichever scheme's init phase runs first
   ! (a suite may contain only one of the two schemes).
@@ -43,12 +43,12 @@ module aero_deposition_ccpp
 
   ! CAM4 bulk dust bin sizes (https://doi.org/10.1002/2013MS000279)
   real(kind_phys), parameter :: bulk_dst_edges(n_bulk_dst_bins+1) = &
-       (/0.1e-6_kind_phys, 1.0e-6_kind_phys, 2.5e-6_kind_phys, 5.0e-6_kind_phys, 40.e-6_kind_phys/)
+       [0.1e-6_kind_phys, 1.0e-6_kind_phys, 2.5e-6_kind_phys, 5.0e-6_kind_phys, 40.e-6_kind_phys]
 
 contains
 
 !> \section arg_table_aero_deposition_setwet_ccpp_init Argument Table
-!! \htmlinclude aero_deposition_setwet_ccpp_init.html
+!! \htmlinclude arg_table_aero_deposition_setwet_ccpp_init.html
   subroutine aero_deposition_setwet_ccpp_init(errmsg, errflg)
     character(len=*), intent(out) :: errmsg
     integer,          intent(out) :: errflg
@@ -57,7 +57,7 @@ contains
   end subroutine aero_deposition_setwet_ccpp_init
 
 !> \section arg_table_aero_deposition_setdry_ccpp_init Argument Table
-!! \htmlinclude aero_deposition_setdry_ccpp_init.html
+!! \htmlinclude arg_table_aero_deposition_setdry_ccpp_init.html
   subroutine aero_deposition_setdry_ccpp_init(errmsg, errflg)
     character(len=*), intent(out) :: errmsg
     integer,          intent(out) :: errflg
@@ -68,8 +68,6 @@ contains
   ! Resolve the per-type constituent index lists shared by both schemes.
   ! No-op when another scheme in this module already resolved them.
   subroutine resolve_deposition_indices(errmsg, errflg)
-    use aerosol_instances_mod,  only: aerosol_instances_get_props, &
-                                      aerosol_instances_get_num_models
     use aerosol_properties_mod, only: aerosol_properties, aero_name_len
     use mam_mode_metadata,      only: lmassptr_amode_arr, lmassptrcw_amode_arr
 
@@ -80,29 +78,15 @@ contains
 
     class(aerosol_properties), pointer :: aero_props
 
-    integer :: iaermod, pcnt, scnt
+    integer :: pcnt, scnt
 
     errmsg = ''
     errflg = 0
 
     if (allocated(bcphi_ndx)) return
 
-    ! Find MAM properties from aerosol instances. They exist before CCPP init
-    ! phases run (rad_aer_init_all precedes phys_init in cam_comp), and
-    ! mam_mode_metadata_init runs earlier in the suite.
-    aero_props => null()
-    do iaermod = 1, aerosol_instances_get_num_models()
-      aero_props => aerosol_instances_get_props(iaermod, 0)
-      if (associated(aero_props)) then
-        if (aero_props%model_is('MAM')) exit
-      end if
-      aero_props => null()
-    end do
-    if (.not. associated(aero_props)) then
-      errflg = 1
-      errmsg = subname // ': no MAM aerosol instance found'
-      return
-    end if
+    call get_mam_props(aero_props, errmsg, errflg)
+    if (errflg /= 0) return
 
     nele_tot = aero_props%ncnst_tot()
     allocate(bcphi_ndx(nele_tot), bcpho_ndx(nele_tot), &
@@ -180,7 +164,7 @@ contains
   end subroutine resolve_deposition_indices
 
 !> \section arg_table_aero_deposition_setwet_ccpp_run Argument Table
-!! \htmlinclude aero_deposition_setwet_ccpp_run.html
+!! \htmlinclude arg_table_aero_deposition_setwet_ccpp_run.html
   subroutine aero_deposition_setwet_ccpp_run(ncol, aerdepwet, &
     bcphiwet, ocphiwet, dstwet1, dstwet2, dstwet3, dstwet4, &
     errmsg, errflg)
@@ -237,7 +221,7 @@ contains
   end subroutine aero_deposition_setwet_ccpp_run
 
 !> \section arg_table_aero_deposition_setdry_ccpp_run Argument Table
-!! \htmlinclude aero_deposition_setdry_ccpp_run.html
+!! \htmlinclude arg_table_aero_deposition_setdry_ccpp_run.html
   subroutine aero_deposition_setdry_ccpp_run(ncol, aerdepdry, &
     bcphidry, bcphodry, ocphidry, ocphodry, dstdry1, dstdry2, dstdry3, dstdry4, &
     errmsg, errflg)
@@ -322,8 +306,6 @@ contains
   ! sgn as in accumulate_carbon_flux.
   subroutine rebin_dust_deposition(ncol, aerdep, sgn, dst1, dst2, dst3, dst4, &
                                    errmsg, errflg)
-    use aerosol_instances_mod,  only: aerosol_instances_get_props, &
-                                      aerosol_instances_get_num_models
     use aerosol_properties_mod, only: aerosol_properties
     use mam_mode_metadata,      only: numptr_amode_arr, lmassptr_amode_arr, &
                                       numptrcw_amode_arr, lmassptrcw_amode_arr
@@ -343,7 +325,6 @@ contains
     class(aerosol_properties), pointer :: aero_props
 
     integer :: i, ispec, ibin, mm, ndx, ndx_cw
-    integer :: iaermod
 
     ! Sized from nele_tot, resolved at init.
     real(kind_phys), allocatable :: dep_fluxes(:)
@@ -354,26 +335,11 @@ contains
     errmsg = ''
     errflg = 0
 
-    ! Find MAM properties from aerosol instances.
-    aero_props => null()
-    do iaermod = 1, aerosol_instances_get_num_models()
-      aero_props => aerosol_instances_get_props(iaermod, 0)
-      if (associated(aero_props)) then
-        if (aero_props%model_is('MAM')) exit
-      end if
-      aero_props => null()
-    end do
-    if (.not. associated(aero_props)) then
-      errflg = 1
-      errmsg = subname // ': no MAM aerosol instance found'
-      return
-    end if
+    call get_mam_props(aero_props, errmsg, errflg)
+    if (errflg /= 0) return
 
-    allocate(dep_fluxes(nele_tot), stat=errflg)
-    if (errflg /= 0) then
-      errmsg = subname // ': not able to allocate dep_fluxes'
-      return
-    end if
+    allocate(dep_fluxes(nele_tot), stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) return
 
     do i = 1, ncol
 
@@ -416,5 +382,34 @@ contains
     end do
 
   end subroutine rebin_dust_deposition
+
+  ! Helper for locating the active MAM aerosol_properties instance.
+  ! TODO hplin: maybe we can move this to a common module?
+  subroutine get_mam_props(aero_props, errmsg, errflg)
+    use aerosol_instances_mod,  only: aerosol_instances_get_props, &
+                                      aerosol_instances_get_num_models
+    use aerosol_properties_mod, only: aerosol_properties
+
+    class(aerosol_properties), pointer, intent(out) :: aero_props
+    character(len=*),                   intent(out) :: errmsg
+    integer,                            intent(out) :: errflg
+
+    integer :: iaermod
+
+    errmsg = ''
+    errflg = 0
+
+    aero_props => null()
+    do iaermod = 1, aerosol_instances_get_num_models()
+      aero_props => aerosol_instances_get_props(iaermod, 0)
+      if (associated(aero_props)) then
+        if (aero_props%model_is('MAM')) return
+      end if
+      aero_props => null()
+    end do
+
+    errflg = 1
+    errmsg = 'aero_deposition_ccpp: no MAM aerosol instance found'
+  end subroutine get_mam_props
 
 end module aero_deposition_ccpp

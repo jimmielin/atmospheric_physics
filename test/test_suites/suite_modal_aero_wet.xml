@@ -12,9 +12,10 @@
 
     Run-time ordering:
       1. calcsize: adjusts dgncur_a, computes number/mass transfer tendencies
-      2. apply tendencies from calcsize
-      3. calcdry: computes derived dry properties (hygro, dryvol, dryrad, etc.)
-      4. wateruptake: computes wet radius, sulfeq via Kohler theory
+      2. calcdry: computes derived dry properties (hygro, dryvol, dryrad, etc.)
+      3. wateruptake: computes wet radius, sulfeq via Kohler theory
+      4. apply tendencies + qneg (must run after calcdry/wateruptake, which read
+         the pre-update interstitial MMRs via aero_state)
   -->
 
   <group name="physics_before_coupler">

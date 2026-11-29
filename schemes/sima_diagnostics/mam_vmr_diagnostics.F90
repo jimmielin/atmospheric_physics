@@ -23,7 +23,7 @@ module mam_vmr_diagnostics
 contains
 
 !> \section arg_table_mam_vmr_diagnostics_init Argument Table
-!! \htmlinclude mam_vmr_diagnostics_init.html
+!! \htmlinclude arg_table_mam_vmr_diagnostics_init.html
    subroutine mam_vmr_diagnostics_init(errmsg, errflg)
       use cam_history,         only: history_add_field
       use cam_history_support, only: horiz_only
@@ -37,7 +37,8 @@ contains
       errmsg = ''
       errflg = 0
 
-      allocate(fld_name(ngas), fld_idx(ngas))
+      allocate(fld_name(ngas), fld_idx(ngas), stat=errflg, errmsg=errmsg)
+      if (errflg /= 0) return
       nfld = 0
 
       do i = 1, ngas
@@ -62,7 +63,7 @@ contains
    end subroutine mam_vmr_diagnostics_init
 
 !> \section arg_table_mam_vmr_diagnostics_run Argument Table
-!! \htmlinclude mam_vmr_diagnostics_run.html
+!! \htmlinclude arg_table_mam_vmr_diagnostics_run.html
    subroutine mam_vmr_diagnostics_run(ncol, pver, vmr, errmsg, errflg)
       use cam_history, only: history_out_field
 

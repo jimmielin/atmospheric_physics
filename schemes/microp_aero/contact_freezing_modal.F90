@@ -40,7 +40,7 @@ module contact_freezing_modal
 contains
 
 !> \section arg_table_contact_freezing_modal_init Argument Table
-!! \htmlinclude contact_freezing_modal_init.html
+!! \htmlinclude arg_table_contact_freezing_modal_init.html
   subroutine contact_freezing_modal_init(errmsg, errflg)
 
     use aerosol_instances_mod,  only: aerosol_instances_get_props, &
@@ -134,11 +134,11 @@ contains
           coarse_so4_idx = n
         end select
       end do
-    endif
+    end if
 
     ! Check that required mode species types were found
     if ( coarse_dust_idx == -1 .or. coarse_nacl_idx == -1 ) then
-      write(errmsg,'(a,2i4)') routine//': ERROR required mode-species type not found - indicies:', &
+      write(errmsg,'(a,2i4)') routine//': ERROR required mode-species type not found - indices:', &
         coarse_dust_idx, coarse_nacl_idx
       errflg = 1
       return
@@ -147,7 +147,7 @@ contains
   end subroutine contact_freezing_modal_init
 
 !> \section arg_table_contact_freezing_modal_run Argument Table
-!! \htmlinclude contact_freezing_modal_run.html
+!! \htmlinclude arg_table_contact_freezing_modal_run.html
   subroutine contact_freezing_modal_run( &
     ncol, pver, top_lev, &
     rair, &
@@ -206,7 +206,7 @@ contains
     call astate%get_ambient_mmr(species_ndx=coarse_nacl_idx, bin_ndx=mode_coarse_slt_idx, mmr=coarse_nacl)
     if (mode_coarse_idx>0) then
       call astate%get_ambient_mmr(species_ndx=coarse_so4_idx, bin_ndx=mode_coarse_idx, mmr=coarse_so4)
-    endif
+    end if
 
     ! Dry air density [kg m-3]
     do k = top_lev, pver
@@ -231,7 +231,7 @@ contains
             so4mc = coarse_so4(i,k)
             ! Internally mixed coarse mode (MAM3/MAM4): weight coarse number by dust mass fraction
             wght = dmc/(ssmc + dmc + so4mc)
-          endif
+          end if
 
           if (dmc > 0.0_kind_phys) then
             nacon(i,k,3) = wght*num_coarse(i,k)*rho(i,k)

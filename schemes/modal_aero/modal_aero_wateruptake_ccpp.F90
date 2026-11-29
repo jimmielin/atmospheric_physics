@@ -1,11 +1,11 @@
-! CCPP wrapper for modal aerosol hygroscopic water uptake (`modal_aero_wateruptake`).
+! CCPP wrapper for modal aerosol hygroscopic water uptake (modal_aero_wateruptake).
 !
 ! Solves the Kohler quartic equation for clear-sky relative humidity (capped at
-! 0.98) with a linear deliquescence-crystallization ramp between `rhcrystal`
-! and `rhdeliques` (and H2SO4-H2O weight-percent equilibrium in the
-! stratosphere when `do_strat_sulfate`), then updates wet number mode diameter
-! (`dgncur_awet`), aerosol water MMR (`qaerwat`), and wet particle density
-! (`wetdens`).
+! 0.98) with a linear deliquescence-crystallization ramp between rhcrystal
+! and rhdeliques (and H2SO4-H2O weight-percent equilibrium in the
+! stratosphere when do_strat_sulfate), then updates wet number mode diameter
+! (dgncur_awet), aerosol water MMR (qaerwat), and wet particle density
+! (wetdens).
 module modal_aero_wateruptake_ccpp
   implicit none
   private
@@ -16,7 +16,7 @@ module modal_aero_wateruptake_ccpp
 contains
 
 !> \section arg_table_modal_aero_wateruptake_ccpp_init Argument Table
-!! \htmlinclude modal_aero_wateruptake_ccpp_init.html
+!! \htmlinclude arg_table_modal_aero_wateruptake_ccpp_init.html
   subroutine modal_aero_wateruptake_ccpp_init(pi, errmsg, errflg)
     use ccpp_kinds, only: kind_phys
     use modal_aero_wateruptake,  only: modal_aero_wateruptake_init
@@ -38,7 +38,7 @@ contains
   end subroutine modal_aero_wateruptake_ccpp_init
 
 !> \section arg_table_modal_aero_wateruptake_ccpp_run Argument Table
-!! \htmlinclude modal_aero_wateruptake_ccpp_run.html
+!! \htmlinclude arg_table_modal_aero_wateruptake_ccpp_run.html
   subroutine modal_aero_wateruptake_ccpp_run( &
        ncol, pver, top_lev, &
        do_strat_sulfate, &
@@ -135,7 +135,7 @@ contains
     !  wet radius is known.
     !
     ! Single-particle outputs wetrad, wetvol, and wtrvol are then used in the loop
-    ! after the _sub call (which was CAM _dr) to derive wet diameter, aerosol water MMR,
+    ! after modal_aero_wateruptake_sub to derive wet diameter, aerosol water MMR,
     ! and wet density.
     call modal_aero_wateruptake_sub( &
          aero_props    = aero_props, &

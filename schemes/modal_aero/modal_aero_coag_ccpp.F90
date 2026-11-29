@@ -17,14 +17,13 @@ contains
   !   else
   !   1 = [aitken -> accum]
   ! Resolves the inter-mode species transfer tables in CCPP constituent-index space,
-  ! Computes the aging mass-to-volume factors, and
-  ! Calls the portable `modal_aero_coag_init`.
+  ! computes the aging mass-to-volume factors, and calls modal_aero_coag_init.
   !
   ! NOTE: modal_aero_gasaerexch_setup must be called before this scheme because
   !       pair_option_acoag == 3 reads modefrm_pcage and soa_equivso4_factor
   !       initialized by modal_aero_gasaerexch_init.
 !> \section arg_table_modal_aero_coag_ccpp_init Argument Table
-!! \htmlinclude modal_aero_coag_ccpp_init.html
+!! \htmlinclude arg_table_modal_aero_coag_ccpp_init.html
   subroutine modal_aero_coag_ccpp_init(&
     amIRoot, iulog, &
     rgas, pstd, tmelt, boltz, &
@@ -89,11 +88,13 @@ contains
     end if
 
     maxspec_acoag = nspec_max_val
-    allocate( lspecfrm_acoag(maxspec_acoag,maxpair_acoag) )
-    allocate( lspectoo_acoag(maxspec_acoag,maxpair_acoag) )
-    allocate( name_specfrm_acoag(maxspec_acoag,maxpair_acoag) )
-    allocate( name_spectoo_acoag(maxspec_acoag,maxpair_acoag) )
-    allocate( fac_m2v_aitage(nspec_max_val), fac_m2v_pcarbon(nspec_max_val) )
+    allocate( lspecfrm_acoag(maxspec_acoag,maxpair_acoag), &
+              lspectoo_acoag(maxspec_acoag,maxpair_acoag), &
+              name_specfrm_acoag(maxspec_acoag,maxpair_acoag), &
+              name_spectoo_acoag(maxspec_acoag,maxpair_acoag), &
+              fac_m2v_aitage(nspec_max_val), fac_m2v_pcarbon(nspec_max_val), &
+              stat=errflg, errmsg=errmsg )
+    if (errflg /= 0) return
 
     modefrm_acoag(:)    = 0
     modetoo_acoag(:)    = 0
@@ -193,7 +194,7 @@ contains
         do iq = 1, nspecfrm_acoag(ipair)
           lsfrm = lspecfrm_acoag(iq,ipair)
           lstoo = lspectoo_acoag(iq,ipair)
-          if (lstoo .gt. 0) then
+          if (lstoo > 0) then
             write(iulog,9330) lsfrm, name_specfrm_acoag(iq,ipair),   &
                   lstoo, name_spectoo_acoag(iq,ipair)
           else
@@ -225,7 +226,8 @@ contains
       idx_so4_ait = 0
       idx_nh4_ait = 0
       nsoa = size(soa_equivso4_factor)
-      allocate( idx_soa_ait(nsoa) )
+      allocate( idx_soa_ait(nsoa), stat=errflg, errmsg=errmsg )
+      if (errflg /= 0) return
       idx_soa_ait(:) = 0
       jsoa = 0
       do l1 = 1, nspec_amode_arr(mait)
@@ -325,7 +327,7 @@ contains
   !    vmr + dqdt * deltat
   ! is *not* bitwise the updated vmr value.
 !> \section arg_table_modal_aero_coag_ccpp_run Argument Table
-!! \htmlinclude modal_aero_coag_ccpp_run.html
+!! \htmlinclude arg_table_modal_aero_coag_ccpp_run.html
   subroutine modal_aero_coag_ccpp_run(ncol, pver, top_lev, num_q, loffset, &
                                       nstep, deltat, t, pmid, vmr,         &
                                       dgncur_a, dgncur_awet, wetdens_a,    &

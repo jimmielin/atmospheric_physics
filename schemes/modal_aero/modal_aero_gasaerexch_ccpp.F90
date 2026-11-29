@@ -7,20 +7,17 @@ module modal_aero_gasaerexch_ccpp
   public :: modal_aero_gasaerexch_setup_init
   public :: modal_aero_gasaerexch_ccpp_run
 
-  ! H2SO4 constituent index, exported for mam_vmr_apply to bracket H2SO4 uptake.
-  integer, public, protected :: idx_h2so4 = 0
-
 contains
 
   ! Resolve condensable gas and per-mode aerosol constituent indices,
   ! build the primary-carbon aging (pcage) species transfer pairs,
-  ! and calls the portable modal_aero_gasaerexch_init.
+  ! and call the portable modal_aero_gasaerexch_init.
   !
   ! NOTE: This is a separate scheme from modal_aero_gasaerexch_ccpp so that
   ! coagulation can be tested standalone, which also requires initialization of
   ! pcage without actually running gas-aerosol exchange in the run phase.
 !> \section arg_table_modal_aero_gasaerexch_setup_init Argument Table
-!! \htmlinclude modal_aero_gasaerexch_setup_init.html
+!! \htmlinclude arg_table_modal_aero_gasaerexch_setup_init.html
   subroutine modal_aero_gasaerexch_setup_init(const_props, &
     rair, mwdry, r_universal, &
     errmsg, errflg)
@@ -47,7 +44,7 @@ contains
     integer :: l, n, jsoa, jpoa, idx
     character(len=32) :: spec_type, spec_name, gas_name
 
-    integer :: idx_nh3, idx_msa
+    integer :: idx_h2so4, idx_nh3, idx_msa
     integer, allocatable :: idx_soag(:)
     integer, allocatable :: idx_so4_a(:), idx_nh4_a(:)
     integer, allocatable :: idx_soa_a(:,:), idx_pom_a(:,:)
@@ -75,15 +72,17 @@ contains
       end select
     end do
 
-    allocate(idx_soag(nsoa))
-    allocate(idx_so4_a(ntot_amode))
-    allocate(idx_nh4_a(ntot_amode))
-    allocate(idx_soa_a(ntot_amode, nsoa))
-    allocate(idx_pom_a(ntot_amode, npoa))
-    allocate(mw_soa_host(nsoa))
-    allocate(mw_poa_host(npoa))
-    allocate(lspecfrm_pcage(nspec_max))
-    allocate(lspectoo_pcage(nspec_max))
+    allocate(idx_soag(nsoa), &
+             idx_so4_a(ntot_amode), &
+             idx_nh4_a(ntot_amode), &
+             idx_soa_a(ntot_amode, nsoa), &
+             idx_pom_a(ntot_amode, npoa), &
+             mw_soa_host(nsoa), &
+             mw_poa_host(npoa), &
+             lspecfrm_pcage(nspec_max), &
+             lspectoo_pcage(nspec_max), &
+             stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) return
 
     idx_soag(:)      = 0
     idx_so4_a(:)     = 0
@@ -138,35 +137,27 @@ contains
       idx_soag(jsoa) = idx
     end do
 
-    ! Resolve per-mode aerosol species constituent indices and SOA/POA molar masses.
+    ! Populate per-mode aerosol species constituent indices and SOA/POA molar
+    ! masses from mam_mode_metadata.
     do n = 1, ntot_amode
       jsoa = 0
       jpoa = 0
       do l = 1, nspec_amode_arr(n)
-        spec_type = spec_type_amode_arr(l, n)
-        spec_name = spec_name_amode_arr(l, n)
-        select case (trim(spec_type))
+        idx = lmassptr_amode_arr(l, n)
+        select case (trim(spec_type_amode_arr(l, n)))
         case ('sulfate')
-          call ccpp_constituent_index(trim(spec_name), idx, errflg, errmsg)
-          if (errflg /= 0) return
           if (idx > 0) idx_so4_a(n) = idx
         case ('ammonium')
-          call ccpp_constituent_index(trim(spec_name), idx, errflg, errmsg)
-          if (errflg /= 0) return
           if (idx > 0) idx_nh4_a(n) = idx
         case ('s-organic')
           jsoa = jsoa + 1
           if (jsoa <= nsoa) then
-            call ccpp_constituent_index(trim(spec_name), idx, errflg, errmsg)
-            if (errflg /= 0) return
             if (idx > 0) idx_soa_a(n, jsoa) = idx
             mw_soa_host(jsoa) = specmw_amode_arr(l, n)
           end if
         case ('p-organic')
           jpoa = jpoa + 1
           if (jpoa <= npoa) then
-            call ccpp_constituent_index(trim(spec_name), idx, errflg, errmsg)
-            if (errflg /= 0) return
             if (idx > 0) idx_pom_a(n, jpoa) = idx
             mw_poa_host(jpoa) = specmw_amode_arr(l, n)
           end if
@@ -340,7 +331,7 @@ contains
   ! Wrap the portable run subroutine.
   ! Writes the initial VMR tendency dqdt and flag array dotend for the MAM microphysics cluster.
 !> \section arg_table_modal_aero_gasaerexch_ccpp_run Argument Table
-!! \htmlinclude modal_aero_gasaerexch_ccpp_run.html
+!! \htmlinclude arg_table_modal_aero_gasaerexch_ccpp_run.html
   subroutine modal_aero_gasaerexch_ccpp_run(ncol, pver, deltat, top_lev, loffset, &
                                             t, pmid, pdel, gravit, troplev,       &
                                             dgncur_a, dgncur_awet,                &

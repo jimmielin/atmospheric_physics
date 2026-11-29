@@ -11,7 +11,7 @@ module aero_emissions_diagnostics
 contains
 
 !> \section arg_table_aero_emissions_diagnostics_init Argument Table
-!! \htmlinclude aero_emissions_diagnostics_init.html
+!! \htmlinclude arg_table_aero_emissions_diagnostics_init.html
    subroutine aero_emissions_diagnostics_init(errmsg, errflg)
       use cam_history,         only: history_add_field
       use cam_history_support, only: horiz_only
@@ -58,7 +58,7 @@ contains
    end subroutine aero_emissions_diagnostics_init
 
 !> \section arg_table_aero_emissions_diagnostics_run Argument Table
-!! \htmlinclude aero_emissions_diagnostics_run.html
+!! \htmlinclude arg_table_aero_emissions_diagnostics_run.html
    subroutine aero_emissions_diagnostics_run(ncol, cflx, cflx_dust_diag, &
       soil_erod_diag, errmsg, errflg)
       use cam_history,         only: history_out_field

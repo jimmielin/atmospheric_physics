@@ -1,9 +1,9 @@
 ! ** This module is not for production runs **
 !
 ! Snapshot-validation shim: recover ZM's integer gathered deep-convection
-! indices (`ideep`, `jt`, `maxg`) from their real-valued snapshot copies
+! indices (ideep, jt, maxg) from their real-valued snapshot copies
 ! (CAM's snapshot writer records pbuf fields ZM_IDEEP/ZM_JT/ZM_MAXG as reals).
-! Production suites connect `zm_convr`'s integer outputs directly.
+! Production suites connect zm_convr's integer outputs directly.
 module deep_convection_indices_from_snapshot
   implicit none
   private
