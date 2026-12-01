@@ -747,9 +747,9 @@ CONTAINS
                    micro_mg_adjust_cpt, tropLev_cpp, tropT_cpp,                             &
                    proc_rates, tlat, qvlat, qcten, qiten, ncten, niten,                     &
                    effi, rel, des, sadice, sadsnow, nevapr, prain, prect,                   &
-                   lflx, iflx, gflx, rflx, sflx, qrout, qsout, qgout, nrout, nsout,         &
+                   lflx, iflx, gflx, rflx, sflx, qrout, qsout, qgout, nrout, nsout, ngout,  &
                    refl, arefl, areflz, frefl, csrfl, acsrfl, fcsrfl, refl10cm, reflz10cm,  &
-                   rercld, ncai, ncal, qrout2, qsout2, nrout2, nsout2, qgout2, ngout2,      &
+                   rercld, ncai, ncal,                                                      &
                    freqg, freqs, freqr, nfice, qcrat, acprecl, acgcme, acnum, errmsg, errflg)
 
       use cam_history,       only: history_out_field, is_history_field_active
@@ -833,6 +833,7 @@ CONTAINS
       real(kind_phys),  intent(in) :: qgout(:,:)         ! grid-box average graupel/hail mixing ratio (kg kg-1)
       real(kind_phys),  intent(in) :: nrout(:,:)         ! rain number concentration (m-3)
       real(kind_phys),  intent(in) :: nsout(:,:)         ! snow number concentration (m-3)
+      real(kind_phys),  intent(in) :: ngout(:,:)         ! grid-box average graupel/hail number concentration (m-3)
       real(kind_phys),  intent(in) :: refl(:,:)          ! analytic radar reflectivity (94GHZ, cloud radar) (dBZ)
       real(kind_phys),  intent(in) :: arefl(:,:)         ! average reflectivity will zero points inside valid range (dBZ)
       real(kind_phys),  intent(in) :: areflz(:,:)        ! average reflectivity in z. (mm6 m-3)
@@ -845,12 +846,6 @@ CONTAINS
       real(kind_phys),  intent(in) :: rercld(:,:)        ! effective radius calculation for rain + cloud (m)
       real(kind_phys),  intent(in) :: ncai(:,:)          ! number conc of ice nuclei available (m-3)
       real(kind_phys),  intent(in) :: ncal(:,:)          ! number conc of CCN (m-3)
-      real(kind_phys),  intent(in) :: qrout2(:,:)        ! average rain mixing ratio (kg kg-1)
-      real(kind_phys),  intent(in) :: qsout2(:,:)        ! average snow mixing ratio (kg kg-1)
-      real(kind_phys),  intent(in) :: nrout2(:,:)        ! average rain number concentration (m-3)
-      real(kind_phys),  intent(in) :: nsout2(:,:)        ! average snow number concentration (m-3)
-      real(kind_phys),  intent(in) :: qgout2(:,:)        ! average graupel/hail mixing ratio (kg kg-1)
-      real(kind_phys),  intent(in) :: ngout2(:,:)        ! average graupel/hail number concentration (m-3)
       real(kind_phys),  intent(in) :: freqg(:,:)         ! fractional occurrence of graupel (fraction)
       real(kind_phys),  intent(in) :: freqs(:,:)         ! fractional occurrence of snow (fraction)
       real(kind_phys),  intent(in) :: freqr(:,:)         ! fractional occurrence of rain (fraction)
@@ -885,6 +880,16 @@ CONTAINS
       real(kind_phys) :: cvreffliq(ncol,pver)         ! convective cloud liquid effective radius (um)
       real(kind_phys) :: cvreffice(ncol,pver)         ! convective cloud ice effective radius (um)
       real(kind_phys) :: refl10cm_out(ncol,pver)      ! 10cm radar reflectivity with fill above top_lev (dBZ)
+
+      ! Conditionally-sampled history diagnostics (AQRAIN/AQSNOW/AQGRAU, ANRAIN/ANSNOW/ANGRAU).
+      ! The PUMAS core computes these as gridbox mean * precip_frac under the same mask as
+      ! the freq* outputs, so the products formed below are bit-for-bit the core's values.
+      real(kind_phys) :: qrout2(ncol,pver)            ! average rain mixing ratio (kg kg-1)
+      real(kind_phys) :: qsout2(ncol,pver)            ! average snow mixing ratio (kg kg-1)
+      real(kind_phys) :: qgout2(ncol,pver)            ! average graupel/hail mixing ratio (kg kg-1)
+      real(kind_phys) :: nrout2(ncol,pver)            ! average rain number concentration (m-3)
+      real(kind_phys) :: nsout2(ncol,pver)            ! average snow number concentration (m-3)
+      real(kind_phys) :: ngout2(ncol,pver)            ! average graupel/hail number concentration (m-3)
 
       real(kind_phys) :: icimrst(ncol,pver)           ! in-stratus ice mixing ratio (kg kg-1)
       real(kind_phys) :: icwmrst(ncol,pver)           ! in-stratus water mixing ratio (kg kg-1)
@@ -1472,6 +1477,12 @@ CONTAINS
       call history_out_field('RERCLD',    rercld)
       call history_out_field('NCAL',      ncal)
       call history_out_field('NCAI',      ncai)
+      qrout2(:,:) = qrout(:ncol,:) * freqr(:ncol,:)
+      qsout2(:,:) = qsout(:ncol,:) * freqs(:ncol,:)
+      qgout2(:,:) = qgout(:ncol,:) * freqg(:ncol,:)
+      nrout2(:,:) = nrout(:ncol,:) * freqr(:ncol,:)
+      nsout2(:,:) = nsout(:ncol,:) * freqs(:ncol,:)
+      ngout2(:,:) = ngout(:ncol,:) * freqg(:ncol,:)
       call history_out_field('AQRAIN',    qrout2)
       call history_out_field('AQSNOW',    qsout2)
       call history_out_field('ANRAIN',    nrout2)
