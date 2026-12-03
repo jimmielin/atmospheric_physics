@@ -117,13 +117,16 @@ contains
     prescribed_oxidants_cycle_yr, &
     prescribed_oxidants_fixed_ymd, &
     prescribed_oxidants_fixed_tod, &
-    errmsg, errflg)
+    vmr_slot_kind, errmsg, errflg)
 
     ! host model dependency for tracer_data read utility
     use tracer_data, only: trcdata_init
 
     ! host model dependency for history output
     use cam_history, only: history_add_field
+
+    use ccpp_scheme_utils,  only: ccpp_constituent_index
+    use chem_vmr_workspace, only: chem_vmr_mark_slot, CHEM_VMR_SLOT_INVARIANT
 
     logical,            intent(in)  :: amIRoot
     integer,            intent(in)  :: iulog
@@ -134,6 +137,7 @@ contains
     integer,            intent(in)  :: prescribed_oxidants_cycle_yr ! cycle year from namelist [1]
     integer,            intent(in)  :: prescribed_oxidants_fixed_ymd! fixed year-month-day from namelist (YYYYMMDD) [1]
     integer,            intent(in)  :: prescribed_oxidants_fixed_tod! fixed time of day from namelist [s]
+    integer,            intent(inout) :: vmr_slot_kind(:)           ! (num_q) chemistry VMR workspace role
     character(len=*),   intent(out) :: errmsg
     integer,            intent(out) :: errflg
 
@@ -151,6 +155,16 @@ contains
     if (amIRoot) then
       write(iulog,*) subname//': oxidants are prescribed in: '//trim(prescribed_oxidants_file)
     end if
+
+    ! The registered oxidants are invariant (prescribed, no tendency feedback)
+    ! members of the chemistry-aerosol VMR workspace.
+    do i = 1, n_oxidants
+      call ccpp_constituent_index(trim(oxidant_names(i)), idx, errflg, errmsg)
+      if (errflg /= 0) return
+      call chem_vmr_mark_slot(vmr_slot_kind, idx, CHEM_VMR_SLOT_INVARIANT, &
+           subname, errmsg, errflg)
+      if (errflg /= 0) return
+    end do
 
     ! Specifier format is '<internal_name>:<netCDF_name>' (both equal oxidant_names(i)).
     do i = 1, n_oxidants

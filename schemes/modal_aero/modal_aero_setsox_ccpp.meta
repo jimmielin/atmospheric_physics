@@ -140,7 +140,7 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
 [ vmr ]
-  standard_name = molar_mixing_ratio_of_mam_microphysics_constituents
+  standard_name = molar_mixing_ratio_of_chemistry_aerosol_constituents
   units = none
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_ccpp_constituents)

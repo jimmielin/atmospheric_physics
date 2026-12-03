@@ -24,12 +24,14 @@ contains
   ! trap accidental reads of non-workspace slots the same way.
 !> \section arg_table_mam_vmr_inject_presetsox_run Argument Table
 !! \htmlinclude arg_table_mam_vmr_inject_presetsox_run.html
-  subroutine mam_vmr_inject_presetsox_run(ncol, vmr_presetsox, vmr, errmsg, errflg)
+  subroutine mam_vmr_inject_presetsox_run(ncol, vmr_slot_kind, vmr_presetsox, &
+                                          vmr, errmsg, errflg)
     use ccpp_kinds, only: kind_phys
-    use ieee_arithmetic,   only: ieee_value, ieee_signaling_nan
-    use chem_vmr_metadata, only: chem_vmr_slot_kind, CHEM_VMR_SLOT_NONE
+    use ieee_arithmetic,    only: ieee_value, ieee_signaling_nan
+    use chem_vmr_workspace, only: CHEM_VMR_SLOT_NONE
 
     integer,          intent(in)    :: ncol
+    integer,          intent(in)    :: vmr_slot_kind(:)     ! (num_q) workspace role
     real(kind_phys),  intent(in)    :: vmr_presetsox(:,:,:) ! (ncol,pver,num_q) pre-setsox boundary state
     real(kind_phys),  intent(inout) :: vmr(:,:,:)           ! (ncol,pver,num_q) working molar mixing ratio
     character(len=*), intent(out)   :: errmsg
@@ -43,8 +45,8 @@ contains
 
     nan_poison = ieee_value(1.0_kind_phys, ieee_signaling_nan)
 
-    do m = 1, size(chem_vmr_slot_kind)
-       if (chem_vmr_slot_kind(m) == CHEM_VMR_SLOT_NONE) then
+    do m = 1, size(vmr_slot_kind)
+       if (vmr_slot_kind(m) == CHEM_VMR_SLOT_NONE) then
           vmr(:ncol,:,m) = nan_poison
        else
           vmr(:ncol,:,m) = vmr_presetsox(:ncol,:,m)

@@ -196,7 +196,7 @@ contains
 !> \section arg_table_mam_mode_metadata_init Argument Table
 !! \htmlinclude arg_table_mam_mode_metadata_init.html
   subroutine mam_mode_metadata_init(const_props, modal_accum_coarse_exch,      &
-                                    pi, loffset, errmsg, errflg)
+                                    pi, vmr_slot_kind, loffset, errmsg, errflg)
     use radiative_aerosol,  only: rad_aer_get_info, &
                                   rad_aer_get_info_by_mode, &
                                   rad_aer_get_info_by_mode_spec, &
@@ -204,10 +204,12 @@ contains
                                   rad_aer_get_props
     use ccpp_scheme_utils,  only: ccpp_constituent_index
     use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
+    use chem_vmr_workspace, only: chem_vmr_mark_slot, CHEM_VMR_SLOT_SOLVED
 
     type(ccpp_constituent_prop_ptr_t), intent(in)  :: const_props(:)   ! (num_q)
     logical,          intent(in)  :: modal_accum_coarse_exch
     real(kind_phys),  intent(in)  :: pi
+    integer,          intent(inout) :: vmr_slot_kind(:)   ! (num_q) chemistry VMR workspace role
     integer,          intent(out) :: loffset
     character(len=*), intent(out) :: errmsg
     integer,          intent(out) :: errflg
@@ -312,14 +314,21 @@ contains
       voltonumbhi_amode_arr(m) = 1.0_kind_phys / ( (pi/6.0_kind_phys) * &
          (dgnumhi**3._kind_phys) * exp(4.5_kind_phys * alnsg_amode_arr(m)**2._kind_phys) )
 
-      ! Resolve number species constituent indices
+      ! Resolve number species constituent indices and declare them as
+      ! solved members of the chemistry-aerosol VMR workspace.
       call ccpp_constituent_index(trim(num_name), idx, errflg, errmsg)
       if (errflg /= 0) return
       numptr_amode_arr(m) = idx
+      call chem_vmr_mark_slot(vmr_slot_kind, idx, CHEM_VMR_SLOT_SOLVED, &
+           'mam_mode_metadata_init', errmsg, errflg)
+      if (errflg /= 0) return
 
       call ccpp_constituent_index(trim(num_name_cw), idx, errflg, errmsg)
       if (errflg /= 0) return
       numptrcw_amode_arr(m) = idx
+      call chem_vmr_mark_slot(vmr_slot_kind, idx, CHEM_VMR_SLOT_SOLVED, &
+           'mam_mode_metadata_init', errmsg, errflg)
+      if (errflg /= 0) return
 
       ! Resolve mass species constituent indices, densities, hygroscopicity,
       ! and per-species molar mass [g mol-1].
@@ -336,6 +345,9 @@ contains
         call ccpp_constituent_index(trim(spec_name), idx, errflg, errmsg)
         if (errflg /= 0) return
         lmassptr_amode_arr(l, m) = idx
+        call chem_vmr_mark_slot(vmr_slot_kind, idx, CHEM_VMR_SLOT_SOLVED, &
+             'mam_mode_metadata_init', errmsg, errflg)
+        if (errflg /= 0) return
 
         ! Read registered constituent molar_mass [kg mol-1] and convert to
         ! specmw [g mol-1]; unset molar_mass returns the framework huge() sentinel.
@@ -352,6 +364,9 @@ contains
         call ccpp_constituent_index(trim(spec_name_cw), idx, errflg, errmsg)
         if (errflg /= 0) return
         lmassptrcw_amode_arr(l, m) = idx
+        call chem_vmr_mark_slot(vmr_slot_kind, idx, CHEM_VMR_SLOT_SOLVED, &
+             'mam_mode_metadata_init', errmsg, errflg)
+        if (errflg /= 0) return
       end do
     end do
 
