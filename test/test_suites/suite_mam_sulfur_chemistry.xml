@@ -25,7 +25,6 @@
     <scheme>mam_constituents</scheme>
     <scheme>prescribed_oxidants</scheme>
     <scheme>mam_mode_metadata</scheme>
-    <scheme>chem_vmr_metadata</scheme>
     <scheme>modal_aero_gasaerexch_setup</scheme>
     <scheme>to_be_ccppized_temporary</scheme>
 
@@ -37,6 +36,11 @@
     <!-- Gas-phase sulfur chemistry chain -->
     <scheme>table_photolysis</scheme>
     <scheme>sulfur_chemistry</scheme>
+
+    <!-- Validates and logs the workspace role table at init;
+         must be listed after every provider that marks slots
+         (mam_mode_metadata, sulfur_chemistry, prescribed_oxidants) -->
+    <scheme>chem_vmr_metadata</scheme>
 
     <!-- MAM4 VMR microphysics cluster (Method A: pack updated MMRs to VMR) -->
     <scheme>chem_vmr_pack</scheme>
