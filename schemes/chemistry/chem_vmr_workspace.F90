@@ -1,9 +1,9 @@
 ! Chemistry and MAM microphysics VMR workspace management.
 !
-! The MAM microphysics cluster operates in volume/molar mixing ratio (VMR) space
+! The chemistry-aerosol cluster operates in volume/molar mixing ratio (VMR) space
 ! on a workspace array `vmr` of the same shape (ncol, pver, num_q)
 ! as the CCPP constituent array `q`
-! (i.e., loffset = 0; see mam_mode_metadata, chem_vmr_metadata):
+! (i.e., loffset = 0; see mam_mode_metadata):
 !
 !   q (MMR) --[chem_vmr_pack (+ fill_invariants)]--> vmr --[checkpoint_entry]--> vmr_entry
 !                                                     |
@@ -23,21 +23,55 @@
 !     v
 !   [chem_vmr_unpack]: const_tend += (adv_mass / mbar) * (vmr - vmr_entry) / dt
 !
+! Workspace membership is declared per constituent in the host-provided role
+! array vmr_slot_kind (standard name
+! chemistry_molar_mixing_ratio_role_of_ccpp_constituents), which the host
+! initializes to CHEM_VMR_SLOT_NONE:
+!
+!   CHEM_VMR_SLOT_SOLVED    - Prognostic solution species (aerosol mass/number
+!                             species + solved chemistry gases). Must have a
+!                             registered molar mass.
+!                                       >> chem_vmr_pack >>
+!                                 MMR ---------------------- VMR
+!                                      << chem_vmr_unpack <<
+!   CHEM_VMR_SLOT_INVARIANT - Prescribed species (e.g., oxidants O3, HO2) read
+!                             by VMR-space schemes without tendency feedback.
+!                             Left untouched by chem_vmr_pack/unpack and
+!                             populated either by chem_vmr_fill_invariants
+!                             (from prescribed oxidant constituents) or
+!                             directly from a snapshot IC read.
+!   CHEM_VMR_SLOT_NONE      - Non-chemistry constituents (water species, etc.).
+!                             Poisoned with signaling NaN by chem_vmr_pack so
+!                             accidental access traps.
+!
+! Each constituent provider marks its own species through chem_vmr_mark_slot
+! in its init phase (mam_mode_metadata: aerosol mass/number;
+! sulfur_chemistry / sulfur_chemistry_stub: solved sulfur-cycle gases;
+! prescribed_oxidants: invariant oxidants).
+! The chem_vmr_metadata scheme, listed after every provider in the SDF,
+! validates molar masses and logs the completed table.
+! This keeps the workspace provider-agnostic: new chemistry or aerosol
+! packages (mechanism species maps, BAM, CARMA, MUSICA) mark their own
+! species without this module naming them.
+!
 ! Schemes contained in this module:
 !   1. chem_mean_mass            - Prepare mean wet atmospheric mass mbar [g mol-1]
 !                                  used by chem_vmr_pack/fill_invariants/unpack (MMR <-> VMR),
 !                                  sulfur_chemistry, and modal_aero_setsox_ccpp.
-!   2. chem_vmr_pack             - Pack SOLVED constituents from MMR (q) to VMR:
+!   2. chem_vmr_metadata         - Validate the completed role table (every
+!                                  workspace member has a registered molar
+!                                  mass) and log it. List after all providers.
+!   3. chem_vmr_pack             - Pack SOLVED constituents from MMR (q) to VMR:
 !                                    vmr(m) = q(m) * mbar / adv_mass
 !                                  INVARIANT slots are left untouched.
 !                                  NONE slots are poisoned with signaling NaN.
-!   3. chem_vmr_fill_invariants  - Populate INVARIANT VMR slots (e.g., O3, HO2)
+!   4. chem_vmr_fill_invariants  - Populate INVARIANT VMR slots (e.g., O3, HO2)
 !                                  from their non-advected MMR constituents in
 !                                  free-running suites (omitted in snapshot suites
 !                                  where invariant VMRs are read from the snapshot).
-!   4. chem_vmr_checkpoint_entry - Save a copy of the working VMR at cluster
+!   5. chem_vmr_checkpoint_entry - Save a copy of the working VMR at cluster
 !                                  entry (`vmr_entry`) before in-place mutations.
-!   5. chem_vmr_unpack           - Convert the net VMR change over the cluster
+!   6. chem_vmr_unpack           - Convert the net VMR change over the cluster
 !                                  back into CCPP constituent tendencies:
 !                                    const_tend(m) += (adv_mass / mbar) * (vmr - vmr_entry) / dt
 !                                  Difference form is required because setsox,
@@ -50,11 +84,20 @@ module chem_vmr_workspace
   private
 
   public :: chem_mean_mass_run
+  public :: chem_vmr_metadata_init
   public :: chem_vmr_pack_run
   public :: chem_vmr_checkpoint_entry_run
   public :: chem_vmr_unpack_run
   public :: chem_vmr_fill_invariants_init
   public :: chem_vmr_fill_invariants_run
+
+  ! Role of a constituent slot in the VMR workspace (values of vmr_slot_kind).
+  integer, parameter, public :: CHEM_VMR_SLOT_NONE      = 0
+  integer, parameter, public :: CHEM_VMR_SLOT_SOLVED    = 1
+  integer, parameter, public :: CHEM_VMR_SLOT_INVARIANT = 2
+
+  ! Claim helper for constituent providers (not a CCPP phase).
+  public :: chem_vmr_mark_slot
 
   ! Invariant workspace slots and their molar masses [g mol-1], resolved at init.
   integer :: ninv = 0
@@ -62,6 +105,45 @@ module chem_vmr_workspace
   real(kind_phys), allocatable :: inv_mw(:)
 
 contains
+
+  ! Claim workspace slot `idx` with role SOLVED or INVARIANT, for provider
+  ! init phases. Re-claiming with the same role is allowed (idempotent);
+  ! a differing role means two incompatible providers are listed in the
+  ! suite (e.g., sulfur_chemistry_stub alongside prescribed_oxidants).
+  subroutine chem_vmr_mark_slot(vmr_slot_kind, idx, role, caller, errmsg, errflg)
+    integer,          intent(inout) :: vmr_slot_kind(:)
+    integer,          intent(in)    :: idx        ! CCPP constituent index
+    integer,          intent(in)    :: role       ! CHEM_VMR_SLOT_SOLVED or _INVARIANT
+    character(len=*), intent(in)    :: caller     ! provider name for error messages
+    character(len=*), intent(out)   :: errmsg
+    integer,          intent(out)   :: errflg
+
+    errmsg = ''
+    errflg = 0
+
+    if (role /= CHEM_VMR_SLOT_SOLVED .and. role /= CHEM_VMR_SLOT_INVARIANT) then
+      errflg = 1
+      write(errmsg,'(3a,i0)') 'chem_vmr_mark_slot: ', trim(caller), &
+           ' claimed an invalid workspace role ', role
+      return
+    end if
+    if (idx < 1 .or. idx > size(vmr_slot_kind)) then
+      errflg = 1
+      write(errmsg,'(3a,i0)') 'chem_vmr_mark_slot: ', trim(caller), &
+           ' claimed an invalid constituent index ', idx
+      return
+    end if
+    if (vmr_slot_kind(idx) /= CHEM_VMR_SLOT_NONE .and. &
+        vmr_slot_kind(idx) /= role) then
+      errflg = 1
+      write(errmsg,'(3a,i0,2(a,i0))') 'chem_vmr_mark_slot: ', trim(caller), &
+           ' claimed constituent slot ', idx, ' with role ', role, &
+           ' but it already holds role ', vmr_slot_kind(idx)
+      return
+    end if
+    vmr_slot_kind(idx) = role
+
+  end subroutine chem_vmr_mark_slot
 
 !> \section arg_table_chem_mean_mass_run Argument Table
 !! \htmlinclude arg_table_chem_mean_mass_run.html
@@ -83,21 +165,96 @@ contains
 
   end subroutine chem_mean_mass_run
 
+  ! Validate and log the completed workspace role table.
+  ! List in the SDF after every provider that marks slots.
+!> \section arg_table_chem_vmr_metadata_init Argument Table
+!! \htmlinclude arg_table_chem_vmr_metadata_init.html
+  subroutine chem_vmr_metadata_init(amIRoot, iulog, num_q, const_props, &
+                                    vmr_slot_kind, errmsg, errflg)
+    use ccpp_kinds,                only: kind_phys
+    use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
+
+    logical,                           intent(in)  :: amIRoot
+    integer,                           intent(in)  :: iulog             ! log output unit
+    integer,                           intent(in)  :: num_q
+    type(ccpp_constituent_prop_ptr_t), intent(in)  :: const_props(:)    ! (num_q)
+    integer,                           intent(in)  :: vmr_slot_kind(:)  ! (num_q) workspace role
+    character(len=*),                  intent(out) :: errmsg
+    integer,                           intent(out) :: errflg
+
+    character(len=256) :: const_name
+    real(kind_phys)    :: molar_mass    ! [kg mol-1]
+    integer            :: m
+    integer            :: nsolved, ninvariant
+
+    errmsg = ''
+    errflg = 0
+
+    nsolved    = count(vmr_slot_kind(:) == CHEM_VMR_SLOT_SOLVED)
+    ninvariant = count(vmr_slot_kind(:) == CHEM_VMR_SLOT_INVARIANT)
+
+    ! An empty table means no provider marked any species: the providers are
+    ! missing from the suite or listed after this scheme.
+    if (nsolved == 0) then
+      errflg = 1
+      errmsg = 'chem_vmr_metadata_init: no solved workspace species ' // &
+           '(list the constituent providers before chem_vmr_metadata)'
+      return
+    end if
+
+    ! Every workspace member needs a registered molar mass (the MMR <-> VMR
+    ! conversion property); the unset sentinel is huge().
+    do m = 1, num_q
+      if (vmr_slot_kind(m) == CHEM_VMR_SLOT_NONE) cycle
+      call const_props(m)%molar_mass(molar_mass, errflg, errmsg)
+      if (errflg /= 0) return
+      if (molar_mass > 1.0e30_kind_phys) then
+        call const_props(m)%standard_name(const_name, errflg, errmsg)
+        if (errflg /= 0) return
+        errflg = 1
+        errmsg = 'chem_vmr_metadata_init: workspace species '//trim(const_name)// &
+                 ' has no registered molar mass'
+        return
+      end if
+    end do
+
+    if (amIRoot) then
+      write(iulog,'(a,i0,a,i0,a,i0,a)') &
+           'chem_vmr_metadata_init: chemistry vmr workspace: ', nsolved, &
+           ' solved + ', ninvariant, ' invariant of ', num_q, ' constituents'
+      do m = 1, num_q
+        if (vmr_slot_kind(m) == CHEM_VMR_SLOT_NONE) cycle
+        call const_props(m)%standard_name(const_name, errflg, errmsg)
+        if (errflg /= 0) return
+        call const_props(m)%molar_mass(molar_mass, errflg, errmsg)
+        if (errflg /= 0) return
+        if (vmr_slot_kind(m) == CHEM_VMR_SLOT_SOLVED) then
+          write(iulog,'(a,i4,2a,f12.6)') 'chem_vmr_metadata_init: slot ', m, &
+               ' solved    ', trim(const_name)//' adv_mass [g mol-1] =', &
+               molar_mass * 1.0e3_kind_phys
+        else
+          write(iulog,'(a,i4,2a)') 'chem_vmr_metadata_init: slot ', m, &
+               ' invariant ', trim(const_name)
+        end if
+      end do
+    end if
+
+  end subroutine chem_vmr_metadata_init
+
 !> \section arg_table_chem_vmr_pack_run Argument Table
 !! \htmlinclude arg_table_chem_vmr_pack_run.html
-  subroutine chem_vmr_pack_run(ncol, pver, num_q, const_props, q, mbar, &
-                               vmr, loffset, errmsg, errflg)
+  subroutine chem_vmr_pack_run(ncol, pver, num_q, const_props, vmr_slot_kind, &
+                               q, mbar, vmr, loffset, errmsg, errflg)
 
     use ccpp_kinds, only: kind_phys
     use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
     use ieee_arithmetic,           only: ieee_value, ieee_signaling_nan
-    use chem_vmr_metadata,         only: chem_vmr_slot_kind, &
-                                         CHEM_VMR_SLOT_SOLVED, CHEM_VMR_SLOT_INVARIANT
 
     integer,                           intent(in)    :: ncol
     integer,                           intent(in)    :: pver
     integer,                           intent(in)    :: num_q
     type(ccpp_constituent_prop_ptr_t), intent(in)    :: const_props(:)   ! (num_q)
+    integer,                           intent(in)    :: vmr_slot_kind(:) ! (num_q) workspace role
     real(kind_phys),                   intent(in)    :: q(:,:,:)         ! (ncol,pver,num_q) mass/number mixing ratio
     real(kind_phys),                   intent(in)    :: mbar(:,:)        ! (ncol,pver) mean wet atmospheric mass [g mol-1]
     real(kind_phys),                   intent(inout) :: vmr(:,:,:)       ! (ncol,pver,num_q) molar mixing ratio
@@ -123,7 +280,7 @@ contains
     nan_poison = ieee_value(1.0_kind_phys, ieee_signaling_nan)
 
     do m = 1, num_q
-       select case (chem_vmr_slot_kind(m))
+       select case (vmr_slot_kind(m))
        case (CHEM_VMR_SLOT_SOLVED)
           call const_props(m)%molar_mass(molar_mass, errflg, errmsg)
           if (errflg /= 0) return
@@ -168,18 +325,19 @@ contains
 
 !> \section arg_table_chem_vmr_unpack_run Argument Table
 !! \htmlinclude arg_table_chem_vmr_unpack_run.html
-  subroutine chem_vmr_unpack_run(ncol, pver, num_q, deltat, const_props, mbar, &
-                                 vmr, vmr_entry, const_tend, errmsg, errflg)
+  subroutine chem_vmr_unpack_run(ncol, pver, num_q, deltat, const_props, &
+                                 vmr_slot_kind, mbar, vmr, vmr_entry, &
+                                 const_tend, errmsg, errflg)
 
     use ccpp_kinds, only: kind_phys
     use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
-    use chem_vmr_metadata,         only: chem_vmr_slot_kind, CHEM_VMR_SLOT_SOLVED
 
     integer,                           intent(in)    :: ncol
     integer,                           intent(in)    :: pver
     integer,                           intent(in)    :: num_q
     real(kind_phys),                   intent(in)    :: deltat
     type(ccpp_constituent_prop_ptr_t), intent(in)    :: const_props(:)     ! (num_q)
+    integer,                           intent(in)    :: vmr_slot_kind(:)   ! (num_q) workspace role
     real(kind_phys),                   intent(in)    :: mbar(:,:)          ! (ncol,pver) [g mol-1]
     real(kind_phys),                   intent(in)    :: vmr(:,:,:)         ! (ncol,pver,num_q) post-cluster vmr
     real(kind_phys),                   intent(in)    :: vmr_entry(:,:,:)   ! (ncol,pver,num_q) cluster-entry vmr
@@ -195,7 +353,7 @@ contains
     errflg = 0
 
     do m = 1, num_q
-       if (chem_vmr_slot_kind(m) /= CHEM_VMR_SLOT_SOLVED) cycle
+       if (vmr_slot_kind(m) /= CHEM_VMR_SLOT_SOLVED) cycle
        call const_props(m)%molar_mass(molar_mass, errflg, errmsg)
        if (errflg /= 0) return
        if (molar_mass > 1.0e30_kind_phys) then
@@ -223,14 +381,14 @@ contains
 !> \section arg_table_chem_vmr_fill_invariants_init Argument Table
 !! \htmlinclude arg_table_chem_vmr_fill_invariants_init.html
   subroutine chem_vmr_fill_invariants_init(amIRoot, iulog, num_q, &
-       const_props, errmsg, errflg)
+       const_props, vmr_slot_kind, errmsg, errflg)
     use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
-    use chem_vmr_metadata,         only: chem_vmr_slot_kind, CHEM_VMR_SLOT_INVARIANT
 
     logical,            intent(in)  :: amIRoot
     integer,            intent(in)  :: iulog
     integer,            intent(in)  :: num_q
     type(ccpp_constituent_prop_ptr_t), intent(in) :: const_props(:)
+    integer,            intent(in)  :: vmr_slot_kind(:)   ! (num_q) workspace role
     character(len=*),   intent(out) :: errmsg
     integer,            intent(out) :: errflg
 
@@ -240,14 +398,13 @@ contains
     errmsg = ''
     errflg = 0
 
-    if (.not. allocated(chem_vmr_slot_kind)) then
+    ninv = count(vmr_slot_kind(:) == CHEM_VMR_SLOT_INVARIANT)
+    if (ninv == 0) then
       errflg = 1
-      errmsg = 'chem_vmr_fill_invariants_init: chem_vmr_slot_kind not ' // &
-           'resolved (list chem_vmr_metadata before this scheme)'
+      errmsg = 'chem_vmr_fill_invariants_init: no invariant workspace ' // &
+           'slots (list the invariant providers before this scheme)'
       return
     end if
-
-    ninv = count(chem_vmr_slot_kind(:) == CHEM_VMR_SLOT_INVARIANT)
     if (allocated(inv_slots)) deallocate(inv_slots)
     if (allocated(inv_mw))    deallocate(inv_mw)
     allocate(inv_slots(ninv), inv_mw(ninv), stat=errflg, errmsg=errmsg)
@@ -255,11 +412,17 @@ contains
 
     n = 0
     do m = 1, num_q
-      if (chem_vmr_slot_kind(m) /= CHEM_VMR_SLOT_INVARIANT) cycle
+      if (vmr_slot_kind(m) /= CHEM_VMR_SLOT_INVARIANT) cycle
       n = n + 1
       inv_slots(n) = m
       call const_props(m)%molar_mass(mw_kg, errflg, errmsg)
       if (errflg /= 0) return
+      if (mw_kg > 1.0e30_kind_phys) then
+        errflg = 1
+        write(errmsg,'(a,i0,a)') 'chem_vmr_fill_invariants_init: invariant ' // &
+             'slot ', m, ' has no registered molar mass'
+        return
+      end if
       inv_mw(n) = mw_kg * 1.0e3_kind_phys   ! kg/mol -> g/mol
     end do
 

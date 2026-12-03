@@ -103,7 +103,8 @@ contains
 
 !> \section arg_table_sulfur_chemistry_init Argument Table
 !! \htmlinclude sulfur_chemistry_init.html
-  subroutine sulfur_chemistry_init(amIRoot, iulog, const_props, errmsg, errflg)
+  subroutine sulfur_chemistry_init(amIRoot, iulog, const_props, vmr_slot_kind, &
+                                   errmsg, errflg)
     use ccpp_scheme_utils,         only: ccpp_constituent_index
     use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
     use mo_sim_dat,                only: set_sim_dat
@@ -111,10 +112,12 @@ contains
     use mo_usrrxt_trop,            only: usrrxt_inti
     use mo_mass_xforms,            only: init_mass_xforms
     use mo_chem_utls,              only: get_inv_ndx
+    use chem_vmr_workspace,        only: chem_vmr_mark_slot, CHEM_VMR_SLOT_SOLVED
 
     logical,            intent(in)  :: amIRoot
     integer,            intent(in)  :: iulog
     type(ccpp_constituent_prop_ptr_t), intent(in) :: const_props(:)
+    integer,            intent(inout) :: vmr_slot_kind(:)   ! (num_q) workspace role
     character(len=*),   intent(out) :: errmsg
     integer,            intent(out) :: errflg
 
@@ -136,6 +139,11 @@ contains
       call const_props(gas_idx(n))%molar_mass(mw_kg, errflg, errmsg)
       if (errflg /= 0) return
       gas_mw(n) = mw_kg * 1.0e3_kind_phys   ! kg/mol -> g/mol
+      ! The registered gases are solved members of the chemistry-aerosol
+      ! VMR workspace (prescribed oxidants are marked by prescribed_oxidants).
+      call chem_vmr_mark_slot(vmr_slot_kind, gas_idx(n), CHEM_VMR_SLOT_SOLVED, &
+           'sulfur_chemistry_init', errmsg, errflg)
+      if (errflg /= 0) return
     end do
 
     call ccpp_constituent_index('OH', oh_idx, errflg, errmsg)
