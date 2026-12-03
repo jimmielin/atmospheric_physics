@@ -1,7 +1,7 @@
 [ccpp-table-properties]
   name = mam_setsox_tendency
   type = scheme
-  dependencies = ../chemistry/chem_vmr_metadata.F90
+  dependencies = ../chemistry/chem_vmr_workspace.F90
 
 [ccpp-arg-table]
   name = mam_setsox_tendency_run
@@ -24,20 +24,26 @@
   type = real | kind = kind_phys
   dimensions = ()
   intent = in
+[ vmr_slot_kind ]
+  standard_name = chemistry_molar_mixing_ratio_role_of_ccpp_constituents
+  units = 1
+  type = integer
+  dimensions = (number_of_ccpp_constituents)
+  intent = in
 [ vmr ]
-  standard_name = molar_mixing_ratio_of_mam_microphysics_constituents
+  standard_name = molar_mixing_ratio_of_chemistry_aerosol_constituents
   units = none
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_ccpp_constituents)
   intent = in
 [ vmr_entry ]
-  standard_name = molar_mixing_ratio_of_mam_microphysics_constituents_at_cluster_entry
+  standard_name = molar_mixing_ratio_of_chemistry_aerosol_constituents_at_cluster_entry
   units = none
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_ccpp_constituents)
   intent = in
 [ setsox_vmr_tend ]
-  standard_name = tendency_of_molar_mixing_ratio_of_mam_microphysics_constituents_due_to_aqueous_sulfur_chemistry
+  standard_name = tendency_of_molar_mixing_ratio_of_chemistry_aerosol_constituents_due_to_aqueous_sulfur_chemistry
   units = none
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_ccpp_constituents)

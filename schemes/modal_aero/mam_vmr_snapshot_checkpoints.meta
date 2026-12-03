@@ -1,7 +1,7 @@
 [ccpp-table-properties]
   name = mam_vmr_inject_presetsox
   type = scheme
-  dependencies = ../chemistry/chem_vmr_metadata.F90
+  dependencies = ../chemistry/chem_vmr_workspace.F90
 
 [ccpp-arg-table]
   name = mam_vmr_inject_presetsox_run
@@ -12,14 +12,20 @@
   type = integer
   dimensions = ()
   intent = in
+[ vmr_slot_kind ]
+  standard_name = chemistry_molar_mixing_ratio_role_of_ccpp_constituents
+  units = 1
+  type = integer
+  dimensions = (number_of_ccpp_constituents)
+  intent = in
 [ vmr_presetsox ]
-  standard_name = molar_mixing_ratio_of_mam_microphysics_constituents_before_aqueous_sulfur_chemistry
+  standard_name = molar_mixing_ratio_of_chemistry_aerosol_constituents_before_aqueous_sulfur_chemistry
   units = none
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_ccpp_constituents)
   intent = in
 [ vmr ]
-  standard_name = molar_mixing_ratio_of_mam_microphysics_constituents
+  standard_name = molar_mixing_ratio_of_chemistry_aerosol_constituents
   units = none
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_ccpp_constituents)
@@ -51,13 +57,13 @@
   dimensions = ()
   intent = in
 [ vmr ]
-  standard_name = molar_mixing_ratio_of_mam_microphysics_constituents
+  standard_name = molar_mixing_ratio_of_chemistry_aerosol_constituents
   units = none
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_ccpp_constituents)
   intent = in
 [ vmr_postnewnuc ]
-  standard_name = molar_mixing_ratio_of_mam_microphysics_constituents_after_new_particle_nucleation
+  standard_name = molar_mixing_ratio_of_chemistry_aerosol_constituents_after_new_particle_nucleation
   units = none
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_ccpp_constituents)
@@ -89,13 +95,13 @@
   dimensions = ()
   intent = in
 [ vmr ]
-  standard_name = molar_mixing_ratio_of_mam_microphysics_constituents
+  standard_name = molar_mixing_ratio_of_chemistry_aerosol_constituents
   units = none
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_ccpp_constituents)
   intent = in
 [ vmr_postcoag ]
-  standard_name = molar_mixing_ratio_of_mam_microphysics_constituents_after_coagulation
+  standard_name = molar_mixing_ratio_of_chemistry_aerosol_constituents_after_coagulation
   units = none
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_ccpp_constituents)
