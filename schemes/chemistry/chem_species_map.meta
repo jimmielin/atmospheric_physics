@@ -1,7 +1,7 @@
 [ccpp-table-properties]
   name = chem_species_map
   type = scheme
-  dependencies = chem_mechanism_mod.F90,../../to_be_ccppized/ccpp_chem_utils.F90
+  dependencies = chem_mechanism_mod.F90,../../to_be_ccppized/ccpp_chem_utils.F90,chem_vmr_workspace.F90
   dependencies = ../../phys_utils/atmos_phys_string_utils.F90
 
 [ccpp-arg-table]
@@ -31,6 +31,12 @@
   type = ccpp_constituent_prop_ptr_t
   dimensions = (number_of_ccpp_constituents)
   intent = in
+[ vmr_slot_kind ]
+  standard_name = chemistry_molar_mixing_ratio_role_of_ccpp_constituents
+  units = 1
+  type = integer
+  dimensions = (number_of_ccpp_constituents)
+  intent = inout
 [ errmsg ]
   standard_name = ccpp_error_message
   units = none
