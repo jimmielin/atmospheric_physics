@@ -30,17 +30,21 @@ contains
 
 !> \section arg_table_chem_species_map_init Argument Table
 !! \htmlinclude chem_species_map_init.html
-  subroutine chem_species_map_init( amIRoot, iulog, num_q, const_props, errmsg, errflg )
+  subroutine chem_species_map_init( amIRoot, iulog, num_q, const_props, vmr_slot_kind, &
+       errmsg, errflg )
     use ccpp_kinds,                only: kind_phys
     use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
     use ccpp_scheme_utils,         only: ccpp_constituent_index
     use ccpp_chem_utils,           only: chem_molar_mass_kgmol
     use chem_mechanism_mod,        only: mech, chem_mechanism_is_active
+    use chem_vmr_workspace,        only: chem_vmr_mark_slot, &
+                                         CHEM_VMR_SLOT_SOLVED, CHEM_VMR_SLOT_INVARIANT
 
     logical,                           intent(in)  :: amIRoot
     integer,                           intent(in)  :: iulog
     integer,                           intent(in)  :: num_q
     type(ccpp_constituent_prop_ptr_t), intent(in)  :: const_props(:)   ! (num_q)
+    integer,                           intent(inout) :: vmr_slot_kind(:) ! (num_q) workspace role
     character(len=*),                  intent(out) :: errmsg
     integer,                           intent(out) :: errflg
 
@@ -97,6 +101,29 @@ contains
                ' kg mol-1 but mechanism ' // trim( mech%name ) // ' has ', mw_mechanism, &
                ' kg mol-1 (adv_mass)'
           return
+       end if
+    end do
+
+    ! Claim the workspace roles of the mechanism's species: every mapped
+    ! solution species is solved (H2O maps to the host water vapor, which
+    ! the solver chain handles directly, so its slot is not claimed), and
+    ! every mechanism invariant backed by a constituent (the prescribed
+    ! oxidants) is invariant. Providers that also claim these slots
+    ! (mam_mode_metadata, prescribed_oxidants) make idempotent same-role
+    ! claims.
+    do m = 1, mech%nspecies
+       if( m == chem_h2o_spc_ndx ) cycle
+       call chem_vmr_mark_slot( vmr_slot_kind, chem_spc_cnst_ndx(m), &
+            CHEM_VMR_SLOT_SOLVED, 'chem_species_map', errmsg, errflg )
+       if( errflg /= 0 ) return
+    end do
+    do m = 1, mech%ninv
+       call ccpp_constituent_index( trim( mech%invariants(m) ), idx, errflg, errmsg )
+       if( errflg /= 0 ) return
+       if( idx > 0 ) then
+          call chem_vmr_mark_slot( vmr_slot_kind, idx, &
+               CHEM_VMR_SLOT_INVARIANT, 'chem_species_map', errmsg, errflg )
+          if( errflg /= 0 ) return
        end if
     end do
 
