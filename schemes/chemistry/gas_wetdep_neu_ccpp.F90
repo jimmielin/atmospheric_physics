@@ -204,6 +204,9 @@ contains
     character(len=*), intent(out)   :: errmsg
     integer,          intent(out)   :: errflg
 
+    ! CAM neu_wetdep_tend marshal: cell area in m^2 from the angular area.
+    ! SHR_CONST_REARTH as in the CAM wrapper, deliberately:
+    ! not physconst rearth, which can change on aquaplanet compsets.
     real(kind_phys) :: area(ncol)
     real(kind_phys) :: dtwr(ncol,pver,gas_wetdep_cnt) ! 1 is TOA
     real(kind_phys) :: heff(ncol,pver,gas_wetdep_cnt) ! 1 is bottommost layer

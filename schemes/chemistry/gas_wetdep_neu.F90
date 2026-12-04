@@ -253,6 +253,8 @@ subroutine gas_wetdep_neu_run(ncol,pver,mmr,pmid,pdel,zint,tfld,delt, &
      index_cldice, index_cldliq, wd_tend, wd_tend_int, dtwr, heff, &
      qt_rain, qt_rime, qt_wash, qt_evap)
 !
+! Fixed share constants, deliberately kept as in CAM mo_neu_wetdep:
+! not physconst gravit, which can change on aquaplanet compsets.
   use shr_const_mod,    only : SHR_CONST_G
   use shr_const_mod,    only : pi => shr_const_pi
 !
