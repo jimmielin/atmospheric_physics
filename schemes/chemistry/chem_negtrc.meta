@@ -1,7 +1,7 @@
 [ccpp-table-properties]
   name = chem_negtrc
   type = scheme
-  dependencies = chem_mechanism_mod.F90,chem_vmr_metadata.F90
+  dependencies = chem_mechanism_mod.F90,chem_vmr_workspace.F90
 
 [ccpp-arg-table]
   name = chem_negtrc_run
@@ -18,8 +18,14 @@
   type = integer
   dimensions = ()
   intent = in
+[ vmr_slot_kind ]
+  standard_name = chemistry_molar_mixing_ratio_role_of_ccpp_constituents
+  units = 1
+  type = integer
+  dimensions = (number_of_ccpp_constituents)
+  intent = in
 [ vmr_ws ]
-  standard_name = molar_mixing_ratio_of_mam_microphysics_constituents
+  standard_name = molar_mixing_ratio_of_chemistry_aerosol_constituents
   units = none
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_ccpp_constituents)

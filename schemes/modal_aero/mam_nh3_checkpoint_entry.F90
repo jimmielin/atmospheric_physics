@@ -23,12 +23,13 @@ contains
 
 !> \section arg_table_mam_nh3_checkpoint_entry_init Argument Table
 !! \htmlinclude mam_nh3_checkpoint_entry_init.html
-  subroutine mam_nh3_checkpoint_entry_init(amIRoot, iulog, errmsg, errflg)
+  subroutine mam_nh3_checkpoint_entry_init(amIRoot, iulog, vmr_slot_kind, errmsg, errflg)
     use ccpp_scheme_utils, only: ccpp_constituent_index
-    use chem_vmr_metadata, only: chem_vmr_slot_kind, CHEM_VMR_SLOT_SOLVED
+    use chem_vmr_workspace, only: CHEM_VMR_SLOT_SOLVED
 
     logical,          intent(in)  :: amIRoot
     integer,          intent(in)  :: iulog
+    integer,          intent(in)  :: vmr_slot_kind(:) ! workspace role of each constituent
     character(len=*), intent(out) :: errmsg
     integer,          intent(out) :: errflg
 
@@ -43,10 +44,10 @@ contains
     call ccpp_constituent_index('NH4', idx_nh4, errflg, errmsg)
     if (errflg /= 0) return
     if (idx_nh3 > 0) then
-       if (chem_vmr_slot_kind(idx_nh3) /= CHEM_VMR_SLOT_SOLVED) idx_nh3 = -1
+       if (vmr_slot_kind(idx_nh3) /= CHEM_VMR_SLOT_SOLVED) idx_nh3 = -1
     end if
     if (idx_nh4 > 0) then
-       if (chem_vmr_slot_kind(idx_nh4) /= CHEM_VMR_SLOT_SOLVED) idx_nh4 = -1
+       if (vmr_slot_kind(idx_nh4) /= CHEM_VMR_SLOT_SOLVED) idx_nh4 = -1
     end if
 
     if (amIRoot) then

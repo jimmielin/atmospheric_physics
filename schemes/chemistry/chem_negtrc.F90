@@ -16,12 +16,13 @@ contains
 
 !> \section arg_table_chem_negtrc_run Argument Table
 !! \htmlinclude chem_negtrc_run.html
-  subroutine chem_negtrc_run( ncol, num_q, vmr_ws, errmsg, errflg )
-    use chem_vmr_metadata,  only: chem_vmr_slot_kind, CHEM_VMR_SLOT_SOLVED
+  subroutine chem_negtrc_run( ncol, num_q, vmr_slot_kind, vmr_ws, errmsg, errflg )
+    use chem_vmr_workspace, only: CHEM_VMR_SLOT_SOLVED
     use chem_mechanism_mod, only: chem_mechanism_is_active
 
     integer,          intent(in)    :: ncol
     integer,          intent(in)    :: num_q
+    integer,          intent(in)    :: vmr_slot_kind(:) ! (num_q) workspace role
     real(kind_phys),  intent(inout) :: vmr_ws(:,:,:)   ! workspace, constituent order
     character(len=*), intent(out)   :: errmsg
     integer,          intent(out)   :: errflg
@@ -34,7 +35,7 @@ contains
     if( .not. chem_mechanism_is_active() ) return
 
     do m = 1, num_q
-       if( chem_vmr_slot_kind(m) /= CHEM_VMR_SLOT_SOLVED ) cycle
+       if( vmr_slot_kind(m) /= CHEM_VMR_SLOT_SOLVED ) cycle
        nneg = count( vmr_ws(:ncol,:,m) < 0._kind_phys )
        if( nneg > 0 ) then
           where( vmr_ws(:ncol,:,m) < 0._kind_phys )
