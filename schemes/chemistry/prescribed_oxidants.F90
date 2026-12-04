@@ -166,7 +166,6 @@ contains
       if (errflg /= 0) return
     end do
 
-
     ! The namelist default cycle year is 0 because tracer_data rejects a
     ! cycle year with any type but CYCLICAL; CAM's build-namelist fills in
     ! 2000 for CYCLICAL, which a CAM-SIMA namelist default cannot do.
