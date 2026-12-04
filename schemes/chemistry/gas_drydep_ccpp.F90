@@ -156,6 +156,8 @@ contains
   subroutine gas_drydep_ccpp_init(amIRoot, iulog, n_drydep, karman, tmelt, &
     errmsg, errflg)
     use ccpp_scheme_utils, only: ccpp_constituent_index
+    ! SHR_CONST_MWWV matches wh2o in CMEPS shr_drydep_mod, where CAM computes drat:
+    ! not physconst mwh2o, which can change on other-planet compsets.
     use shr_const_mod,     only: SHR_CONST_MWWV
     use gas_drydep,        only: gas_drydep_init
     use chem_dep_data,     only: n_species_table, dfoxd, mol_wgts, &
