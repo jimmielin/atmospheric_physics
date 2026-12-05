@@ -15,7 +15,7 @@ contains
    subroutine aero_emissions_diagnostics_init(errmsg, errflg)
       use cam_history,         only: history_add_field
       use cam_history_support, only: horiz_only
-      use aero_emissions_ccpp, only: dust_active, seasalt_active,   &
+      use modal_aero_emissions_ccpp, only: dust_active, seasalt_active,   &
                                      dust_nbin, seasalt_nbin,       &
                                      dust_names, seasalt_names
 
@@ -62,7 +62,7 @@ contains
    subroutine aero_emissions_diagnostics_run(ncol, cflx, cflx_dust_diag, &
       soil_erod_diag, errmsg, errflg)
       use cam_history,         only: history_out_field
-      use aero_emissions_ccpp, only: dust_active, seasalt_active,     &
+      use modal_aero_emissions_ccpp, only: dust_active, seasalt_active,     &
                                      dust_nbin, seasalt_nbin,         &
                                      dust_names, seasalt_names,       &
                                      dust_indices, seasalt_indices

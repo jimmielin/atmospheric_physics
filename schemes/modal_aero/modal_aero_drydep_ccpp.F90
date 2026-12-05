@@ -10,12 +10,12 @@
 !
 ! Integrates semi-Lagrangian column sedimentation for both interstitial and cloud-borne
 ! aerosol constituents. (dust_sediment_tend)
-module aero_drydep_ccpp
+module modal_aero_drydep_ccpp
   implicit none
   private
 
-  public :: aero_drydep_ccpp_init
-  public :: aero_drydep_ccpp_run
+  public :: modal_aero_drydep_ccpp_init
+  public :: modal_aero_drydep_ccpp_run
 
   ! Coarse mode index: the asphericity correction to gravitational settling
   ! applies to the whole internally-mixed coarse mode.
@@ -23,9 +23,9 @@ module aero_drydep_ccpp
 
 contains
 
-!> \section arg_table_aero_drydep_ccpp_init Argument Table
-!! \htmlinclude arg_table_aero_drydep_ccpp_init.html
-  subroutine aero_drydep_ccpp_init(amIRoot, iulog, errmsg, errflg)
+!> \section arg_table_modal_aero_drydep_ccpp_init Argument Table
+!! \htmlinclude arg_table_modal_aero_drydep_ccpp_init.html
+  subroutine modal_aero_drydep_ccpp_init(amIRoot, iulog, errmsg, errflg)
     use mam_mode_metadata, only: ntot_amode_val, mode_type_amode_arr
 
     logical,          intent(in)  :: amIRoot
@@ -46,13 +46,13 @@ contains
     end do
 
     if (amIRoot) then
-      write(iulog,*) 'aero_drydep_ccpp_init: coarse (dust) mode for aspherical settling: ', n_coarse_dust
+      write(iulog,*) 'modal_aero_drydep_ccpp_init: coarse (dust) mode for aspherical settling: ', n_coarse_dust
     end if
-  end subroutine aero_drydep_ccpp_init
+  end subroutine modal_aero_drydep_ccpp_init
 
-!> \section arg_table_aero_drydep_ccpp_run Argument Table
-!! \htmlinclude arg_table_aero_drydep_ccpp_run.html
-  subroutine aero_drydep_ccpp_run(ncol, pver, dt, temp, pmid, pdel, pint, &
+!> \section arg_table_modal_aero_drydep_ccpp_run Argument Table
+!! \htmlinclude arg_table_modal_aero_drydep_ccpp_run.html
+  subroutine modal_aero_drydep_ccpp_run(ncol, pver, dt, temp, pmid, pdel, pint, &
     obklen, ustar, landfrac, icefrac, ocnfrac, fvin, ram1in, &
     fraction_landuse, n_land_type, top_lev, &
     dgncur_awet, wetdens, &
@@ -109,7 +109,7 @@ contains
     character(len=*), intent(out)   :: errmsg
     integer,          intent(out)   :: errflg
 
-    character(len=*), parameter :: subname = 'aero_drydep_ccpp'
+    character(len=*), parameter :: subname = 'modal_aero_drydep_ccpp'
 
     real(kind_phys) :: fv(ncol)            ! for dry dep velocities, from land modified over ocean & ice
     real(kind_phys) :: ram1(ncol)          ! for dry dep velocities, from land modified over ocean & ice
@@ -303,5 +303,5 @@ contains
        end do   ! lphase = 1, 2
     end do   ! m = 1, ntot_amode
 
-  end subroutine aero_drydep_ccpp_run
-end module aero_drydep_ccpp
+  end subroutine modal_aero_drydep_ccpp_run
+end module modal_aero_drydep_ccpp
