@@ -1,10 +1,10 @@
 [ccpp-table-properties]
-  name = aero_drydep_ccpp
+  name = modal_aero_drydep_ccpp
   type = scheme
   dependencies = ../aerosol/core/aero_drydep_core.F90,../aerosol/core/dust_sediment_mod.F90,mam_mode_metadata.F90
 
 [ccpp-arg-table]
-  name = aero_drydep_ccpp_init
+  name = modal_aero_drydep_ccpp_init
   type = scheme
 [ amIRoot ]
   standard_name = flag_for_mpi_root
@@ -32,7 +32,7 @@
   intent = out
 
 [ccpp-arg-table]
-  name = aero_drydep_ccpp_run
+  name = modal_aero_drydep_ccpp_run
   type = scheme
 [ ncol ]
   standard_name = horizontal_loop_extent

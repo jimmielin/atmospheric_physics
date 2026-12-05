@@ -14,14 +14,14 @@
 !    https://doi.org/10.1029/2002JD002263; Monahan et al., 1986,
 !    https://doi.org/10.1007/978-94-009-4668-2_16) across discrete sectional
 !    bins (sslt_sections) and aggregates mass and number fluxes into each mode.
-module aero_emissions_ccpp
+module modal_aero_emissions_ccpp
   use ccpp_kinds, only: kind_phys
 
   implicit none
   private
 
-  public :: aero_emissions_ccpp_init
-  public :: aero_emissions_ccpp_run
+  public :: modal_aero_emissions_ccpp_init
+  public :: modal_aero_emissions_ccpp_run
 
   ! Resolved species tables (public for aero_emissions_diagnostics):
   ! slots 1..nbin hold mass species; slots nbin+1..2*nbin hold the paired mode number species.
@@ -45,9 +45,9 @@ module aero_emissions_ccpp
 
 contains
 
-!> \section arg_table_aero_emissions_ccpp_init Argument Table
-!! \htmlinclude arg_table_aero_emissions_ccpp_init.html
-  subroutine aero_emissions_ccpp_init(amIRoot, iulog, dust_emis_fact,       &
+!> \section arg_table_modal_aero_emissions_ccpp_init Argument Table
+!! \htmlinclude arg_table_modal_aero_emissions_ccpp_init.html
+  subroutine modal_aero_emissions_ccpp_init(amIRoot, iulog, dust_emis_fact,       &
     seasalt_emis_scale, zender_soil_erod_from_atm, pi, rair, gravit,        &
     errmsg, errflg)
     use mam_mode_metadata,    only: ntot_amode_val, nspec_amode_arr, &
@@ -75,7 +75,7 @@ contains
 
     integer            :: nmodes, m, mm, l, ndx, nspec
     character(len=32)  :: spec_name
-    character(len=*), parameter :: subname = 'aero_emissions_ccpp_init'
+    character(len=*), parameter :: subname = 'modal_aero_emissions_ccpp_init'
 
     errmsg = ''
     errflg = 0
@@ -183,11 +183,11 @@ contains
                      ', seasalt_emis_scale = ', emis_scale,              &
                      ', zender_soil_erod_from_atm = ', zender_soil_erod_from_atm_cfg
     end if
-  end subroutine aero_emissions_ccpp_init
+  end subroutine modal_aero_emissions_ccpp_init
 
-!> \section arg_table_aero_emissions_ccpp_run Argument Table
-!! \htmlinclude arg_table_aero_emissions_ccpp_run.html
-  subroutine aero_emissions_ccpp_run(ncol, pver, u, v, zm, sst, ocnfrac, &
+!> \section arg_table_modal_aero_emissions_ccpp_run Argument Table
+!! \htmlinclude arg_table_modal_aero_emissions_ccpp_run.html
+  subroutine modal_aero_emissions_ccpp_run(ncol, pver, u, v, zm, sst, ocnfrac, &
     dstflx, soil_erodibility, pi, cflx, soil_erod_diag, cflx_dust_diag,  &
     errmsg, errflg)
     use modal_dust_emissions,    only: modal_dust_emissions_run
@@ -270,6 +270,6 @@ contains
                                         srf_temp=sst, ocnfrc=ocnfrac,                &
                                         pi=pi, cflx=cflx )
     end if
-  end subroutine aero_emissions_ccpp_run
+  end subroutine modal_aero_emissions_ccpp_run
 
-end module aero_emissions_ccpp
+end module modal_aero_emissions_ccpp

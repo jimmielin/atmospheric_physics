@@ -3,7 +3,7 @@
 <suite name="mam_drydep" version="1.0">
   <!--
     Standalone snapshot test suite for MAM aerosol dry deposition and
-    gravitational settling (aero_drydep_ccpp) and surface deposition flux
+    gravitational settling (modal_aero_drydep_ccpp) and surface deposition flux
     partitioning (aero_deposition_setdry_ccpp).
   -->
 
@@ -11,7 +11,7 @@
     <scheme>mam_constituents</scheme>
     <scheme>mam_mode_metadata</scheme>
 
-    <scheme>aero_drydep_ccpp</scheme><!-- dropsonde:portable=dust_sediment_tend -->
+    <scheme>modal_aero_drydep_ccpp</scheme><!-- dropsonde:portable=dust_sediment_tend -->
     <scheme>aero_drydep_diagnostics</scheme>
 
     <scheme>apply_constituent_tendencies</scheme>
