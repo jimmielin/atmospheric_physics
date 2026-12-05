@@ -1,10 +1,10 @@
 [ccpp-table-properties]
-  name = aero_emissions_ccpp
+  name = modal_aero_emissions_ccpp
   type = scheme
   dependencies = core/modal_dust_emissions.F90,core/modal_seasalt_emissions.F90,../aerosol/core/dust_common.F90,core/sslt_sections.F90,mam_mode_metadata.F90
 
 [ccpp-arg-table]
-  name = aero_emissions_ccpp_init
+  name = modal_aero_emissions_ccpp_init
   type = scheme
 [ amIRoot ]
   standard_name = flag_for_mpi_root
@@ -68,7 +68,7 @@
   intent = out
 
 [ccpp-arg-table]
-  name = aero_emissions_ccpp_run
+  name = modal_aero_emissions_ccpp_run
   type = scheme
 [ ncol ]
   standard_name = horizontal_loop_extent
