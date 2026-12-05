@@ -4,7 +4,7 @@ module chem_trop_aerosol_uptake
 ! usr_*_aer block of CAM's mo_usrrxt: first-order loss of N2O5, NO3,
 ! NO2, HO2, glyoxal and the organic nitrates on the wetted aerosol,
 ! summed over the modes from the per-mode surface area and wet diameter
-! that modal_aerosol_surface_area provides (CAM hetrxtrate:
+! that aerosol_surface_area provides (CAM hetrxtrate:
 ! rate = sum_l sfc_l / (0.5 dm_l/Dg + 4/(c gamma)); glyoxal uses the
 ! free-molecular form 0.25 c gamma sfc). Mean molecular speeds, the
 ! diffusion coefficient and the reaction probabilities are CAM's

@@ -13,7 +13,7 @@ module chem_strat_aerosol_sad
 ! driver, the VOLC_SAD constituent of prescribed_stratospheric_aerosol
 ! (CAM's pbuf field of the same name) when the suite carries it, and
 ! otherwise the modal stratospheric sulfate surface area that
-! modal_aerosol_strat_surface_area provides (CAM's
+! aerosol_strat_surface_area provides (CAM's
 ! aero_model_strat_surfarea, zero without modal_strat_sulfate). The
 ! condensed water is the cloud ice plus the snow, taken by standard name
 ! (CAM's cnst_get_ind of CLDICE and, when the microphysics carries it,
@@ -98,7 +98,7 @@ contains
                sad_const_name // ' constituent'
        else if( modal_strat_sulfate ) then
           write(iulog,*) 'chem_strat_aerosol_sad_init: stratospheric aerosol surface area from the ' // &
-               'modal stratospheric sulfate (modal_aerosol_strat_surface_area)'
+               'modal stratospheric sulfate (aerosol_strat_surface_area)'
        else
           write(iulog,*) 'chem_strat_aerosol_sad_init: no ' // sad_const_name // ' constituent and ' // &
                'modal_strat_sulfate is off: the stratospheric aerosol surface area is zero, as in CAM'
