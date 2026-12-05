@@ -36,6 +36,11 @@ module aero_deposition_ccpp
   integer :: ocphi_cnt = 0
   integer :: ocpho_cnt = 0
 
+  ! Constituent index maps (mode, 0:nspecies), resolved once from the
+  ! aerosol model's own constituent names alongside the per-type lists.
+  integer, allocatable :: dep_cnst_id(:,:)
+  integer, allocatable :: dep_cnst_id_cw(:,:)
+
   integer :: nele_tot = 0                ! total number of aerosol elements
 
   ! bulk dust bins:
@@ -68,8 +73,9 @@ contains
   ! Resolve the per-type constituent index lists shared by both schemes.
   ! No-op when another scheme in this module already resolved them.
   subroutine resolve_deposition_indices(errmsg, errflg)
+    use ccpp_scheme_utils,      only: ccpp_constituent_index
     use aerosol_properties_mod, only: aerosol_properties, aero_name_len
-    use mam_mode_metadata,      only: lmassptr_amode_arr, lmassptrcw_amode_arr
+    use aerosol_model_instance, only: get_aerosol_model_props
 
     character(len=*), intent(out) :: errmsg
     integer,          intent(out) :: errflg
@@ -78,14 +84,15 @@ contains
 
     class(aerosol_properties), pointer :: aero_props
 
-    integer :: pcnt, scnt
+    character(len=aero_name_len) :: name_a, name_c
+    integer :: pcnt, scnt, m, l
 
     errmsg = ''
     errflg = 0
 
     if (allocated(bcphi_ndx)) return
 
-    call get_mam_props(aero_props, errmsg, errflg)
+    call get_aerosol_model_props(subname, aero_props, errmsg, errflg)
     if (errflg /= 0) return
 
     nele_tot = aero_props%ncnst_tot()
@@ -94,6 +101,28 @@ contains
              bcphi_ndx_cw(nele_tot), bcpho_ndx_cw(nele_tot), &
              ocphi_ndx_cw(nele_tot), ocpho_ndx_cw(nele_tot), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) return
+
+    ! Constituent index maps from the aerosol model's own constituent names,
+    ! as CAM's aero_deposition_cam_init does with cnst_get_ind.
+    allocate(dep_cnst_id(aero_props%nbins(), 0:maxval(aero_props%nspecies())), &
+             dep_cnst_id_cw(aero_props%nbins(), 0:maxval(aero_props%nspecies())), &
+             stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) return
+    dep_cnst_id(:,:)    = -1
+    dep_cnst_id_cw(:,:) = -1
+    do m = 1, aero_props%nbins()
+      do l = 0, aero_props%nspecies(m)
+        if (l == 0) then   ! number
+          call aero_props%num_names(m, name_a, name_c)
+        else
+          call aero_props%mmr_names(m, l, name_a, name_c)
+        end if
+        call ccpp_constituent_index(trim(name_a), dep_cnst_id(m,l), errflg, errmsg)
+        if (errflg /= 0) return
+        call ccpp_constituent_index(trim(name_c), dep_cnst_id_cw(m,l), errflg, errmsg)
+        if (errflg /= 0) return
+      end do
+    end do
 
     ! black carbons
     call get_indices(type='black-c',  hydrophilic=.true.,  indices=bcphi_ndx, indices_cw=bcphi_ndx_cw, count=bcphi_cnt )
@@ -143,8 +172,8 @@ contains
           do jspc = 1, aero_props%nspecies(jbin)
             call aero_props%get(jbin,jspc, spectype=spec_type)
             if (spec_type==type) then
-              jndx    = lmassptr_amode_arr(jspc,jbin)
-              jndx_cw = lmassptrcw_amode_arr(jspc,jbin)
+              jndx    = dep_cnst_id(jbin,jspc)
+              jndx_cw = dep_cnst_id_cw(jbin,jspc)
               if (jndx>0) then
                 if (jndx_cw<1) then
                   errflg = 1
@@ -307,8 +336,7 @@ contains
   subroutine rebin_dust_deposition(ncol, aerdep, sgn, dst1, dst2, dst3, dst4, &
                                    errmsg, errflg)
     use aerosol_properties_mod, only: aerosol_properties
-    use mam_mode_metadata,      only: numptr_amode_arr, lmassptr_amode_arr, &
-                                      numptrcw_amode_arr, lmassptrcw_amode_arr
+    use aerosol_model_instance, only: get_aerosol_model_props
 
     integer,          intent(in)    :: ncol
     real(kind_phys),  intent(in)    :: aerdep(:,:)  ! (ncol,num_const) surface deposition flux [kg m-2 s-1]
@@ -335,7 +363,7 @@ contains
     errmsg = ''
     errflg = 0
 
-    call get_mam_props(aero_props, errmsg, errflg)
+    call get_aerosol_model_props(subname, aero_props, errmsg, errflg)
     if (errflg /= 0) return
 
     allocate(dep_fluxes(nele_tot), stat=errflg, errmsg=errmsg)
@@ -348,13 +376,8 @@ contains
 
       do ibin = 1,aero_props%nbins()
         do ispec = 0,aero_props%nspecies(ibin)
-          if (ispec==0) then
-            ndx    = numptr_amode_arr(ibin)
-            ndx_cw = numptrcw_amode_arr(ibin)
-          else
-            ndx    = lmassptr_amode_arr(ispec,ibin)
-            ndx_cw = lmassptrcw_amode_arr(ispec,ibin)
-          end if
+          ndx    = dep_cnst_id(ibin,ispec)
+          ndx_cw = dep_cnst_id_cw(ibin,ispec)
           if (ndx>0) then
             mm = aero_props%indexer(ibin,ispec)
             if (ndx_cw>0) then
@@ -382,34 +405,5 @@ contains
     end do
 
   end subroutine rebin_dust_deposition
-
-  ! Helper for locating the active MAM aerosol_properties instance.
-  ! TODO hplin: maybe we can move this to a common module?
-  subroutine get_mam_props(aero_props, errmsg, errflg)
-    use aerosol_instances_mod,  only: aerosol_instances_get_props, &
-                                      aerosol_instances_get_num_models
-    use aerosol_properties_mod, only: aerosol_properties
-
-    class(aerosol_properties), pointer, intent(out) :: aero_props
-    character(len=*),                   intent(out) :: errmsg
-    integer,                            intent(out) :: errflg
-
-    integer :: iaermod
-
-    errmsg = ''
-    errflg = 0
-
-    aero_props => null()
-    do iaermod = 1, aerosol_instances_get_num_models()
-      aero_props => aerosol_instances_get_props(iaermod, 0)
-      if (associated(aero_props)) then
-        if (aero_props%model_is('MAM')) return
-      end if
-      aero_props => null()
-    end do
-
-    errflg = 1
-    errmsg = 'aero_deposition_ccpp: no MAM aerosol instance found'
-  end subroutine get_mam_props
 
 end module aero_deposition_ccpp

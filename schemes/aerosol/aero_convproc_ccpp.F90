@@ -35,11 +35,9 @@ contains
     use aero_convproc,  only: use_cwaer_for_activate_maxsat, convproc_method_activate
     use aero_convproc,  only: method1_activate_nlayers, method2_activate_smaxmax
     use aero_convproc,  only: method_reduce_actfrac, factor_reduce_actfrac
-    use aerosol_instances_mod,  only: aerosol_instances_get_props, &
-                                      aerosol_instances_get_num_models
-    use aerosol_properties_mod, only: aerosol_properties
-    use mam_mode_metadata,      only: numptr_amode_arr, lmassptr_amode_arr, &
-                                      numptrcw_amode_arr, lmassptrcw_amode_arr
+    use ccpp_scheme_utils,      only: ccpp_constituent_index
+    use aerosol_properties_mod, only: aerosol_properties, aero_name_len
+    use aerosol_model_instance, only: get_aerosol_model_props
 
     logical,          intent(in)  :: amIRoot
     integer,          intent(in)  :: iulog              ! log output unit
@@ -52,8 +50,9 @@ contains
     integer,          intent(out) :: errflg
 
     integer :: npass_calc_updraft
-    integer :: iaermod, m, l, mm
+    integer :: m, l, mm
 
+    character(len=aero_name_len) :: name_a, name_c
     class(aerosol_properties), pointer :: aero_props
 
     errmsg = ''
@@ -88,24 +87,14 @@ contains
           npass_calc_updraft
     end if
 
-    ! Resolve the constituent index maps. Aerosol instances exist before CCPP
-    ! init phases run (rad_aer_init_all precedes phys_init in cam_comp), and
-    ! mam_mode_metadata_init runs earlier in the suite.
+    ! Resolve the constituent index maps from the aerosol model's own
+    ! constituent names, as CAM's aero_convproc_init does with cnst_get_ind.
+    ! Aerosol instances exist before CCPP init phases run (rad_aer_init_all
+    ! precedes phys_init in cam_comp).
     ! Skipped when convproc is inactive, mirroring the run-phase early return.
     if (convproc_do_aer) then
-      aero_props => null()
-      do iaermod = 1, aerosol_instances_get_num_models()
-        aero_props => aerosol_instances_get_props(iaermod, 0)
-        if (associated(aero_props)) then
-          if (aero_props%model_is('MAM')) exit
-        end if
-        aero_props => null()
-      end do
-      if (.not. associated(aero_props)) then
-        errflg = 1
-        errmsg = 'aero_convproc_ccpp_init: no MAM aerosol instance found'
-        return
-      end if
+      call get_aerosol_model_props('aero_convproc_ccpp_init', aero_props, errmsg, errflg)
+      if (errflg /= 0) return
 
       nbins    = aero_props%nbins()
       ncnstaer = aero_props%ncnst_tot()
@@ -120,12 +109,14 @@ contains
         do l = 0, aero_props%nmasses(m)
           mm = aero_props%indexer(m,l)
           if (l == 0) then
-            aer_cnst_ndx(mm)    = numptr_amode_arr(m)
-            aer_cnst_ndx_cw(mm) = numptrcw_amode_arr(m)
+            call aero_props%num_names(m, name_a, name_c)
           else
-            aer_cnst_ndx(mm)    = lmassptr_amode_arr(l,m)
-            aer_cnst_ndx_cw(mm) = lmassptrcw_amode_arr(l,m)
+            call aero_props%mmr_names(m, l, name_a, name_c)
           end if
+          call ccpp_constituent_index(trim(name_a), aer_cnst_ndx(mm), errflg, errmsg)
+          if (errflg /= 0) return
+          call ccpp_constituent_index(trim(name_c), aer_cnst_ndx_cw(mm), errflg, errmsg)
+          if (errflg /= 0) return
         end do
       end do
 
@@ -134,7 +125,7 @@ contains
       if (any(aer_cnst_ndx(1:ncnstaer) <= 0) .or. &
           any(aer_cnst_ndx_cw(1:ncnstaer) <= 0)) then
         errflg = 1
-        errmsg = 'aero_convproc_ccpp_init: unresolved aerosol constituent index in mam_mode_metadata maps'
+        errmsg = 'aero_convproc_ccpp_init: unresolved aerosol constituent'
         return
       end if
     end if
@@ -155,9 +146,8 @@ contains
     errmsg, errflg)
 
     use ccpp_kinds, only: kind_phys
-    use aerosol_instances_mod,  only: aerosol_instances_get_props, &
-                                      aerosol_instances_get_num_models
     use aerosol_properties_mod, only: aerosol_properties
+    use aerosol_model_instance, only: get_aerosol_model_props
 
     integer,          intent(in)    :: ncol
     integer,          intent(in)    :: pver
@@ -212,7 +202,7 @@ contains
     real(kind_phys), allocatable :: qsrflx(:,:,:)           ! (ncol,ncnstaer,nsrflx)
     real(kind_phys), allocatable :: dcondt_resusp3d(:,:,:)  ! (ncnstaer,ncol,pver)
 
-    integer :: iaermod, m, l, mm, ndx
+    integer :: m, l, mm, ndx
     integer :: i, k
 
     errmsg = ''
@@ -230,19 +220,8 @@ contains
 
     if (.not. convproc_do_aer) return
 
-    aero_props => null()
-    do iaermod = 1, aerosol_instances_get_num_models()
-      aero_props => aerosol_instances_get_props(iaermod, 0)
-      if (associated(aero_props)) then
-        if (aero_props%model_is('MAM')) exit
-      end if
-      aero_props => null()
-    end do
-    if (.not. associated(aero_props)) then
-      errflg = 1
-      errmsg = 'aero_convproc_ccpp_run: no MAM aerosol instance found'
-      return
-    end if
+    call get_aerosol_model_props('aero_convproc_ccpp_run', aero_props, errmsg, errflg)
+    if (errflg /= 0) return
 
     allocate(q(ncol,pver,ncnstaer), dqdt(ncol,pver,ncnstaer), &
              qsrflx(ncol,ncnstaer,nsrflx), &

@@ -26,12 +26,10 @@ contains
   subroutine aero_wetdep_ccpp_init(amIRoot, iulog, pi, boltz, r_universal, &
     sol_facti_cloud_borne, sol_factb_interstitial, sol_factic_interstitial, &
     errmsg, errflg)
-    use aerosol_instances_mod,  only: aerosol_instances_get_props, &
-                                      aerosol_instances_get_num_models
-    use aerosol_properties_mod, only: aerosol_properties
+    use ccpp_scheme_utils,      only: ccpp_constituent_index
+    use aerosol_properties_mod, only: aerosol_properties, aero_name_len
+    use aerosol_model_instance, only: get_aerosol_model_props
     use wetdep,                 only: init_bcscavcoef
-    use mam_mode_metadata,      only: numptr_amode_arr, lmassptr_amode_arr, &
-                                      numptrcw_amode_arr, lmassptrcw_amode_arr
 
     logical,          intent(in)  :: amIRoot
     integer,          intent(in)  :: iulog              ! log output unit
@@ -53,7 +51,8 @@ contains
     real(kind_phys) :: boltz_cgs
     real(kind_phys) :: rgas_cgs
 
-    integer :: iaermod, m, l
+    character(len=aero_name_len) :: name_a, name_c
+    integer :: m, l
 
     errmsg = ''
     errflg = 0
@@ -73,22 +72,11 @@ contains
 
     ! Find MAM properties from aerosol instances. They exist before CCPP init
     ! phases run (rad_aer_init_all precedes phys_init in cam_comp).
-    aero_props => null()
-    do iaermod = 1, aerosol_instances_get_num_models()
-      aero_props => aerosol_instances_get_props(iaermod, 0)
-      if (associated(aero_props)) then
-        if (aero_props%model_is('MAM')) exit
-      end if
-      aero_props => null()
-    end do
-    if (.not. associated(aero_props)) then
-      errflg = 1
-      errmsg = subname // ': no MAM aerosol instance found'
-      return
-    end if
+    call get_aerosol_model_props(subname, aero_props, errmsg, errflg)
+    if (errflg /= 0) return
 
-    ! Resolve the aerosol constituent index maps.
-    ! mam_mode_metadata_init runs earlier in the suite.
+    ! Resolve the aerosol constituent index maps from the aerosol model's own
+    ! constituent names, as CAM's aero_wetdep_tend does with cnst_get_ind.
     nele_tot = aero_props%ncnst_tot()
 
     allocate(aero_cnst_id(aero_props%nbins(), 0:maxval(aero_props%nspecies())), &
@@ -101,18 +89,20 @@ contains
     do m = 1, aero_props%nbins()
       do l = 0, aero_props%nspecies(m)
         if (l == 0) then   ! number
-          aero_cnst_id(m,l)    = numptr_amode_arr(m)
-          aero_cnst_id_cw(m,l) = numptrcw_amode_arr(m)
+          call aero_props%num_names(m, name_a, name_c)
         else
-          aero_cnst_id(m,l)    = lmassptr_amode_arr(l,m)
-          aero_cnst_id_cw(m,l) = lmassptrcw_amode_arr(l,m)
+          call aero_props%mmr_names(m, l, name_a, name_c)
         end if
+        call ccpp_constituent_index(trim(name_a), aero_cnst_id(m,l), errflg, errmsg)
+        if (errflg /= 0) return
+        call ccpp_constituent_index(trim(name_c), aero_cnst_id_cw(m,l), errflg, errmsg)
+        if (errflg /= 0) return
         ! every aerosol element is a registered constituent in CAM-SIMA
         if (aero_cnst_id(m,l) <= 0 .or. aero_cnst_id_cw(m,l) <= 0) then
           errflg = 1
           write(errmsg,'(a,a,i0,a,i0,a)') &
-               subname, ': unresolved constituent index for mode ', &
-               m, ' species ', l, ' in mam_mode_metadata'
+               subname, ': unresolved constituent for mode ', m, ' species ', l, &
+               ' ('//trim(name_a)//'/'//trim(name_c)//')'
           return
         end if
       end do
@@ -142,11 +132,9 @@ contains
     scheme_name, &
     errmsg, errflg)
     use ieee_arithmetic,        only: ieee_value, ieee_quiet_nan
-    use aerosol_instances_mod,  only: aerosol_instances_get_props, &
-                                      aerosol_instances_get_state, &
-                                      aerosol_instances_get_num_models
     use aerosol_properties_mod, only: aerosol_properties
     use aerosol_state_mod,      only: aerosol_state
+    use aerosol_model_instance, only: get_aerosol_model_instance
     use wetdep,                 only: clddiag, wetdepa_v2, get_bcscavcoefs
 
     integer,          intent(in)    :: ncol
@@ -261,7 +249,7 @@ contains
     real(kind_phys) :: sflx(ncol)
     real(kind_phys) :: nan             ! scratch-array poison value
 
-    integer :: iaermod, m, ndx, ndx_cw, ndx_out, l
+    integer :: m, ndx, ndx_cw, ndx_out, l
     integer :: i, k
 
     errmsg = ''
@@ -285,24 +273,8 @@ contains
     sol_factb_diag(:,:,:) = 0.0_kind_phys
 
     ! Find MAM properties and state from aerosol instances.
-    aero_props => null()
-    aero_state_obj => null()
-    do iaermod = 1, aerosol_instances_get_num_models()
-      aero_props => aerosol_instances_get_props(iaermod, 0)
-      if (associated(aero_props)) then
-        if (aero_props%model_is('MAM')) then
-          aero_state_obj => aerosol_instances_get_state(iaermod, list_idx=0)
-          exit
-        end if
-      end if
-      aero_props => null()
-    end do
-    if (.not. associated(aero_props) .or. &
-        .not. associated(aero_state_obj)) then
-      errflg = 1
-      errmsg = subname // ': no MAM aerosol instance found'
-      return
-    end if
+    call get_aerosol_model_instance(subname, aero_props, aero_state_obj, errmsg, errflg)
+    if (errflg /= 0) return
 
     allocate(rtscavt(ncol,pver,0:nspec_max), qqcw_sav(ncol,pver,0:nspec_max), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) return
