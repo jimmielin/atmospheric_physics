@@ -38,6 +38,9 @@
       modal_aero_coag_ccpp (updates vmr in place)
           |  [mam_vmr_checkpoint_postcoag]
           v
+      mam_nh4_from_nh3 (NH3 consumed since the pre-setsox checkpoint -> NH4;
+          |             dormant for trop_mam4)
+          v
       chem_vmr_unpack ((vmr - vmr_entry) / dt -> constituent tendencies)
           |
           v
@@ -109,6 +112,10 @@
     <scheme>modal_aero_coag_diagnostics</scheme>
     <!-- Snapshot checkpoint: stages post-coag vmr against aerochem_vmr_postcoag -->
     <scheme>mam_vmr_checkpoint_postcoag</scheme>
+
+    <!-- Cluster-exit NH3 -> NH4 bookkeeping (CAM aero_model_gasaerexch);
+         dormant for trop_mam4, which has no NH3/NH4 solution pair -->
+    <scheme>mam_nh4_from_nh3</scheme>
 
     <scheme>mam_vmr_diagnostics</scheme>
     <scheme>chem_vmr_unpack</scheme>

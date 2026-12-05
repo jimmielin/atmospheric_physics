@@ -8,6 +8,9 @@
 ! it is taken at pack time, before the gas-phase solver, and the solver
 ! changes aerosol species too (SOA photolysis, external forcing), so a
 ! difference against it would count those changes as aqueous growth.
+! mam_nh4_from_nh3 also reads this copy at the cluster exit as the NH3 at
+! cluster entry (CAM's nh3_beg, saved at the same point), so the checkpoint
+! must stay unmodified through the cluster.
 ! The working vmr is not modified.
 module mam_vmr_checkpoint_presetsox
   use ccpp_kinds, only: kind_phys
