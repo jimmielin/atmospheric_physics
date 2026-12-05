@@ -1,7 +1,7 @@
 [ccpp-table-properties]
   name = aero_deposition_setwet_ccpp
   type = scheme
-  dependencies = mam_mode_metadata.F90
+  dependencies = aerosol_model_instance.F90
 
 [ccpp-arg-table]
   name = aero_deposition_setwet_ccpp_init
@@ -86,7 +86,7 @@
 [ccpp-table-properties]
   name = aero_deposition_setdry_ccpp
   type = scheme
-  dependencies = mam_mode_metadata.F90
+  dependencies = aerosol_model_instance.F90
 
 [ccpp-arg-table]
   name = aero_deposition_setdry_ccpp_init
