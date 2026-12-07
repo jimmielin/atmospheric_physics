@@ -213,7 +213,7 @@
 !                   pio and cam_pio_utils: the root rank reads with netcdf and broadcasts, as mo_jlong
       use netcdf, only : nf90_open, nf90_nowrite, nf90_noerr, nf90_inq_dimid, nf90_inquire_dimension, &
                          nf90_inq_varid, nf90_get_var, nf90_close
-      use mpi,    only : MPI_INTEGER, MPI_DOUBLE_PRECISION, MPI_CHARACTER
+      use mpi,    only : MPI_INTEGER, MPI_DOUBLE_PRECISION, MPI_CHARACTER, MPI_MAX, MPI_IN_PLACE
       implicit none
 
 !------------------------------------------------------------------------------
@@ -254,8 +254,15 @@
       if( .not. amIRoot ) then
          call allocate_arrays
       end if
-      call MPI_Bcast( errflg, 1, MPI_INTEGER, mpi_root_id, mpicom, ierr )
-      if( errflg /= 0 ) return
+      ! The allocation can fail on any rank: a broadcast from root would
+      ! overwrite a non-root failure with 0 and that rank would enter the
+      ! data broadcasts below with unallocated buffers. Reduce with MAX so
+      ! every rank sees any failure and all return together.
+      call MPI_Allreduce( MPI_IN_PLACE, errflg, 1, MPI_INTEGER, MPI_MAX, mpicom, ierr )
+      if( errflg /= 0 ) then
+         if( len_trim(errmsg) == 0 ) errmsg = 'get_crs: allocation failed on another MPI rank'
+         return
+      end if
 
       call MPI_Bcast( wc,       nw,    MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
       call MPI_Bcast( wlintv,   nw,    MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )

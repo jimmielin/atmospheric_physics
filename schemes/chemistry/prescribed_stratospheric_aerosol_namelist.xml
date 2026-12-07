@@ -198,8 +198,12 @@
       Default: FALSE
     </desc>
     <values>
-      <value>.true.</value><!-- cam6, cam7 -->
-      <value phys_suite="cam5">.false.</value>
+      <!-- CAM's base default is .false., kept by the fixed-year climo use
+           cases (2000/2010); the transient 1850/hist/sd use cases override
+           it to .true., mapped here onto the sim_year/sim_type guards. -->
+      <value>.false.</value>
+      <value sim_year="1850">.true.</value>
+      <value sim_type="historical">.true.</value>
     </values>
   </entry>
 <!-- Note: prescribed_strataero_feedback / prescribed_strataero_3modes

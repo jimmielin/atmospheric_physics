@@ -32,8 +32,11 @@ contains
 
     if( .not. chem_mechanism_is_active() ) return
 
+    ! num_rnts is per thermal reaction while n counts tags; the map resolves
+    ! the reaction index (identity when every reaction is tagged, which is
+    ! what chem_proc generates, and the indexing CAM uses).
     do n = mech%nphot + 1, mech%nrxt_tag
-       ii = n - mech%nphot
+       ii = mech%rxt_tag_map(n) - mech%nphot
        select case( mech%num_rnts(ii) )
        case( 1 )
           unitstr = '/s'

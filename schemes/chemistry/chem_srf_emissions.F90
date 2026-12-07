@@ -100,6 +100,15 @@ contains
     character(len=1), parameter :: datapath = ''
     character(len=*), parameter :: subname = 'chem_srf_emissions_init'
 
+    ! Species whose file emissions CAM's set_srf_emissions adjusts online:
+    ! a solar-local-time diurnal cycle (C10H16, ISOP, CH2I2 and the VSL
+    ! halocarbons), or forced to zero (I2, HOI). That adjustment is not
+    ! ported, so an emission file for one of these must fail loudly rather
+    ! than silently skip it.
+    character(len=8), parameter :: diurnal_adj_species(13) = [character(len=8) :: &
+         'C10H16', 'ISOP', 'CHBR3', 'CH2BR2', 'CH2BRCL', 'CHBR2CL', 'CHBRCL2', &
+         'CH2I2', 'CH2ICL', 'CH2IBR', 'CH3I', 'I2', 'HOI']
+
     errmsg = ''
     errflg = 0
 
@@ -196,6 +205,16 @@ contains
         ! Convert molar mass from kg mol-1 to g mol-1
         emis_species_mw(n_emis_species) = mw_kg * 1.0e3_kind_phys
         emissions(m)%spc_slot = n_emis_species
+      end if
+    end do
+
+    do n = 1, n_emis_species
+      if (any(diurnal_adj_species(:) == emis_species_names(n))) then
+        errflg = 1
+        errmsg = subname//': '//trim(emis_species_names(n))// &
+             ' requires the diurnal-cycle emission adjustment of CAM set_srf_emissions,'// &
+             ' which is not ported'
+        return
       end if
     end do
 

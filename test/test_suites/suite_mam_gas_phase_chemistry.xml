@@ -93,8 +93,10 @@
     <scheme>aerosol_surface_area</scheme>
     <scheme>chem_usrrxt_gas</scheme>
     <scheme>chem_trop_aerosol_uptake</scheme>
-    <scheme>chem_strat_tau_mask</scheme>
+    <!-- rate-constant output precedes the ST80_25 tau mask, as CAM outputs
+         the tagged rates before zeroing the tropospheric tau reaction -->
     <scheme>chem_rate_constants_diagnostics</scheme>
+    <scheme>chem_strat_tau_mask</scheme>
     <scheme>chem_rate_constants_adjust</scheme>
     <scheme>chem_photolysis_table</scheme>
     <scheme>chem_photolysis_diagnostics</scheme>

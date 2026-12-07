@@ -213,8 +213,10 @@ contains
     real(kind_phys), allocatable :: extfrc_loc(:,:,:)
     real(kind_phys), allocatable :: prod_loc(:,:,:)
     real(kind_phys), allocatable :: loss_loc(:,:,:)
+    real(kind_phys), allocatable :: prod_exp(:,:,:)
+    real(kind_phys), allocatable :: loss_exp(:,:,:)
     integer :: ltrop(ncol)
-    integer :: nextfrc, ncls
+    integer :: nextfrc, ncls, nclsexp
     integer :: nfail_step, nfail_cell
 
     errmsg = ''
@@ -227,8 +229,10 @@ contains
 
     nextfrc = max( 1, mech%nextfrc )
     ncls    = max( 1, mech%nimplicit )
+    nclsexp = max( 1, mech%nexplicit )
     allocate( het_rates(ncol,pver,mech%nspecies), extfrc_loc(ncol,pver,nextfrc), &
-              prod_loc(ncol,pver,ncls), loss_loc(ncol,pver,ncls), stat=errflg )
+              prod_loc(ncol,pver,ncls), loss_loc(ncol,pver,ncls), &
+              prod_exp(ncol,pver,nclsexp), loss_exp(ncol,pver,nclsexp), stat=errflg )
     if( errflg /= 0 ) then
        errmsg = 'chem_gas_phase_solver_run: allocation failed'
        return
@@ -245,8 +249,12 @@ contains
        del_h2so4_gasprod(:,:) = 0._kind_phys
     end if
 
-    call mech%exp_sol( ncol, pver, mech%nspecies, mech%nrxt, nextfrc, ncls, vmr, rate, &
-                       het_rates, extfrc_loc, dt, ltrop, prod_loc, loss_loc )
+    ! The explicit solver's prod/loss belong to the explicit class, whose
+    ! size is independent of the implicit class the diagnostics read, so it
+    ! gets its own buffers. CAM registers <species>_CHMP/_CHML for the
+    ! explicit class inside its exp_sol; that output is not ported yet.
+    call mech%exp_sol( ncol, pver, mech%nspecies, mech%nrxt, nextfrc, nclsexp, vmr, rate, &
+                       het_rates, extfrc_loc, dt, ltrop, prod_exp, loss_exp )
 
     call mech%imp_sol( ncol, pver, mech%nspecies, mech%nrxt, nextfrc, ncls, vmr, rate, &
                        het_rates, extfrc_loc, dt, prod_loc, loss_loc, nfail_step, nfail_cell )
@@ -265,7 +273,7 @@ contains
             nfail_step, ' times; ', nfail_cell, ' cells did not converge'
     end if
 
-    deallocate( het_rates, extfrc_loc, prod_loc, loss_loc )
+    deallocate( het_rates, extfrc_loc, prod_loc, loss_loc, prod_exp, loss_exp )
 
   end subroutine chem_gas_phase_solver_run
 
