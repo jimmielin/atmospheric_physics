@@ -223,6 +223,14 @@ contains
     j = scan( tmp_str, '+' )
     do while( j > 0 )
        nelem = nelem + 1
+       ! ndxs mirrors shr_exp_parse's fixed 512-term bound; the terminator
+       ! below writes nelem+1, so fail before overrunning it.
+       if( nelem + 1 > size( ndxs ) ) then
+          errflg = 1
+          errmsg = 'chem_o3s_reset: rxn_rate_sums group ' // trim( group_name ) // &
+               ' has more terms than the parser bound'
+          return
+       end if
        ndxs(nelem) = ndxs(nelem-1) + j
        tmp_str = tmp_str(j+1:)
        j = scan( tmp_str, '+' )

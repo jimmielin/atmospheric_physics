@@ -856,7 +856,8 @@ contains
           !-----------------------------------------------------------------
           !	... long wave length component
           !-----------------------------------------------------------------
-          call jlong( pver, sza, eff_alb, parg, tline, colo3, lng_prates )
+          call jlong( pver, sza, eff_alb, parg, tline, colo3, lng_prates, errmsg, errflg )
+          if( errflg /= 0 ) return
           do m = 1,mech%nphot
              if( lng_indexer(m) > 0 ) then
                 alias_factor = mech%pht_alias_mult(m,2)
