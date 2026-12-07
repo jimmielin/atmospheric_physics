@@ -196,7 +196,7 @@
            nf90_get_var, &
            nf90_close
       ! MOD for CAM-SIMA: MPI_Bcast for root-read-broadcast pattern (replaces mpishorthand)
-      use mpi, only: MPI_INTEGER, MPI_DOUBLE_PRECISION, MPI_REAL
+      use mpi, only: MPI_INTEGER, MPI_DOUBLE_PRECISION, MPI_REAL, MPI_CHARACTER, MPI_MAX, MPI_IN_PLACE
 
 !------------------------------------------------------------------------------
 !    ... Dummy arguments
@@ -225,7 +225,56 @@
 
       ! MOD for CAM-SIMA: Root rank reads, broadcasts to other ranks.
       ! Restored from CAM SPMD pattern (replaces all-ranks-read approach).
-      Masterproc_only : if( amIRoot ) then
+      ! The read body is a contained subroutine so its error returns land
+      ! back here, where the status reaches every rank before the collective
+      ! broadcasts (the get_crs pattern): a root-only early return before a
+      ! broadcast would leave the other ranks blocked in it.
+      if( amIRoot ) then
+         call read_xsqy_file
+      end if
+      call MPI_Bcast( errflg, 1, MPI_INTEGER, mpi_root_id, mpicom, ierr )
+      call MPI_Bcast( errmsg, len(errmsg), MPI_CHARACTER, mpi_root_id, mpicom, ierr )
+      if( errflg /= 0 ) return
+
+      !------------------------------------------------------------------------------
+      !       ... broadcast dimensions and indexer from root to all ranks
+      !           MOD for CAM-SIMA: replaces #ifdef SPMD mpibcast calls
+      !------------------------------------------------------------------------------
+      call MPI_Bcast( numj,         1,      MPI_INTEGER, mpi_root_id, mpicom, ierr )
+      call MPI_Bcast( nt,           1,      MPI_INTEGER, mpi_root_id, mpicom, ierr )
+      call MPI_Bcast( nw,           1,      MPI_INTEGER, mpi_root_id, mpicom, ierr )
+      call MPI_Bcast( np_xs,        1,      MPI_INTEGER, mpi_root_id, mpicom, ierr )
+      call MPI_Bcast( lng_indexer,  mech%nphot, MPI_INTEGER, mpi_root_id, mpicom, ierr )
+
+      !------------------------------------------------------------------------------
+      !       ... non-root ranks allocate arrays
+      !------------------------------------------------------------------------------
+      if( .not. amIRoot ) then
+         call allocate_arrays
+      end if
+      ! The allocation can fail on any rank: reduce with MAX so every rank
+      ! sees any failure and all return together before the data broadcasts.
+      call MPI_Allreduce( MPI_IN_PLACE, errflg, 1, MPI_INTEGER, MPI_MAX, mpicom, ierr )
+      if( errflg /= 0 ) then
+         if( len_trim(errmsg) == 0 ) errmsg = 'get_xsqy: allocation failed on another MPI rank'
+         return
+      end if
+
+      !------------------------------------------------------------------------------
+      !       ... broadcast data arrays from root to all ranks
+      !           MOD for CAM-SIMA: replaces #ifdef SPMD mpibcast calls
+      !------------------------------------------------------------------------------
+      call MPI_Bcast( prs,    np_xs,               MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
+      call MPI_Bcast( xsqy,   numj*nt*np_xs*nw,   MPI_REAL,             mpi_root_id, mpicom, ierr )
+      call MPI_Bcast( xs_o2b, nw*nt*np_xs,         MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
+      call MPI_Bcast( xs_o3a, nw*nt*np_xs,         MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
+      call MPI_Bcast( xs_o3b, nw*nt*np_xs,         MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
+
+      dprs(:np_xs-1) = 1._r8/(prs(1:np_xs-1) - prs(2:np_xs))
+
+      contains
+
+      subroutine read_xsqy_file
          !------------------------------------------------------------------------------
          !       ... open NetCDF File
          !------------------------------------------------------------------------------
@@ -342,22 +391,9 @@
          iret = nf90_get_var( ncid, varid, prs )
          iret = nf90_close( ncid )
 
-      end if Masterproc_only
+      end subroutine read_xsqy_file
 
-      !------------------------------------------------------------------------------
-      !       ... broadcast dimensions and indexer from root to all ranks
-      !           MOD for CAM-SIMA: replaces #ifdef SPMD mpibcast calls
-      !------------------------------------------------------------------------------
-      call MPI_Bcast( numj,         1,      MPI_INTEGER, mpi_root_id, mpicom, ierr )
-      call MPI_Bcast( nt,           1,      MPI_INTEGER, mpi_root_id, mpicom, ierr )
-      call MPI_Bcast( nw,           1,      MPI_INTEGER, mpi_root_id, mpicom, ierr )
-      call MPI_Bcast( np_xs,        1,      MPI_INTEGER, mpi_root_id, mpicom, ierr )
-      call MPI_Bcast( lng_indexer,  mech%nphot, MPI_INTEGER, mpi_root_id, mpicom, ierr )
-
-      !------------------------------------------------------------------------------
-      !       ... non-root ranks allocate arrays
-      !------------------------------------------------------------------------------
-      if( .not. amIRoot ) then
+      subroutine allocate_arrays
          allocate( xsqy(numj,nw,nt,np_xs),stat=iret )
          if( iret /= 0 ) then
             errmsg = 'get_xsqy: failed to allocate xsqy'
@@ -376,19 +412,7 @@
             errflg = 1
             return
          end if
-      end if
-
-      !------------------------------------------------------------------------------
-      !       ... broadcast data arrays from root to all ranks
-      !           MOD for CAM-SIMA: replaces #ifdef SPMD mpibcast calls
-      !------------------------------------------------------------------------------
-      call MPI_Bcast( prs,    np_xs,               MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
-      call MPI_Bcast( xsqy,   numj*nt*np_xs*nw,   MPI_REAL,             mpi_root_id, mpicom, ierr )
-      call MPI_Bcast( xs_o2b, nw*nt*np_xs,         MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
-      call MPI_Bcast( xs_o3a, nw*nt*np_xs,         MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
-      call MPI_Bcast( xs_o3b, nw*nt*np_xs,         MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
-
-      dprs(:np_xs-1) = 1._r8/(prs(1:np_xs-1) - prs(2:np_xs))
+      end subroutine allocate_arrays
 
       end subroutine get_xsqy
 
@@ -421,7 +445,7 @@
            nf90_get_var, &
            nf90_close
       ! MOD for CAM-SIMA: MPI_Bcast for root-read-broadcast pattern (replaces mpishorthand)
-      use mpi, only: MPI_INTEGER, MPI_DOUBLE_PRECISION, MPI_REAL
+      use mpi, only: MPI_INTEGER, MPI_DOUBLE_PRECISION, MPI_REAL, MPI_CHARACTER, MPI_MAX, MPI_IN_PLACE
 
 !------------------------------------------------------------------------------
 !    ... dummy arguments
@@ -618,7 +642,7 @@
 !     MOD for CAM-SIMA: removed jlong_hrates (heating rates not needed for chemistry)
 
        subroutine jlong_photo( nlev, sza_in, alb_in, p_in, t_in, &
-                              colo3_in, j_long )
+                              colo3_in, j_long, errmsg, errflg )
 !==============================================================================
 !   Purpose:
 !     To calculate the total J for selective species longward of 200nm.
@@ -652,6 +676,8 @@
       real(r8), intent(in)     :: t_in(nlev)         ! Temperature profile (K)
       real(r8), intent(in)     :: colo3_in(nlev)     ! o3 column density (molecules/cm^3)
       real(r8), intent(out)    :: j_long(:,:)	     ! photo rates (1/s)
+      character(len=*), intent(out) :: errmsg        ! MOD for CAM-SIMA: error return
+      integer,          intent(out) :: errflg        ! MOD for CAM-SIMA: error return
 
 !----------------------------------------------------------------------
 !  	... local variables
@@ -667,24 +693,32 @@
       real(r8), allocatable :: rsf(:,:)	        ! Radiative source function
       real(r8), allocatable :: xswk(:,:)	! working xsection array
 
+      errmsg = ''
+      errflg = 0
+
 !----------------------------------------------------------------------
 !        ... allocate variables
 !----------------------------------------------------------------------
+      ! MOD for CAM-SIMA: a silent return here would leave j_long undefined;
+      ! CAM aborted through alloc_err, so the failure is raised through errflg.
       allocate( rsf(nw,nlev),stat=astat )
       if( astat /= 0 ) then
-         ! MOD for CAM-SIMA: inline error check instead of alloc_err
+         errmsg = 'jlong_photo: failed to allocate rsf'
+         errflg = 1
          return
       end if
       allocate( xswk(numj,nw),stat=astat )
       if( astat /= 0 ) then
-         ! MOD for CAM-SIMA: inline error check instead of alloc_err
+         errmsg = 'jlong_photo: failed to allocate xswk'
+         errflg = 1
          return
       end if
 
 !----------------------------------------------------------------------
 !        ... interpolate table rsf to model variables
 !----------------------------------------------------------------------
-      call interpolate_rsf( alb_in, sza_in, p_in, colo3_in, nlev, rsf )
+      call interpolate_rsf( alb_in, sza_in, p_in, colo3_in, nlev, rsf, errmsg, errflg )
+      if( errflg /= 0 ) return
 
 !------------------------------------------------------------------------------
 !     ... calculate total Jlong for wavelengths >200nm
@@ -740,7 +774,7 @@ level_loop_1 : &
 !        ... interpolate table rsf to model variables
 !----------------------------------------------------------------------
 !----------------------------------------------------------------------
-      subroutine interpolate_rsf( alb_in, sza_in, p_in, colo3_in, kbot, rsf )
+      subroutine interpolate_rsf( alb_in, sza_in, p_in, colo3_in, kbot, rsf, errmsg, errflg )
 
 !       MOD for CAM-SIMA: removed use error_messages (inline error check)
 
@@ -755,6 +789,8 @@ level_loop_1 : &
       real(r8), intent(in)  :: p_in(:)         ! midpoint pressure (hPa)
       real(r8), intent(in)  :: colo3_in(:)     ! o3 column density (molecules/cm^3)
       real(r8), intent(out) :: rsf(:,:)
+      character(len=*), intent(out) :: errmsg  ! MOD for CAM-SIMA: error return
+      integer,          intent(out) :: errflg  ! MOD for CAM-SIMA: error return
 
 !----------------------------------------------------------------------
 !  	... local variables
@@ -774,12 +810,18 @@ level_loop_1 : &
       integer  ::  ratindl, ratindu
       integer  ::  wn
 
+      errmsg = ''
+      errflg = 0
+
 !----------------------------------------------------------------------
 !        ... allocate variables
 !----------------------------------------------------------------------
+      ! MOD for CAM-SIMA: a silent return here would leave rsf undefined;
+      ! CAM aborted through alloc_err, so the failure is raised through errflg.
       allocate( psum_l(nw),stat=astat )
       if( astat /= 0 ) then
-         ! MOD for CAM-SIMA: inline error check instead of alloc_err
+         errmsg = 'interpolate_rsf: failed to allocate psum_l'
+         errflg = 1
          return
       end if
 
