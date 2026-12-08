@@ -164,6 +164,12 @@
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_gas_phase_invariants)
   intent = in
+[ prod_no ]
+  standard_name = nitric_oxide_production_rate_due_to_lightning
+  units = molecules cm-3 s-1
+  type = real | kind = kind_phys
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  intent = in
 [ const_tend ]
   standard_name = ccpp_constituent_tendencies
   units = none
