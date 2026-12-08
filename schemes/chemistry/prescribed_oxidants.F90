@@ -1,12 +1,16 @@
 ! Read and interpolate the prescribed chemistry oxidant climatology (`oxid` file).
 !
-! Provides O3, OH, NO3, and HO2 (stored as volume mixing ratios [mol mol-1] on
-! the input file) as four non-advected CCPP constituents in dry mass mixing
-! ratio [kg kg-1]:
+! Provides the prescribed_oxidants_specifier species (CAM tracer_cnst_specifier;
+! default O3, OH, NO3, HO2, stored as volume mixing ratios [mol mol-1] on the
+! input file) as non-advected CCPP constituents in dry mass mixing ratio
+! [kg kg-1]:
 !   - 'OH', 'NO3', 'HO2' feed gas-phase sulfur chemistry (`sulfur_chemistry`).
 !   - 'O3' feeds lookup-table photolysis (`table_photolysis`).
 !   - 'O3' and 'HO2' are converted into `CHEM_VMR_SLOT_INVARIANT` workspace
 !     slots by `chem_vmr_fill_invariants` for aqueous sulfur chemistry (`setsox`).
+!   - 'HALONS' (ghg_mam4 default) exists because every mechanism invariant
+!     beyond M/N2/O2/H2O needs a constituent provider (`chem_setinv`); no
+!     reaction consumes it until the halogens/cfc11star track lands.
 !
 ! NOTE:
 !  - The 'O3' constituent registered here is the chemistry oxidant climatology,
@@ -32,18 +36,24 @@ module prescribed_oxidants
   type(trfld), pointer :: tracer_data_fields(:)
   type(trfile)         :: tracer_data_file
 
-  ! Chemistry oxidant species provided as non-advected constituents.
-  ! The constituent standard name is also used as the oxid-file variable name.
-  integer, parameter :: n_oxidants = 4
-  character(len=8), parameter :: oxidant_names(n_oxidants) = &
-       [character(len=8) :: 'O3', 'OH', 'NO3', 'HO2']
+  ! Species the scheme knows how to provide, with molar masses [g mol-1]
+  ! matching CAM mo_sim_dat inv_lst fix_mass bitwise (O3/OH/NO3/HO2 from
+  ! trop_mam4, HALONS from ghg_mam4). The constituent standard name is also
+  ! used as the oxid-file variable name.
+  integer, parameter :: n_known_oxidants = 5
+  character(len=8), parameter :: known_oxidant_names(n_known_oxidants) = &
+       [character(len=8) :: 'O3', 'OH', 'NO3', 'HO2', 'HALONS']
+  real(kind_phys), parameter :: known_oxidant_mw(n_known_oxidants) = &
+       [47.998200_kind_phys, 17.0068000_kind_phys, 62.0049400_kind_phys, &
+        33.006200_kind_phys, 137.367503_kind_phys]
 
-  ! Molar masses [g mol-1] matching CAM mo_sim_dat inv_lst fix_mass (trop_mam4).
-  real(kind_phys), parameter :: oxidant_mw(n_oxidants) = &
-       [47.998200_kind_phys, 17.0068000_kind_phys, 62.0049400_kind_phys, 33.006200_kind_phys]
+  ! Species selected by prescribed_oxidants_specifier at the register phase.
+  integer                       :: n_oxidants = 0
+  character(len=8), allocatable :: oxidant_names(:)
+  real(kind_phys),  allocatable :: oxidant_mw(:)
 
   logical :: has_prescribed_oxidants = .false.
-  integer :: oxidant_field_index(n_oxidants) = -1
+  integer, allocatable :: oxidant_field_index(:)
 
 contains
 
@@ -52,6 +62,7 @@ contains
   subroutine prescribed_oxidants_register( &
     amIRoot, iulog, &
     prescribed_oxidants_file, &
+    prescribed_oxidants_specifier, &
     oxidant_constituents, &
     errmsg, errflg)
 
@@ -60,12 +71,13 @@ contains
 
     logical,            intent(in)  :: amIRoot
     integer,            intent(in)  :: iulog
-    character(len=*),   intent(in)  :: prescribed_oxidants_file   ! input filename from namelist
+    character(len=*),   intent(in)  :: prescribed_oxidants_file         ! input filename from namelist
+    character(len=*),   intent(in)  :: prescribed_oxidants_specifier(:) ! species to provide from namelist
     type(ccpp_constituent_properties_t), allocatable, intent(out) :: oxidant_constituents(:)
     character(len=*),   intent(out) :: errmsg
     integer,            intent(out) :: errflg
 
-    integer :: n
+    integer :: n, k
     character(len=*), parameter :: subname = 'prescribed_oxidants_register'
 
     errmsg = ''
@@ -81,6 +93,41 @@ contains
       allocate(oxidant_constituents(0))
       return
     end if
+
+    ! Count the specifier entries (the namelist array is padded; the list
+    ! ends at the first empty or UNSET entry) and resolve each against the
+    ! known-species molar mass table.
+    n_oxidants = 0
+    count_loop: do n = 1, size(prescribed_oxidants_specifier)
+      if (len_trim(prescribed_oxidants_specifier(n)) == 0 .or. &
+          trim(prescribed_oxidants_specifier(n)) == 'UNSET') exit count_loop
+      n_oxidants = n_oxidants + 1
+    end do count_loop
+    if (n_oxidants < 1) then
+      errflg = 1
+      errmsg = subname//': prescribed_oxidants_specifier is empty while '// &
+           'prescribed_oxidants_file is set'
+      return
+    end if
+
+    allocate(oxidant_names(n_oxidants), oxidant_mw(n_oxidants), stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) then
+      errmsg = subname // ": " // trim(errmsg)
+      return
+    end if
+    name_loop: do n = 1, n_oxidants
+      do k = 1, n_known_oxidants
+        if (trim(prescribed_oxidants_specifier(n)) == trim(known_oxidant_names(k))) then
+          oxidant_names(n) = known_oxidant_names(k)
+          oxidant_mw(n)    = known_oxidant_mw(k)
+          cycle name_loop
+        end if
+      end do
+      errflg = 1
+      errmsg = subname//': species "'//trim(prescribed_oxidants_specifier(n))// &
+           '" of prescribed_oxidants_specifier is not in the molar mass table'
+      return
+    end do name_loop
 
     allocate(oxidant_constituents(n_oxidants), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
@@ -179,6 +226,11 @@ contains
     ! Construct the field specifiers - one per oxidant.
     ! Format is (internal field name):(netCDF name); the oxid-file variable name
     ! equals the constituent standard name, so both sides are oxidant_names(i).
+    allocate(oxidant_field_index(n_oxidants), stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) then
+      errmsg = subname // ": " // trim(errmsg)
+      return
+    end if
     do i = 1, n_oxidants
       tracer_data_specifier(i) = trim(oxidant_names(i))//':'//trim(oxidant_names(i))
     end do
