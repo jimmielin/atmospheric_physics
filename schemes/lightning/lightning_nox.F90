@@ -19,8 +19,11 @@
 !
 ! The NO production rate feeds the external forcing of the chemistry
 ! (CAM mo_setext; CAM-SIMA chem_extfrc). The cloud-to-ground flash
-! frequency is exported to the surface coupler by CAM (pbuf
-! LGHT_FLASH_FREQ); CAM-SIMA does not wire that export yet.
+! frequency is exported to the surface coupler for the land model: CAM
+! stores it in the LGHT_FLASH_FREQ physics buffer field that camsrfexch
+! copies out; CAM-SIMA binds the run-phase output directly to the
+! coupler export variable (Sa_lightning, advertised when drv_flds_in
+! sets atm_provides_lightning).
 module lightning_nox
 
   use ccpp_kinds, only: kind_phys
