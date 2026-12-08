@@ -166,7 +166,7 @@
   dimensions = (horizontal_loop_extent)
   intent = out
 [ cld2grnd_flash_freq ]
-  standard_name = cloud_to_ground_lightning_flash_frequency
+  standard_name = cloud_to_ground_lightning_flash_frequency_to_coupler
   units = min-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent)
