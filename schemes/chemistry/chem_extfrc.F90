@@ -5,7 +5,9 @@
 !
 ! Source: CAM/src/chemistry/mozart/mo_extfrc.F90 (extfrc_inti,
 ! extfrc_timestep_init, extfrc_set). Sector data is in molec/cm3/s, as in
-! CAM (no unit conversion on read).
+! CAM (no unit conversion on read). The lightning NO production of the
+! lightning_nox scheme joins the NO forcing slot here, as CAM's
+! mo_setext adds mo_lightning's prod_no after extfrc_set.
 !
 ! Phases follow CAM: the datasets are advanced and interpolated to the
 ! model grid in timestep_init, on the start-of-step state the dycore hands
@@ -83,6 +85,13 @@ module chem_extfrc
   integer :: n_unforced = 0
   character(len=32), allocatable :: unforced_names(:)
 
+  ! Mechanism forcing slot of NO, the target of the lightning NO source
+  ! (CAM's setext adds mo_lightning's prod_no to the NO forcing before
+  ! the number-density division). Zero when the mechanism has no NO
+  ! external forcing. CAM also feeds WACCM's XNO; no mechanism here
+  ! carries it, so that path is not ported.
+  integer :: lightning_no_slot = 0
+
   ! Physical constants in CAM's mo_constants form, derived at init from the
   ! host values so the air number density and the column mass diagnostics
   ! reproduce CAM bit-for-bit: Boltzmann in erg K-1, Avogadro per mol
@@ -149,6 +158,18 @@ contains
     avogadro  = avogad * 1.e-3_kind_phys
 
     solver_mode = chem_mechanism_is_active()
+
+    ! The lightning NO source applies with or without forcing files, so
+    ! resolve its slot and register its diagnostic before the no-files
+    ! return. CAM registers NO_Lightning for every mozart mechanism and
+    ! writes zeros when the mechanism has no NO forcing slot.
+    lightning_no_slot = 0
+    if (solver_mode) then
+      lightning_no_slot = mech%extfrc_ndx('NO')
+      call history_add_field('NO_Lightning', &
+           'nitric_oxide_production_rate_due_to_lightning_applied_to_forcing', &
+           'lev', 'avg', 'molec/cm3/s')
+    end if
 
     ! Parse the specifier: 'SPECIES -> [SCALE*]FILEPATH'
     mm = 0
@@ -399,7 +420,7 @@ contains
   subroutine chem_extfrc_run( &
     ncol, pver, &
     t, pmid, zi, &
-    mwdry, invariants, &
+    mwdry, invariants, prod_no, &
     const_tend, extfrc, &
     errmsg, errflg)
 
@@ -413,6 +434,7 @@ contains
     real(kind_phys),  intent(in)    :: zi(:,:)            ! geopotential height above surface at interfaces [m]
     real(kind_phys),  intent(in)    :: mwdry              ! molecular weight of dry air [g mol-1]
     real(kind_phys),  intent(in)    :: invariants(:,:,:)  ! mechanism invariant densities [molec cm-3]
+    real(kind_phys),  intent(in)    :: prod_no(:,:)       ! lightning NO production rate [molecules cm-3 s-1]
     real(kind_phys),  intent(inout) :: const_tend(:,:,:)  ! (ncol,pver,num_const) constituent tendencies [kg kg-1 s-1]
     real(kind_phys),  intent(out)   :: extfrc(:,:,:)      ! mechanism-ordered forcing [mol mol-1 s-1]
     character(len=*), intent(out)   :: errmsg
@@ -422,6 +444,7 @@ contains
     ! large stack frames at high horizontal column counts.
     real(kind_phys), allocatable :: frcing(:,:,:)
     real(kind_phys) :: xhnm(ncol, pver)          ! air number density [molec cm-3]
+    real(kind_phys) :: no_lgt(ncol, pver)        ! lightning NO forcing diagnostic [molec cm-3 s-1]
     real(kind_phys) :: frcing_col(ncol)          ! column forcing [molec cm-2 s-1]
     real(kind_phys) :: frcing_col_kg(ncol)       ! column forcing [kg m-2 s-1]
     real(kind_phys) :: molec_to_kg
@@ -438,6 +461,22 @@ contains
 
     ! the solver reads every slot, forced from a file or not
     if (solver_mode) extfrc(:,:,:) = 0._kind_phys
+
+    ! Lightning NO source (CAM setext): the production joins the NO
+    ! forcing in molec cm-3 s-1 ahead of the number-density division.
+    ! prod_no is zero above the cloud top, so CAM's cldtop range mask
+    ! adds nothing. When a dataset also forces NO, the file loop below
+    ! overwrites this slot, folding prod_no into the same division.
+    if (solver_mode) then
+      no_lgt(:ncol,:) = 0._kind_phys
+      if (lightning_no_slot > 0) then
+        no_lgt(:ncol,:) = prod_no(:ncol,:pver)
+        do k = 1, pver
+          extfrc(:ncol,k,lightning_no_slot) = prod_no(:ncol,k) / invariants(:ncol,k,mech%indexm)
+        end do
+      end if
+      call history_out_field('NO_Lightning', no_lgt(:ncol,:))
+    end if
 
     if (n_frc_files < 1) return
 
@@ -462,10 +501,18 @@ contains
 
     do n = 1, n_frc_species
       if (solver_mode) then
-        ! CAM: extfrc(:,k,m) = extfrc(:,k,m) / invariants(:,k,indexm)
-        do k = 1, pver
-          extfrc(:ncol,k,frc_species_slot(n)) = frcing(:ncol,k,n) / invariants(:ncol,k,mech%indexm)
-        end do
+        ! CAM: extfrc(:,k,m) = extfrc(:,k,m) / invariants(:,k,indexm),
+        ! with the lightning NO production already summed into the NO slot
+        if (frc_species_slot(n) == lightning_no_slot) then
+          do k = 1, pver
+            extfrc(:ncol,k,frc_species_slot(n)) = &
+                 (frcing(:ncol,k,n) + prod_no(:ncol,k)) / invariants(:ncol,k,mech%indexm)
+          end do
+        else
+          do k = 1, pver
+            extfrc(:ncol,k,frc_species_slot(n)) = frcing(:ncol,k,n) / invariants(:ncol,k,mech%indexm)
+          end do
+        end if
       else
         ! frcing/xhnm is the vmr/s production term CAM's solver integrates;
         ! apply it as a dry-mmr tendency (mbar == mwdry off WACCM-X)
