@@ -103,6 +103,27 @@
     </values>
   </entry>
 
+  <entry id="prescribed_oxidants_specifier">
+    <type>char*8(10)</type>
+    <category>chemistry</category>
+    <group>prescribed_oxidants_nl</group>
+    <standard_name>list_of_prescribed_oxidant_species</standard_name>
+    <units>none</units>
+    <desc>
+      Oxidant species read from prescribed_oxidants_file and provided as
+      non-advected constituents (CAM tracer_cnst_specifier). Each name is
+      both the constituent standard name and the file variable name, and
+      must be in the scheme's molar mass table (O3, OH, NO3, HO2, HALONS).
+      ghg_mam4 adds HALONS: its mechanism lists HALONS as an invariant and
+      every mechanism invariant beyond M/N2/O2/H2O needs a constituent
+      provider (chem_setinv); no ghg_mam4 reaction consumes it yet.
+    </desc>
+    <values>
+      <value>'O3','OH','NO3','HO2'</value>
+      <value chem_mechanism="ghg_mam4">'O3','OH','NO3','HO2','HALONS'</value>
+    </values>
+  </entry>
+
   <entry id="prescribed_oxidants_filelist">
     <type>char*256</type>
     <category>chemistry</category>

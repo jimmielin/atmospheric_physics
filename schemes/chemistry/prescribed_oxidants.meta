@@ -25,6 +25,12 @@
   type = character | kind = len=*
   dimensions = ()
   intent = in
+[ prescribed_oxidants_specifier ]
+  standard_name = list_of_prescribed_oxidant_species
+  units = none
+  type = character | kind = len=*
+  dimensions = (prescribed_oxidants_specifier_dimension)
+  intent = in
 [ oxidant_constituents ]
   standard_name = dynamic_constituents_for_prescribed_oxidants
   units = none
