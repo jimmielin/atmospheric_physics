@@ -41,7 +41,9 @@
       chem_strat_aerosol_sad (PSC partition on VOLC_SAD when prescribed, else
                                   the modal surface area; idle without het1..het17) ->
       chem_rate_constants -> chem_strat_het_rates ->
-      chem_usrrxt_gas -> chem_trop_aerosol_uptake -> chem_strat_tau_mask ->
+      chem_usrrxt_gas -> chem_trop_aerosol_uptake ->
+      chem_ghg_rates (prescribed ghg loss rates for a ghg mechanism;
+                                  idle otherwise) -> chem_strat_tau_mask ->
       chem_rate_constants_adjust -> chem_photolysis_table ->
       chem_photolysis_adjust -> chem_extfrc (in-solver mode) ->
       chem_gas_phase_solver -> chem_o3s_reset -> chem_nat_settling ->
@@ -93,6 +95,11 @@
     <scheme>aerosol_surface_area</scheme>
     <scheme>chem_usrrxt_gas</scheme>
     <scheme>chem_trop_aerosol_uptake</scheme>
+    <!-- prescribed ghg loss rates land before the tagged-rate output and
+         the invariant adjustment, where CAM's ghg_chem_set_rates runs;
+         idle unless the mechanism carries the ghg loss reactions -->
+    <scheme>chem_ghg_rates</scheme>
+    <scheme>chem_ghg_rates_diagnostics</scheme>
     <!-- rate-constant output precedes the ST80_25 tau mask, as CAM outputs
          the tagged rates before zeroing the tropospheric tau reaction -->
     <scheme>chem_rate_constants_diagnostics</scheme>
