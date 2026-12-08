@@ -50,7 +50,9 @@
       chem_vmr_scatter
       then the MAM cluster (setsox, gasaerexch, rename, newnuc, coag),
       chem_negtrc (CAM's negtrc), chem_fixed_lower_bc (CAM's flbc_set),
-      chem_vmr_unpack, apply_constituent_tendencies.
+      chem_ghg_lower_bc (the ghg mechanisms' bottom-two-level pin,
+      CAM's ghg_chem_set_flbc), chem_vmr_unpack,
+      apply_constituent_tendencies.
 
     SNAPSHOT-DRIVEN TESTING: the invariant slots of the working vmr (O3, OH,
     NO3, HO2) ride the ic read of a CAM aerochem capture (re-read each step
@@ -132,6 +134,10 @@
 
     <scheme>chem_negtrc</scheme>
     <scheme>chem_fixed_lower_bc</scheme>
+    <!-- the ghg mechanisms pin the bottom two levels right after the
+         fixed lower boundary, as CAM's ghg_chem_set_flbc follows
+         flbc_set; idle otherwise -->
+    <scheme>chem_ghg_lower_bc</scheme>
     <scheme>chem_vmr_unpack</scheme>
     <scheme>apply_constituent_tendencies</scheme>
   </group>
