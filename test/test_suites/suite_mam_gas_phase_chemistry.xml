@@ -24,6 +24,15 @@
                                   time window; chem_fixed_lower_bc claims the
                                   mechanism species of flbc_list from it
       prescribed_oxidants       - O3/OH/NO3/HO2 (the mechanism's prescribed invariants)
+      chem_cfc11star            - the CFC11-equivalent halogen sum for radiation
+                                  (CAM's cfc11star): claims CFC11eq of flbc_list when
+                                  listed, registers the CFC11STAR constituent; idles
+                                  for a mechanism with no halogen species (trop_mam4)
+      lightning_nox             - flash rates and lightning NO production (CAM's
+                                  mo_lightning, running where CAM calls it after the
+                                  surface coupler); needs the convection cloud
+                                  top/base indices and the coupler land/ocean
+                                  fractions, snapshot-provided in this test suite
       mam_mode_metadata, chem_vmr_metadata (membership from the species map),
       modal_aero_gasaerexch_setup, to_be_ccppized_temporary (wv_sat_init for newnuc),
       solar_irradiance_data (its photon flux feeds chem_photolysis_table)
@@ -45,7 +54,9 @@
       chem_ghg_rates (prescribed ghg loss rates for a ghg mechanism;
                                   idle otherwise) -> chem_strat_tau_mask ->
       chem_rate_constants_adjust -> chem_photolysis_table ->
-      chem_photolysis_adjust -> chem_extfrc (in-solver mode) ->
+      chem_photolysis_adjust -> chem_extfrc (in-solver mode; folds the
+                                  lightning NO production into the NO forcing
+                                  slot, CAM's mo_setext) ->
       chem_gas_phase_solver -> chem_o3s_reset -> chem_nat_settling ->
       chem_vmr_scatter
       then the MAM cluster (setsox, gasaerexch, rename, newnuc, coag),
@@ -80,6 +91,20 @@
     <scheme>modal_aero_gasaerexch_setup</scheme>
     <scheme>to_be_ccppized_temporary</scheme>
     <scheme>solar_irradiance_data</scheme>
+
+    <!-- CFC11STAR refresh on the start-of-step constituents, where CAM's
+         chem_timestep_init runs update_cfc11star: after the lower-boundary
+         window advance and the prescribed-species refresh -->
+    <scheme>chem_cfc11star</scheme>
+
+    <!-- lightning flash rates and NO production; CAM computes these after
+         the surface coupler, ahead of the chemistry of the step. The
+         snapshot shim recovers the integer convection cloud indices from
+         their real-carried CLDTOP/CLDBOT snapshot fields; production
+         suites take them from convect_shallow_sum_to_deep instead -->
+    <scheme>convective_cloud_indices_from_snapshot</scheme>
+    <scheme>lightning_nox</scheme>
+    <scheme>lightning_nox_diagnostics</scheme>
 
     <scheme>tropopause_find</scheme>
     <scheme>chem_mean_mass</scheme>
