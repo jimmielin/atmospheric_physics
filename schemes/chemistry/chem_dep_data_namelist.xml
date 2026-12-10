@@ -50,14 +50,9 @@
     <standard_name>filename_of_gas_deposition_parameter_dataset</standard_name>
     <units>none</units>
     <desc>
-      Full pathname of the file containing the gas deposition parameter
-      tables: species name table, effective Henry's Law constant
-      parameters (dheff), reactivity factors for oxidation (dfoxd), and
-      molecular weights. This is the same file CAM's coupler-side
-      shr_drydep_mod reads (drv_flds_in dep_data_file), read here at
-      init by chem_dep_data for the gas dry (gas_drydep_ccpp) and wet
-      (gas_wetdep_neu_ccpp) deposition schemes and the aqueous sulfur
-      chemistry (modal_aero_setsox_ccpp) Henry's Law table.
+      Full pathname of the file containing gas deposition parameter tables:
+      species names, effective Henry's law parameters (dheff), reactivity
+      factors for oxidation (dfoxd), and molecular weights.
     </desc>
     <values>
       <value>''</value>

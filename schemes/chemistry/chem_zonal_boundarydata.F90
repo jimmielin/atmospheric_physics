@@ -1,29 +1,14 @@
 module chem_zonal_boundarydata
 !---------------------------------------------------------------------
-! Reader for zonal monthly boundary datasets: the (lat x lev x 12)
-! climatologies prescribing the ghg chemistry loss frequencies
-! (bndtvg) and the Lyman-alpha H2O loss rate (h2orates).
+! Reader for zonal monthly climatology datasets (lat x lev x 12), used
+! for prescribed GHG loss frequencies (bndtvg) and Lyman-alpha H2O loss
+! rates (h2orates).
 !
-! This is the zonal branch of CAM's boundarydata.F90 kept operation
-! for operation so the ported ghg chemistry reproduces CAM's values:
-! - init reads the 12 monthly fields and interpolates each month to
-!   the physics columns exactly as CAM's lininterp2d2d applies the two
-!   weight sets: vertically first, in the log-pressure height
-!   7km*log(1e5/p) of the file levels against the reference midpoint
-!   pressures, zero outside the file's vertical range; then in
-!   latitude, in degrees, with boundary-value extrapolation.
-! - update linearly interpolates the two bracketing months to the
-!   current calendar day (365-day year, cyclic over December-January)
-!   into datainst, as CAM's boundarydata_update.
-!
-! CAM holds only the two bracketing months and re-reads the file at
-! each month crossing; holding all 12 interpolated months gives the
-! same values without mid-run reads.
-!
-! CAM interpolates to the unique latitudes of each chunk and maps back
-! to columns through latmapback; interpolating to each column latitude
-! directly gives bitwise identical values because every operation is
-! elementwise in the latitude index.
+! Init reads all 12 months and interpolates each vertically in
+! log-pressure height 7 km * log(1e5 / p) (zero outside file range),
+! then in latitude (nearest-boundary extrapolation). Update linearly
+! interpolates the two bracketing months to the current 365-day calendar
+! day (cyclic across Dec-Jan).
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -35,20 +20,15 @@ module chem_zonal_boundarydata
   public :: zonal_boundarydata_update
   public :: zonal_boundarydata_final
 
-  ! these datasets are monthly climatologies (CAM boundarydata ptrtim)
   integer, parameter :: num_months = 12
 
   type :: zonal_boundarydata_t
-    integer :: fieldcnt = 0 ! number of fields read from the dataset
-    ! bracketing months of the last update (CAM boundarydata nm/np)
-    integer :: nm = 0
-    integer :: np = 0
-    ! mid-month calendar days of the 12 monthly samples
-    real(kind_phys), allocatable :: cdates(:)
-    ! monthly fields interpolated to the columns: (column, level, month, field)
-    real(kind_phys), allocatable :: fields(:,:,:,:)
-    ! time-interpolated fields of the current timestep: (column, level, field)
-    real(kind_phys), allocatable :: datainst(:,:,:)
+    integer :: fieldcnt = 0
+    integer :: nm = 0       ! rearward bracketing month
+    integer :: np = 0       ! forward bracketing month
+    real(kind_phys), allocatable :: cdates(:)       ! mid-month calendar days (12)
+    real(kind_phys), allocatable :: fields(:,:,:,:) ! (ncol, pver, 12, fieldcnt)
+    real(kind_phys), allocatable :: datainst(:,:,:) ! (ncol, pver, fieldcnt)
   end type zonal_boundarydata_t
 
   ! ccpp_io_reader error code returned for a variable absent from the file,
@@ -98,7 +78,6 @@ contains
     bnddata%fieldcnt = size(fieldnames)
     pver = size(pref_mid)
 
-    ! CAM boundarydata_read starting state for the month bracket search
     bnddata%nm = num_months
     bnddata%np = 1
 
@@ -188,9 +167,6 @@ contains
     end if
     nlev = size(file_lev)
 
-    ! The file latitudes are in degrees: convert the column latitudes to
-    ! degrees as CAM does, rather than the file's to radians, for bitwise
-    ! identical weights.
     allocate (lat_deg(ncol), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
       errmsg = subname // 'failed to allocate lat_deg: ' // trim(errmsg)
@@ -200,9 +176,7 @@ contains
       lat_deg(j) = lat(j)*180._kind_phys/pi
     end do
 
-    ! The file levels are hybrid midpoint values 1000*(A+B) in millibars:
-    ! convert to pascals, then both grids to the log-pressure height CAM
-    ! interpolates in.
+    ! File levels are in hPa; convert to log-pressure height [m].
     allocate (pin(nlev), zi(nlev), zo(pver), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
       errmsg = subname // 'failed to allocate level coordinates: ' // trim(errmsg)
@@ -286,13 +260,11 @@ contains
       errmsg = subname // 'failed to allocate datainst: ' // trim(errmsg)
       return
     end if
-    ! defined only after the first update; zeroed against accidental reads
     bnddata%datainst(:, :, :) = 0._kind_phys
 
   end subroutine zonal_boundarydata_init
 
-  ! Time interpolation of the monthly fields to the current calendar day,
-  ! into datainst (CAM's boundarydata_update).
+  ! Linearly interpolate monthly fields to calday into bnddata%datainst.
   subroutine zonal_boundarydata_update(bnddata, calday, errmsg, errflg)
 
     type(zonal_boundarydata_t), intent(inout) :: bnddata
@@ -346,9 +318,7 @@ contains
 
   ! Private helpers:
 
-  ! Find the months whose mid-month days bracket calday, cycling over the
-  ! December-January boundary (CAM's get_data_bounding_date_indices).
-  ! nm/np are retained between calls so an unchanged bracket returns early.
+  ! Find the months bracketing calday (cyclic across Dec-Jan), caching nm/np.
   subroutine get_month_bracket(cdates, calday, nm, np, errmsg, errflg)
 
     real(kind_phys),  intent(in)    :: cdates(:)
@@ -393,9 +363,8 @@ contains
 
   end subroutine get_month_bracket
 
-  ! Linear time interpolation factors between the bracketing mid-month days,
-  ! assuming a cycled 365-day year (CAM's get_timeinterp_factors with
-  ! cycflag true).  fact1 weights the rearward month, fact2 the forward one.
+  ! Linear time interpolation weights for a cyclic 365-day year
+  ! (fact1 weights rearward month, fact2 forward month).
   subroutine get_month_interp_factors(np1, cdayminus, cdayplus, cday, fact1, fact2, errmsg, errflg)
 
     integer,          intent(in)  :: np1       ! month index of the forward time slice
@@ -452,8 +421,7 @@ contains
 
   end subroutine get_month_interp_factors
 
-  ! Convert a yyyymmdd date and seconds of day to a fractional day of year,
-  ! using the 365-day calendar day table (CAM's bnddyi).
+  ! Convert yyyymmdd + seconds-of-day to fractional 365-day day of year.
   subroutine bnddyi(ncdate, ncsec, doy, errmsg, errflg)
 
     integer,          intent(in)  :: ncdate ! date as yymmdd or yyyymmdd

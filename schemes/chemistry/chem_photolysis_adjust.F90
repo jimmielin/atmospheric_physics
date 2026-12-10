@@ -1,8 +1,6 @@
 module chem_photolysis_adjust
 !---------------------------------------------------------------------
-! Fold the invariant number densities into the photolysis rates (the
-! generated phtadj) after the photolysis provider has filled slots
-! 1:nphot of the rate array, as in CAM's driver.
+! Fold invariant number densities into photolysis rates (slots 1:nphot).
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 

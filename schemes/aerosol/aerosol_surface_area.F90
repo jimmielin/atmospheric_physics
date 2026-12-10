@@ -1,23 +1,9 @@
-! Surface area density and effective radius of the tropospheric aerosol
-! for heterogeneous chemistry (CAM's SAD_TROP and REFF_TROP), over the
-! levels below the chemical tropopause.
+! Tropospheric aerosol surface area density, effective radius, and
+! per-mode surface area and wet diameter below the chemical tropopause
+! for heterogeneous chemistry (via aero_state%surf_area_dens).
 !
-! A thin wrapper over aero_state%surf_area_dens, the same method CAM's
-! aero_model_surfarea calls, so gas-phase chemistry sees the surface area
-! without aerosol-model internals (mode tables, species index maps)
-! crossing the interface. Per mode, the mass fraction of the
-! namelist-selected species types weights the surface and volume moments
-! of the wet number distribution; the primary carbon mode is skipped.
-! Everything bit-for-bit sensitive (the literal gas constant 287.04,
-! real-valued exponents, the moment order) lives in the host's
-! aerosol_state implementation, which is source-identical to CAM's.
-! The per-mode surface area and wet diameter feed the aerosol-uptake user
-! rates (usr_*_aer, CAM hetrxtrate). The stratospheric counterpart is
-! aerosol_strat_surface_area.
-!
-! Order in the SDF: after mam_mode_metadata and tropopause_find, with the
-! wet number mode diameter current, before the user rate scheme (CAM's
-! position).
+! Run after mam_mode_metadata and tropopause_find (with wet diameters
+! current) and before chem_trop_aerosol_uptake.
 module aerosol_surface_area
 
   use ccpp_kinds,             only: kind_phys
@@ -92,13 +78,10 @@ contains
     errmsg = ''
     errflg = 0
 
-    ! CAM aero_model_surfarea: beglev = ltrop + 1, endlev = pver
     beglev(:) = troplev_chem(:ncol) + 1
     endlev(:) = pver
 
-    ! The modal surf_area_dens does not read relative humidity (only the
-    ! bulk implementation grows the dry radius with it), so none is plumbed
-    ! until a non-modal aerosol state uses this scheme.
+    ! Relative humidity is unused by modal surf_area_dens (only bulk aerosol reads it).
     relhum(:,:) = 0._kind_phys
 
     call aero_state%surf_area_dens( aero_props, chem_types, ncol, pver, &

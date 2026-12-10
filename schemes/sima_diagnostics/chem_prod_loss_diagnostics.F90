@@ -1,10 +1,7 @@
 module chem_prod_loss_diagnostics
 !---------------------------------------------------------------------
-! History output of the implicit-class chemical production and loss
-! rates (CAM's chem_prod_loss_diags): the solver returns them in its
-! permuted class order and in vmr/s, the fields are in species order
-! and in molecules cm-3 s-1, named <species>_CHMP and <species>_CHML.
-! H_PEROX_CHMP sums the production of the organic hydroperoxides.
+! History output of implicit-class chemical production and loss rates
+! (<species>_CHMP, <species>_CHML, and H_PEROX_CHMP) in [molec cm-3 s-1].
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 

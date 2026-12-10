@@ -1,18 +1,11 @@
 module chem_mechanism_select
 !---------------------------------------------------------------------
-! Family head of the generated mechanism packages. It owns the
-! chem_mechanism namelist variable (standard name
-! gas_phase_chemistry_mechanism_name), which CAM-SIMA's generated reader
-! exposes as host state and capgen passes to this scheme and to every
-! register-only package scheme as an argument.
+! Owns the chem_mechanism namelist variable and exports the active
+! mechanism's array dimensions to downstream chemistry schemes.
 !
-! It is listed after the package schemes: its register phase exports
-! the active mechanism's sizes, which dimension the suite arrays the
-! chemistry schemes exchange (species, rate constants, invariants,
-! external forcing, production and loss). With no mechanism selected
-! every size is zero and the chemistry schemes are no-ops. At init it
-! checks that the selected mechanism was actually published by a
-! package in the suite.
+! Must follow all chem_mechanism_<name> package schemes in the suite:
+! register exports the dimensions (all zero if no mechanism is selected),
+! and init verifies that the requested mechanism was activated.
 !---------------------------------------------------------------------
   implicit none
   private

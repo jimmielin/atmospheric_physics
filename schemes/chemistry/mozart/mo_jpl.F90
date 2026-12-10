@@ -1,6 +1,3 @@
-! Source: CAM/src/chemistry/mozart/mo_jpl.F90
-! Adapted for atmospheric_physics: use ccpp_kinds instead of shr_kind_mod
-
       module mo_jpl
 
       private

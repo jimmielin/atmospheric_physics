@@ -1,16 +1,12 @@
 module chem_interp_utils
 !---------------------------------------------------------------------
-! Linear interpolation of file data to the physics columns, CAM's
-! interpolate_data lininterp_init and lininterp kept operation for
-! operation so the ported chemistry data readers reproduce CAM's values:
-! lat_interp_init is lininterp_init with the boundary-value
-! extrapolation (method 1) the zonal datasets use; lon_interp_init is
-! lininterp_init with the cyclic extrapolation (method 2);
-! vert_interp_init is lininterp_init with the zero extrapolation
-! (method 0) the zonal boundary datasets use vertically; interp_2d is
-! lininterp2d1d, the bilinear product of the two weight sets;
-! interp_2d2d is lininterp2d2d, dimension 2 interpolated first on the
-! full input dimension 1, then dimension 1 to the output points.
+! Linear interpolation weight builders and 2D applicators for chemistry
+! input datasets:
+!   lat_interp_init  - 1D weights with nearest-boundary extrapolation
+!   lon_interp_init  - 1D weights with cyclic extrapolation over [cmin, cmax]
+!   vert_interp_init - 1D weights with zero extrapolation outside range
+!   interp_2d        - bilinear interpolation from (lon, lat) to columns
+!   interp_2d2d      - separable 2D interpolation (dim 2 first, then dim 1)
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -26,10 +22,7 @@ module chem_interp_utils
 contains
 
   subroutine lat_interp_init( yin, nin, yout, nout, jjm, jjp, wgts, wgtn, iulog, errmsg, errflg )
-    !-----------------------------------------------------------------------
-    !	... CAM's lininterp_init with boundary extrapolation (method 1):
-    !           points outside the input range take the nearest end value
-    !-----------------------------------------------------------------------
+    ! 1D linear interpolation weights with nearest-boundary extrapolation.
     integer,          intent(in)  :: nin, nout
     real(kind_phys),  intent(in)  :: yin(:)       ! input mesh
     real(kind_phys),  intent(in)  :: yout(:)      ! output mesh
@@ -118,11 +111,7 @@ contains
   end subroutine lat_interp_init
 
   subroutine lon_interp_init( yin, nin, yout, nout, cmin, cmax, jjm, jjp, wgts, wgtn, iulog, errmsg, errflg )
-    !-----------------------------------------------------------------------
-    !	... CAM's lininterp_init with cyclic extrapolation (method 2):
-    !           points outside the input range wrap around the period
-    !           cmax - cmin (the longitude circle)
-    !-----------------------------------------------------------------------
+    ! 1D linear interpolation weights with cyclic wrap over [cmin, cmax].
     integer,          intent(in)  :: nin, nout
     real(kind_phys),  intent(in)  :: yin(:)       ! input mesh
     real(kind_phys),  intent(in)  :: yout(:)      ! output mesh
@@ -229,12 +218,7 @@ contains
   end subroutine lon_interp_init
 
   subroutine vert_interp_init( yin, nin, yout, nout, jjm, jjp, wgts, wgtn, errmsg, errflg )
-    !-----------------------------------------------------------------------
-    !	... CAM's lininterp_init with zero extrapolation (method 0):
-    !           points outside the input range get zero weights, so the
-    !           interpolated value there is zero.
-    !           CAM performs no weight-sum check for this method.
-    !-----------------------------------------------------------------------
+    ! 1D linear interpolation weights with zero extrapolation outside range.
     integer,          intent(in)  :: nin, nout
     real(kind_phys),  intent(in)  :: yin(:)       ! input mesh
     real(kind_phys),  intent(in)  :: yout(:)      ! output mesh
@@ -314,10 +298,7 @@ contains
   end subroutine vert_interp_init
 
   subroutine interior_weights( yin, nin, yout, nout, increasing, jjm, jjp, wgts, wgtn )
-    !-----------------------------------------------------------------------
-    !	... the input indices and weights of the output points inside the
-    !           input range (the common part of CAM's lininterp_init)
-    !-----------------------------------------------------------------------
+    ! Indices and linear weights for output points inside the input range.
     integer,         intent(in)    :: nin, nout
     real(kind_phys), intent(in)    :: yin(:)
     real(kind_phys), intent(in)    :: yout(:)
@@ -356,10 +337,7 @@ contains
   end subroutine interior_weights
 
   subroutine interp_2d( arrin, n1, n2, arrout, m1, iim, iip, wgtw, wgte, jjm, jjp, wgts, wgtn )
-    !-----------------------------------------------------------------------
-    !	... CAM's lininterp2d1d: a (lon,lat) field to the columns from the
-    !           longitude weights (w/e) and the latitude weights (s/n)
-    !-----------------------------------------------------------------------
+    ! Bilinear interpolation from a (lon, lat) grid to unstructured columns.
     integer,         intent(in)  :: n1, n2, m1
     real(kind_phys), intent(in)  :: arrin(n1,n2)    ! input array of values to interpolate
     integer,         intent(in)  :: iim(:), iip(:), jjm(:), jjp(:)
@@ -376,11 +354,7 @@ contains
   end subroutine interp_2d
 
   subroutine interp_2d2d( arrin, n1, n2, arrout, m1, m2, iim, iip, wgts1, wgtn1, jjm, jjp, wgts2, wgtn2 )
-    !-----------------------------------------------------------------------
-    !	... CAM's lininterp2d2d: dimension 2 is interpolated first over
-    !           the full input dimension 1, then dimension 1 to the
-    !           output points, through the same intermediate array
-    !-----------------------------------------------------------------------
+    ! Separable 2D interpolation: dimension 2 first, then dimension 1.
     integer,         intent(in)  :: n1, n2, m1, m2
     real(kind_phys), intent(in)  :: arrin(n1,n2)       ! input array of values to interpolate
     integer,         intent(in)  :: iim(:), iip(:)     ! dimension-1 input indices

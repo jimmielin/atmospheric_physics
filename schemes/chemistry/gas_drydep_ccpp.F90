@@ -328,20 +328,9 @@ contains
     prect(:ncol) = precc(:ncol) + precl(:ncol)
 
     ! TODO hplin: check if we fixed the FSDS already for radiation in CAM-SIMA
-    ! Downward surface shortwave flux (FSDS) is passed as zero because FSDS is
-    ! not yet persisted as a standalone registry field outside the RRTMGP DDTs.
-
-    ! Over the only surface types computed internally by gas_drydep_run
-    ! (land-use types 7 = ocean and 8 = sea ice), ri, rlu, rcls, and rclo are
-    ! 1e36 in all 5 seasons, so both solar-flux-dependent terms in the Wesely
-    ! canopy/stomatal resistance equations vanish identically in IEEE-754 double
-    ! precision:
-    !   1. Lower-canopy resistance: rdc (at most ~1e4) is added to rclx >= ~1e20,
-    !      so rdc + rclx == rclx below 1 ulp.
-    !   2. Stomatal resistance: crs >= 1 keeps rs = ri * crs >= 1e36, so
-    !      1 / rsmx <= ~1e-36 is absorbed below 1 ulp by the parallel ground
-    !      resistance branch (1 / rgx ~ 1e-3).
-    ! Passing solar_flux = 0 is therefore bit-identical to passing FSDS.
+    ! Downward shortwave flux (FSDS) is not yet persisted outside RRTMGP DDTs.
+    ! Over ocean/sea ice (Wesely land-use types 7 and 8), canopy/stomatal
+    ! resistances are 1e36 so solar_flux terms vanish in double precision.
     solar_flux(:ncol) = 0._kind_phys
 
     call set_hcoeff( ncol, ts, heff, errmsg, errflg )
@@ -384,10 +373,8 @@ contains
   end subroutine gas_drydep_ccpp_run
 
   !---------------------------------------------------------------------------
-  ! Effective Henry's law coefficients for the deposition list at the
-  ! surface temperature. Copied verbatim from CMEPS shr_drydep_mod
-  ! set_hcoeff_vector against the chem_dep_data tables, with the
-  ! unreachable bad-species abort converted to errmsg/errflg.
+  ! Effective Henry's law coefficients at the surface temperature from
+  ! chem_dep_data tables.
   !---------------------------------------------------------------------------
   subroutine set_hcoeff( ncol, sfc_temp, heff, errmsg, errflg )
     use chem_dep_data, only: dheff

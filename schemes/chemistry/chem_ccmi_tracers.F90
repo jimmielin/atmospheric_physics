@@ -1,12 +1,11 @@
 module chem_ccmi_tracers
 !---------------------------------------------------------------------
-! Boundary values of the idealized CCMI tracers: CAM's gas_phase_chemdr
-! sets ST80_25 to 200 ppb wherever the pressure is below 80 hPa, resets
-! AOA_NH to zero and NH_5, NH_50 and NH_50W to 100 ppb in the lowest
-! layer between 30N and 50N, each step before the invariants and the
-! rate constants are formed. Species absent from the mechanism are
-! skipped. Latitudes are compared in degrees as CAM does, with the
-! conversion factor derived from the host pi.
+! Boundary conditions for idealized CCMI diagnostic tracers:
+! - ST80_25: 200 ppb where pmid < 80 hPa
+! - AOA_NH:  0 at the surface (level pver) between 30N and 50N
+! - NH_5, NH_50, NH_50W: 100 ppb at the surface between 30N and 50N
+! Runs before invariant and rate-constant evaluation; absent species
+! are skipped.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -22,7 +21,7 @@ module chem_ccmi_tracers
   integer :: nh_50_ndx   = 0
   integer :: nh_50w_ndx  = 0
   logical :: has_tracers = .false.
-  real(kind_phys) :: rad2deg = 0._kind_phys   ! CAM's 180/pi
+  real(kind_phys) :: rad2deg = 0._kind_phys
 
 contains
 
@@ -75,14 +74,12 @@ contains
 
     dlats(:) = lat(:ncol)*rad2deg ! convert to degrees
 
-    ! Source: mo_gas_phase_chemdr.F90, set the ST80_25 tracer to 200 ppb above 80 hPa
     if ( st80_25_ndx > 0 ) then
        where ( pmid(:ncol,:) < 80.e+2_kind_phys )
           vmr(:ncol,:,st80_25_ndx) = 200.e-9_kind_phys
        end where
     end if
 
-    ! Source: mo_gas_phase_chemdr.F90, reset AOA_NH, NH_5, NH_50, NH_50W surface mixing ratios between 30N and 50N
     if ( aoa_nh_ndx>0 ) then
       do j=1,ncol
         xlat = dlats(j)

@@ -1,8 +1,7 @@
 module chem_rate_constants_adjust
 !---------------------------------------------------------------------
-! Fold the invariant number densities into the thermal rate constants
-! (the generated adjrxt), after every user-defined rate has been set
-! and before the photolysis rates are looked up, as in CAM's driver.
+! Fold invariant number densities into thermal reaction rate constants.
+! Run after all user-defined rate schemes and before photolysis.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 

@@ -1,10 +1,8 @@
 module chem_rate_constants
 !---------------------------------------------------------------------
-! Temperature and density dependent rate constants of the active
-! mechanism (the generated setrxt). The rate array is zeroed here, so
-! the slots setrxt does not fill (photolysis, user-defined rates) carry
-! zero until their providers write them; CAM fills them with NaN to
-! trap an unset user rate.
+! Evaluate temperature- and density-dependent gas-phase reaction rate
+! constants for the active mechanism. Zeroes the rate array first so
+! photolysis and user-defined slots start clean.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 

@@ -1,30 +1,15 @@
-! Production interstitials of the MAM microphysics VMR cluster: the CCPP
-! decomposition of the inline glue of CAM's aero_model_gasaerexch driver
-! (modal_aero/aero_model.F90), which wraps setsox, gasaerexch, rename,
-! newnuc and coag. The schemes appear below in SDF run order:
+! Glue schemes for the MAM microphysics VMR cluster (setsox, gasaerexch,
+! rename, newnuc, coag). Run order in the SDF:
 !
-!   mam_vmr_checkpoint_presetsox  <-- this file
-!       |
-!   modal_aero_setsox_ccpp (mutates vmr in place)
-!       |
-!   mam_setsox_tendency           <-- this file
-!       |    setsox_vmr_tend = (vmr - vmr_presetsox)/dt, rename's dqdt_other
-!   modal_aero_gasaerexch_ccpp (writes dqdt, dotend)
-!       |
-!   modal_aero_rename_ccpp (accumulates onto dqdt)
-!       |
-!   mam_vmr_apply                 <-- this file
-!       |    vmr += dqdt*dt where dotend; brackets del_h2so4_aeruptk
-!   modal_aero_newnuc_ccpp (consumes del_h2so4_gasprod and _aeruptk)
-!       |
+!   mam_vmr_checkpoint_presetsox  (this file: snapshot vmr before setsox)
+!   modal_aero_setsox_ccpp        (mutates vmr in place)
+!   mam_setsox_tendency           (this file: (vmr - vmr_presetsox) / dt)
+!   modal_aero_gasaerexch_ccpp    (writes dqdt, dotend)
+!   modal_aero_rename_ccpp        (accumulates onto dqdt)
+!   mam_vmr_apply                 (this file: vmr += dqdt*dt; bracket H2SO4 uptake)
+!   modal_aero_newnuc_ccpp        (consumes del_h2so4_gasprod and _aeruptk)
 !   modal_aero_coag_ccpp
-!       |
-!   mam_nh4_from_nh3              <-- this file
-!            NH3 consumed since the pre-setsox checkpoint -> NH4
-!
-! The test-only counterparts (snapshot inject and the post-newnuc/post-coag
-! comparison checkpoints) live in mam_vmr_snapshot_checkpoints; this file is
-! part of the production chain.
+!   mam_nh4_from_nh3              (this file: NH3 consumed in cluster -> NH4)
 module modal_aero_gasaerexch_interstitials
   use ccpp_kinds, only: kind_phys
   implicit none
@@ -47,20 +32,10 @@ module modal_aero_gasaerexch_interstitials
 
 contains
 
-  ! Observe-only checkpoint: copy the working MAM microphysics vmr array into
-  ! the pre-setsox checkpoint variable.
-  !
-  ! Placed immediately before setsox. mam_setsox_tendency differences the
-  ! post-setsox vmr against this copy to recover CAM's aqueous-chemistry-only
-  ! tendency, which renaming consumes as its "prior process" growth. The
-  ! cluster-entry checkpoint cannot serve that purpose in the production chain:
-  ! it is taken at pack time, before the gas-phase solver, and the solver
-  ! changes aerosol species too (SOA photolysis, external forcing), so a
-  ! difference against it would count those changes as aqueous growth.
-  ! mam_nh4_from_nh3 also reads this copy at the cluster exit as the NH3 at
-  ! cluster entry (CAM's nh3_beg, saved at the same point), so the checkpoint
-  ! must stay unmodified through the cluster.
-  ! The working vmr is not modified.
+  ! Snapshot the working vmr array immediately before setsox.
+  ! Used by mam_setsox_tendency (aqueous-chemistry tendency for rename)
+  ! and by mam_nh4_from_nh3 (cluster-entry NH3); must stay unmodified
+  ! through the cluster.
 !> \section arg_table_mam_vmr_checkpoint_presetsox_run Argument Table
 !! \htmlinclude mam_vmr_checkpoint_presetsox_run.html
   subroutine mam_vmr_checkpoint_presetsox_run(ncol, vmr, vmr_presetsox, &
@@ -78,27 +53,9 @@ contains
 
   end subroutine mam_vmr_checkpoint_presetsox_run
 
-  ! Recover the aqueous sulfur chemistry (setsox) tendency as a stored
-  ! difference against the pre-setsox checkpoint:
-  !
-  !     mam_setsox_vmr_tend = (vmr - vmr_presetsox) / deltat
-  !
-  ! This reproduces CAM's dvmrdt/dvmrcwdt computation at the aero_model setsox
-  ! call site (vmr saved immediately before setsox, differenced after), which
-  ! rename later consumes as its dqdt_other/dqqcwdt_other "prior process"
-  ! tendency. setsox mutates the working vmr in place, so the tendency can
-  ! only be recovered as a difference -- the del_h2so4_aeruptk bracketing
-  ! pattern.
-  ! In suite_mam_setsox the computed tendency is compared bitwise against
-  ! the captured mam_setsox_vmr_tend_* fields via ncdata_check (the
-  ! standalone gasaerexch_rename suite instead ic-injects those captures
-  ! into the same registry variable).
-  !
-  ! Computes the chemistry-workspace slots (solved AND invariant, per
-  ! chem_vmr_metadata; invariant slots difference to exactly zero, as setsox
-  ! only reads them). Non-workspace slots are skipped -- under method A they
-  ! carry mam_vmr_pack's signaling-NaN poison and differencing them would trap
-  ! -- and keep the registry initial value (zero).
+  ! Recover the setsox tendency (vmr - vmr_presetsox) / deltat for rename's
+  ! prior-process growth. Non-workspace slots are skipped because they may
+  ! hold signaling-NaN sentinels from chem_vmr_pack.
 !> \section arg_table_mam_setsox_tendency_run Argument Table
 !! \htmlinclude arg_table_mam_setsox_tendency_run.html
   subroutine mam_setsox_tendency_run(ncol, num_q, deltat, vmr_slot_kind, &
@@ -196,23 +153,9 @@ contains
 
   end subroutine mam_vmr_apply_run
 
-  ! Move the NH3 consumed by the MAM microphysics cluster into the gas-phase
-  ! NH4 tracer, as CAM's aero_model_gasaerexch does on exit:
-  !
-  !     vmr(nh4) = vmr(nh4) + (nh3_entry - vmr(nh3)) ;  vmr(nh4) = max(0, vmr(nh4))
-  !
-  ! The NH3 at cluster entry is read from the pre-setsox checkpoint: CAM saves
-  ! nh3_beg at the top of aero_model_gasaerexch, and nothing modifies the
-  ! gas-phase vmr between that save and CAM's own pre-setsox copy (qqcw2vmr
-  ! only fills the cloud-borne array), so the checkpoint carries the identical
-  ! value bit for bit.
-  !
-  ! The mechanisms that carry NH4 (the trop_strat families) have no ammonium
-  ! aerosol species, so NH4 stands in for the ammonium formed from the NH3
-  ! taken up in cloud water by setsox; it is removed by wet deposition and by
-  ! the stratospheric tau loss. The statement order is CAM's, for bitwise
-  ! agreement. Placed after the last cluster member (coag) and before
-  ! chem_negtrc. Dormant when the species pair is absent (trop_mam4).
+  ! Transfer NH3 consumed during the aerosol microphysics cluster into the
+  ! gas-phase NH4 tracer (for mechanisms without ammonium aerosol species).
+  ! Dormant unless both NH3 and NH4 are solved chemistry species.
 !> \section arg_table_mam_nh4_from_nh3_init Argument Table
 !! \htmlinclude mam_nh4_from_nh3_init.html
   subroutine mam_nh4_from_nh3_init(amIRoot, iulog, vmr_slot_kind, errmsg, errflg)
@@ -228,9 +171,7 @@ contains
     errmsg = ''
     errflg = 0
 
-    ! Not-found returns the framework's unassigned index (< 0). CAM resolves
-    ! both with get_spc_ndx, so only solution species count: a prescribed
-    ! (invariant) NH3 has no index there and leaves NH4 untouched.
+    ! Only activate when both NH3 and NH4 are solved (not invariant/prescribed).
     call ccpp_constituent_index('NH3', idx_nh3, errflg, errmsg)
     if (errflg /= 0) return
     call ccpp_constituent_index('NH4', idx_nh4, errflg, errmsg)

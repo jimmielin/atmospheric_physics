@@ -83,11 +83,9 @@
     <standard_name>aerosol_species_types_for_chemistry_surface_area_density</standard_name>
     <units>none</units>
     <desc>
-      Aerosol species types that count toward the surface area density the
-      heterogeneous reaction rates see (CAM aerosol_nl sad_chem_spec_types).
-      Per mode, the mass fraction of these types weights the lognormal
-      surface and volume moments of the wet number distribution.
-      Default: 'sulfate','s-organic','p-organic','black-c','ammonium' (CAM's MAM default)
+      Aerosol species types included in the tropospheric aerosol surface area
+      density for heterogeneous chemistry.
+      Default: 'sulfate','s-organic','p-organic','black-c','ammonium'
     </desc>
     <values>
       <value>'sulfate','s-organic','p-organic','black-c','ammonium'</value>

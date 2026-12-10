@@ -1,15 +1,9 @@
 module chem_usrrxt_gas
 !---------------------------------------------------------------------
-! User-defined (non-Arrhenius) gas-phase reaction rates of CAM's
-! mo_usrrxt: termolecular and pressure-dependent rates, the HO2+HO2 and
-! SO3+H2O water-vapor dependences, the thermal decompositions derived
-! from tagged association reactions, and the stratospheric O+O and
-! Cl2O2+M rates. The science statements are CAM's, verbatim; reaction
-! indices come from the active mechanism's tag table, so a reaction
-! absent from the mechanism is skipped. The heterogeneous uptake rates
-! on aerosol (usr_*_aer) live in chem_trop_aerosol_uptake, which needs
-! the aerosol surface area, and the stratospheric aerosol-tracer loss
-! mask in chem_strat_tau_mask.
+! Non-Arrhenius gas-phase reaction rates: termolecular and
+! pressure-dependent rates, H2O-dependent HO2+HO2 and SO3+H2O rates,
+! thermal decompositions derived from tagged association reactions,
+! and stratospheric O+O and Cl2O2+M rates. Absent tags are skipped.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -90,7 +84,6 @@ contains
     tag_CH3CO3_NO2_ndx   = mech%rxt_ndx( 'tag_CH3CO3_NO2' )
     tag_MCO3_NO2_ndx     = mech%rxt_ndx( 'tag_MCO3_NO2' )
     tag_ACBZO2_NO2_ndx   = mech%rxt_ndx( 'tag_ACBZO2_NO2' )
-    ! CAM usrrxt_inti: the ClO + ClO + M association is tagged either way
     tag_CLO_CLO_M_ndx    = mech%rxt_ndx( 'tag_CLO_CLO_M' )
     if( tag_CLO_CLO_M_ndx < 1 ) then
        tag_CLO_CLO_M_ndx = mech%rxt_ndx( 'tag_CLO_CLO' )
@@ -144,34 +137,21 @@ contains
 
     m(:,:) = invariants(:ncol,:,mech%indexm)
 
-    !-----------------------------------------------------------------
-    ! Level loop for gas-phase user-defined reactions
-    ! Source: mo_usrrxt.F90 L1161-1503
-    !-----------------------------------------------------------------
     level_loop: do k = 1, pver
       tinv(:) = 1._kind_phys / temperature(:ncol,k)
       tp(:)   = 300._kind_phys * tinv(:)
 
-      !-----------------------------------------------------------------
-      ! ... o + o2 + m --> o3 + m (JPL15-10)
-      ! Source: mo_usrrxt.F90 L1172-1174
-      !-----------------------------------------------------------------
+      ! o + o2 + m --> o3 + m (JPL15-10)
       if( usr_O_O2_ndx > 0 ) then
         rate(:,k,usr_O_O2_ndx) = 6.e-34_kind_phys * tp(:)**2.4_kind_phys
       end if
 
-      !-----------------------------------------------------------------
-      ! ... o + o + m -> o2 + m
-      ! Source: mo_usrrxt.F90 L1186-1191
-      !-----------------------------------------------------------------
+      ! o + o + m -> o2 + m
       if( usr_O_O_ndx > 0 ) then
         rate(:,k,usr_O_O_ndx) = 2.76e-34_kind_phys * exp( 720.0_kind_phys*tinv(:) )
       end if
 
-      !-----------------------------------------------------------------
-      ! ... cl2o2 + m -> 2*clo + m  (JPL15-10)
-      ! Source: mo_usrrxt.F90 L1193-1203
-      !-----------------------------------------------------------------
+      ! cl2o2 + m -> 2*clo + m (JPL15-10)
       if( usr_CL2O2_M_ndx > 0 ) then
         if( tag_CLO_CLO_M_ndx > 0 ) then
           ko(:) = 2.16e-27_kind_phys * exp( 8537.0_kind_phys* tinv(:) )
@@ -181,16 +161,7 @@ contains
         end if
       end if
 
-      !-----------------------------------------------------------------
-      ! ... so3 + 2*h2o --> h2so4 + h2o
-      ! Note: this reaction proceeds by the 2 intermediate steps below
-      !     so3 + h2o --> adduct
-      !     adduct + h2o --> h2so4 + h2o
-      !         (Lovejoy et al., JCP, pp. 19911-19916, 1996)
-      ! The first order rate constant used here is recommended by JPL 2011.
-      ! This rate involves the water vapor number density.
-      ! Source: mo_usrrxt.F90 L1205-1222
-      !-----------------------------------------------------------------
+      ! so3 + 2*h2o --> h2so4 + h2o (Lovejoy et al., JCP 1996; JPL 2011)
       if( usr_SO3_H2O_ndx > 0 ) then
         call comp_exp( exp_fac, 6540.0_kind_phys*tinv(:), ncol )
         if( h2o_ndx > 0 ) then
@@ -201,10 +172,7 @@ contains
         rate(:,k,usr_SO3_H2O_ndx) = 1.0e-20_kind_phys * fc(:)
       end if
 
-      !-----------------------------------------------------------------
-      ! ... n2o5 + m --> no2 + no3 + m (JPL15-10)
-      ! Source: mo_usrrxt.F90 L1221-1228
-      !-----------------------------------------------------------------
+      ! n2o5 + m --> no2 + no3 + m (JPL15-10)
       if( usr_N2O5_M_ndx > 0 ) then
         if( tag_NO2_NO3_ndx > 0 ) then
           call comp_exp( exp_fac, -10840.0_kind_phys*tinv, ncol )
@@ -214,11 +182,7 @@ contains
         end if
       end if
 
-      !-----------------------------------------------------------------
-      ! set rates for:
-      ! ... hno3 + oh --> no3 + h2o
-      ! Source: mo_usrrxt.F90 L1251-1257
-      !-----------------------------------------------------------------
+      ! hno3 + oh --> no3 + h2o
       if( usr_HNO3_OH_ndx > 0 ) then
         call comp_exp( exp_fac, 1335._kind_phys*tinv, ncol )
         ko(:) = m(:,k) * 6.5e-34_kind_phys * exp_fac(:)
@@ -228,10 +192,7 @@ contains
         rate(:,k,usr_HNO3_OH_ndx) = ko(:) + 2.4e-14_kind_phys*exp_fac(:)
       end if
 
-      !-----------------------------------------------------------------
-      ! ... ho2no2 + m --> ho2 + no2 + m
-      ! Source: mo_usrrxt.F90 L1267-1273
-      !-----------------------------------------------------------------
+      ! ho2no2 + m --> ho2 + no2 + m
       if( usr_HO2NO2_M_ndx > 0 ) then
         if( tag_NO2_HO2_ndx > 0 ) then
           call comp_exp( exp_fac, -10900._kind_phys*tinv, ncol )
@@ -241,10 +202,7 @@ contains
         end if
       end if
 
-      !-----------------------------------------------------------------
-      ! ... co + oh --> co2 + ho2 (new single reaction for combined branches [JPL19])
-      ! Source: mo_usrrxt.F90 L1290-1302
-      !-----------------------------------------------------------------
+      ! co + oh --> co2 + ho2 (combined branches, JPL19)
       if( usr_CO_OH_ndx > 0 ) then
         ko  (:)  = 6.9e-33_kind_phys * ( 298._kind_phys / temperature(:ncol,k) )**(2.1_kind_phys)
         kinf(:)  = 1.1e-12_kind_phys * ( 298._kind_phys / temperature(:ncol,k) )**(-1.3_kind_phys)
@@ -256,11 +214,7 @@ contains
         rate(:ncol,k,usr_CO_OH_ndx) = term1(:) + 1.85e-13_kind_phys * exp(-65._kind_phys/temperature(:ncol,k)) * (1._kind_phys - term1(:)/kinf(:))
       end if
 
-      !-----------------------------------------------------------------
-      ! ... co + oh --> co2 + h (second branch JPL15-10, with CO+OH+M)
-      ! note: for mechanisms prior to Dec 2022
-      ! Source: mo_usrrxt.F90 L1309-1319
-      !-----------------------------------------------------------------
+      ! co + oh --> co2 + h (second branch JPL15-10, pre-Dec 2022 mechanisms)
       if( usr_CO_OH_b_ndx > 0 ) then
         kinf(:) = 2.1e+09_kind_phys * (temperature(:ncol,k)/ t0)**(6.1_kind_phys)
         ko(:)   = 1.5e-13_kind_phys
@@ -274,11 +228,7 @@ contains
         rate(:ncol,k,usr_CO_OH_b_ndx) = term2(:) * (0.6_kind_phys)**term1(:)
       end if
 
-      !-----------------------------------------------------------------
-      ! ... ho2 + ho2 --> h2o2
-      ! note: this rate involves the water vapor number density
-      ! Source: mo_usrrxt.F90 L1326-1339
-      !-----------------------------------------------------------------
+      ! ho2 + ho2 --> h2o2 (H2O-dependent)
       if( usr_HO2_HO2_ndx > 0 ) then
         call comp_exp( exp_fac, 460._kind_phys*tinv, ncol )
         ko(:)   = 3.0e-13_kind_phys * exp_fac(:)
@@ -294,18 +244,12 @@ contains
         rate(:,k,usr_HO2_HO2_ndx) = (ko(:) + kinf(:)) * fc(:)
       end if
 
-      !-----------------------------------------------------------------
-      ! ... mco3 + no2 -> mpan
-      ! Source: mo_usrrxt.F90 L1346-1347
-      !-----------------------------------------------------------------
+      ! mco3 + no2 -> mpan
       if( usr_MCO3_NO2_ndx > 0 ) then
         rate(:,k,usr_MCO3_NO2_ndx) = 1.1e-11_kind_phys * tp(:) / m(:,k)
       end if
 
-      !-----------------------------------------------------------------
-      ! ... pan + m --> ch3co3 + no2 + m (JPL15-10)
-      ! Source: mo_usrrxt.F90 L1356-1362
-      !-----------------------------------------------------------------
+      ! pan/mpan/pbznit + m thermal decompositions (JPL15-10)
       call comp_exp( exp_fac, -14000._kind_phys*tinv, ncol )
       if( usr_PAN_M_ndx > 0 ) then
         if( tag_CH3CO3_NO2_ndx > 0 ) then
@@ -315,10 +259,6 @@ contains
         end if
       end if
 
-      !-----------------------------------------------------------------
-      ! ... mpan + m --> mco3 + no2 + m (JPL15-10)
-      ! Source: mo_usrrxt.F90 L1375-1380
-      !-----------------------------------------------------------------
       if( usr_MPAN_M_ndx > 0 ) then
         if( tag_MCO3_NO2_ndx > 0 ) then
           rate(:,k,usr_MPAN_M_ndx) = rate(:,k,tag_MCO3_NO2_ndx) * 1.111e28_kind_phys * exp_fac(:)
@@ -327,11 +267,6 @@ contains
         end if
       end if
 
-      !-----------------------------------------------------------------
-      ! ... pbznit + m --> acbzo2 + no2 + m
-      ! (exp_fac still holds the -14000/T factor of the PAN family)
-      ! Source: mo_usrrxt.F90 L1398-1406
-      !-----------------------------------------------------------------
       if( usr_PBZNIT_M_ndx > 0 ) then
         if( tag_ACBZO2_NO2_ndx > 0 ) then
           rate(:,k,usr_PBZNIT_M_ndx) = rate(:,k,tag_ACBZO2_NO2_ndx) * 1.111e28_kind_phys * exp_fac(:)
@@ -340,30 +275,19 @@ contains
         end if
       end if
 
-      !-----------------------------------------------------------------
-      ! ... xooh + oh -> h2o + oh
-      ! Source: mo_usrrxt.F90 L1434-1436
-      !-----------------------------------------------------------------
+      ! xooh + oh -> h2o + oh
       if( usr_XOOH_OH_ndx > 0 ) then
         call comp_exp( exp_fac, 253._kind_phys*tinv, ncol )
         rate(:,k,usr_XOOH_OH_ndx) = temperature(:ncol,k)**2._kind_phys * 7.69e-17_kind_phys * exp_fac(:)
       end if
 
-      !-----------------------------------------------------------------
-      ! ... ch3coch3 + oh -> ro2 + h2o
-      ! Source: mo_usrrxt.F90 L1442-1444
-      !-----------------------------------------------------------------
+      ! ch3coch3 + oh -> ro2 + h2o
       if( usr_CH3COCH3_OH_ndx > 0 ) then
         call comp_exp( exp_fac, -2000._kind_phys*tinv, ncol )
         rate(:,k,usr_CH3COCH3_OH_ndx) = 3.82e-11_kind_phys * exp_fac(:) + 1.33e-13_kind_phys
       end if
 
-      !-----------------------------------------------------------------
-      ! ... DMS + OH  --> .5 * SO2
-      ! JPL15-10 (use [O2] = 0.21*[M])
-      ! k = 8.2E-39 * exp(5376/T) * [O2] / (1 + 1.05E-5 *([O2]/[M]) * exp(3644/T))
-      ! Source: mo_usrrxt.F90 L1485-1493
-      !-----------------------------------------------------------------
+      ! DMS + OH --> 0.5*SO2 (JPL15-10, [O2] = 0.21*[M])
       if( usr_DMS_OH_ndx > 0 ) then
         call comp_exp( exp_fac, 3644._kind_phys*tinv, ncol )
         ko(:) = 1._kind_phys + 1.05e-5_kind_phys * exp_fac * 0.21_kind_phys
@@ -371,10 +295,7 @@ contains
         rate(:,k,usr_DMS_OH_ndx) = 8.2e-39_kind_phys * exp_fac * m(:,k) * 0.21_kind_phys / ko(:)
       end if
 
-      !-----------------------------------------------------------------
-      ! ... SO2 + OH  --> SO4  (REFERENCE?? - not Liao)
-      ! Source: mo_usrrxt.F90 L1499-1502
-      !-----------------------------------------------------------------
+      ! SO2 + OH --> SO4
       if( usr_SO2_OH_ndx > 0 ) then
         fc(:) = 3.0e-31_kind_phys *(300._kind_phys*tinv(:))**3.3_kind_phys
         ko(:) = fc(:)*m(:,k)/(1._kind_phys + fc(:)*m(:,k)/1.5e-12_kind_phys)
@@ -386,11 +307,6 @@ contains
   end subroutine chem_usrrxt_gas_run
 
   subroutine comp_exp( x, y, n )
-    !-----------------------------------------------------------------
-    ! Vectorized exponential computation.
-    ! Source: CAM/src/chemistry/mozart/mo_usrrxt.F90 L3190-3204
-    !-----------------------------------------------------------------
-
     implicit none
 
     real(kind_phys), intent(out) :: x(:)

@@ -1,29 +1,14 @@
-! Lightning flash rates and the resulting NO production.
+! Lightning flash rates and resulting NO production.
 !
-! Science: flash frequency from convective cloud top height over land and
-! ocean (Price, Penner, Prather 1997), cloud-to-ground fraction from the
-! discharge-zone depth (Price and Rind 1993), NO production proportional
-! to discharge energy and distributed vertically up to the cloud top
-! (Pickering et al. 1998).
+! Parameterizations: flash frequency from convective cloud top height over land
+! and ocean (Price, Penner & Prather 1997), cloud-to-ground fraction from
+! discharge-zone depth (Price & Rind 1993), and vertical NO distribution up to
+! cloud top (Pickering et al. 1998).
 !
-! This module is the portable science core of CAM's mo_lightning, shared
-! verbatim between the hosts:
-! - CAM calls lightning_nox_core_init / lightning_flash_rates /
-!   lightning_global_totals / lightning_no_vertical_dist from its
-!   per-chunk wrapper (src/chemistry/mozart/mo_lightning.F90).
-! - CAM-SIMA runs the CCPP phases lightning_nox_init / lightning_nox_run,
-!   which orchestrate the same three steps over the task's columns.
-! The global flash-frequency and NO-production totals use shr_reprosum
-! (host-provided), so the sums are bit-for-bit independent of the
-! physics decomposition and of the inactive (zero) columns CAM includes.
-!
-! The NO production rate feeds the external forcing of the chemistry
-! (CAM mo_setext; CAM-SIMA chem_extfrc). The cloud-to-ground flash
-! frequency is exported to the surface coupler for the land model: CAM
-! stores it in the LGHT_FLASH_FREQ physics buffer field that camsrfexch
-! copies out; CAM-SIMA binds the run-phase output directly to the
-! coupler export variable (Sa_lightning, advertised when drv_flds_in
-! sets atm_provides_lightning).
+! Shared science core: CAM calls lightning_nox_core_init, lightning_flash_rates,
+! lightning_global_totals, and lightning_no_vertical_dist per chunk; CAM-SIMA
+! calls the CCPP entry points lightning_nox_init and lightning_nox_run.
+! Global totals use shr_reprosum for decomposition-independent sums.
 module lightning_nox
 
   use ccpp_kinds, only: kind_phys
@@ -32,11 +17,11 @@ module lightning_nox
   private
   save
 
-  ! CCPP entry points (CAM-SIMA)
+  ! CCPP entry points
   public :: lightning_nox_init
   public :: lightning_nox_run
 
-  ! portable core, called per chunk by CAM's mo_lightning wrapper
+  ! Shared science core (also called per chunk by CAM)
   public :: lightning_nox_core_init
   public :: lightning_flash_rates
   public :: lightning_global_totals
@@ -68,8 +53,6 @@ module lightning_nox
 
 contains
 
-  ! Resolve the shared configuration. Both hosts call this once at
-  ! initialization (CAM-SIMA through lightning_nox_init).
   subroutine lightning_nox_core_init(amIRoot, iulog, lght_no_prd_factor, &
        num_global_cols, pi, rearth_in, errmsg, errflg)
 
@@ -85,8 +68,6 @@ contains
     errmsg = ''
     errflg = 0
 
-    ! user-controlled scaling factor to achieve arbitrary NO production,
-    ! applied to the base factor as CAM's lightning_readnl does
     factor = 0.1_kind_phys
     if( lght_no_prd_factor /= 1._kind_phys ) then
        factor = factor*lght_no_prd_factor
@@ -120,10 +101,8 @@ contains
 
   end subroutine lightning_nox_core_init
 
-  ! Per-column flash frequencies, discharge diagnostics and column NO
-  ! production (the first chunk loop of CAM's lightning_no_prod).
-  ! Output arrays are zeroed over their full extent; the NO production
-  ! outputs stay zero unless calc_nox_prod.
+  ! Per-column flash frequencies, discharge diagnostics, and column NO production.
+  ! NO production outputs stay zero unless calc_nox_prod is true.
   subroutine lightning_flash_rates(ncol, pver, tfld, zmid_abs, zint_abs, &
        cldtop, cldbot, landfrac, ocnfrac, wght, &
        flash_freq, cld2grnd_flash_freq, cldhgt, dchgzone, cgic, &
@@ -258,10 +237,7 @@ contains
 
   end subroutine lightning_flash_rates
 
-  ! Reproducible global totals of the flash frequency [s-1] and NO
-  ! production [Tg N yr-1]. The value arrays hold every local column
-  ! (CAM passes its chunked arrays including inactive zero columns,
-  ! which contribute nothing to the fixed-point sums).
+  ! Reproducible global totals of flash frequency [s-1] and NO production [Tg N yr-1].
   subroutine lightning_global_totals(flash_freq_vals, glob_prod_no_col_vals, &
        nvals, mpicom, amIRoot, iulog, glob_flashfreq, glob_noprod)
 
@@ -295,10 +271,7 @@ contains
 
   end subroutine lightning_global_totals
 
-  ! Distribute the column NO production up to the cloud top
-  ! [Pickering et al., 1998 (JGR)] (the second chunk loop of CAM's
-  ! lightning_no_prod). prod_no is zeroed over its full extent and stays
-  ! zero when the global production is not positive.
+  ! Distribute column NO production vertically up to cloud top (Pickering et al. 1998).
   subroutine lightning_no_vertical_dist(ncol, pver, glob_noprod, cldtop, &
        cldhgt, rlats, landfrac, prod_no_col, zint_abs, prod_no)
 
@@ -434,12 +407,11 @@ contains
     errmsg = ''
     errflg = 0
 
-    ! The core keeps CAM's real-valued cloud indices (pbuf CLDTOP/CLDBOT);
-    ! the CCPP convection chain provides integers, which convert exactly.
+    ! Core accepts real-valued cloud indices for compatibility with CAM pbuf.
     cldtop_r(:ncol) = real(cldtop(:ncol), kind_phys)
     cldbot_r(:ncol) = real(cldbot(:ncol), kind_phys)
 
-    ! heights above sea level, as CAM's wrapper forms them from the state
+    ! Geopotential heights above sea level [m]
     zsurf(:ncol) = phis(:ncol)*rga
     do k = 1,pver
        zmid_abs(:ncol,k) = zm(:ncol,k) + zsurf(:ncol)
