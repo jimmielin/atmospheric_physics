@@ -1,16 +1,9 @@
 module chem_strat_tau_mask
 !---------------------------------------------------------------------
-! Tropopause masks of the constant first-order loss frequencies the
-! mechanism carries for its tracer species. The usr_*_strat_tau
-! reactions of the aerosol tracers are zeroed at and below the chemical
-! tropopause so the loss acts only in the stratosphere, as CAM's
-! mo_usrrxt does at the end of usrrxt. The ST80_25_tau loss of the CCMI
-! tracer is zeroed at and above the primary tropopause so it acts only in
-! the troposphere, as CAM's gas_phase_chemdr does before the solver (the
-! rate is not touched between the two points, so masking it here is the
-! same). Reaction indices come from the mechanism's tag table; a tag
-! absent from the mechanism is skipped. Runs after every other user rate
-! scheme.
+! Tropopause masks for first-order tracer loss frequencies:
+! - usr_*_strat_tau: zeroed below the chemical tropopause (stratosphere-only)
+! - ST80_25_tau: zeroed at and above the tropopause (troposphere-only)
+! Runs after all other user-defined rate schemes; absent tags are skipped.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -20,7 +13,6 @@ module chem_strat_tau_mask
   public :: chem_strat_tau_mask_init
   public :: chem_strat_tau_mask_run
 
-  ! Source: mo_usrrxt.F90 usrrxt_inti, the strat_tau tag set
   integer, parameter :: num_strat_tau = 22
   character(len=*), parameter :: strat_tau_tags(num_strat_tau) = [character(len=24) :: &
        'usr_CB1_strat_tau', 'usr_CB2_strat_tau', 'usr_OC1_strat_tau', 'usr_OC2_strat_tau', &
@@ -81,7 +73,7 @@ contains
     if( .not. chem_mechanism_is_active() ) return
     if( n_present < 1 ) return
 
-    ! Source: mo_usrrxt.F90 L3089-3097: zero out below the tropopause
+    ! Zero stratospheric aerosol tracer loss below the chemical tropopause
     do l = 1, num_strat_tau
        if( usr_strat_tau_ndx(l) > 0 ) then
           do i = 1, ncol
@@ -90,7 +82,7 @@ contains
        end if
     end do
 
-    ! Source: mo_gas_phase_chemdr.F90, CCMI: set loss to below the tropopause only
+    ! Zero ST80_25 loss at and above the tropopause
     if ( st80_25_tau_ndx > 0 ) then
        do i = 1,ncol
           rate(i,1:troplev(i),st80_25_tau_ndx) = 0._kind_phys

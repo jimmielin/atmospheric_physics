@@ -51,9 +51,7 @@
     <units>none</units>
     <valid_values>NEU,OFF</valid_values>
     <desc>
-      Method for gas-phase wet removal: 'NEU' (Neu and Prather scheme)
-      or 'OFF'. CAM's third setting 'MOZ' (in-solver sethet removal) is
-      not available in CAM-SIMA.
+      Method for gas-phase wet removal: 'NEU' (Neu and Prather scheme) or 'OFF'.
     </desc>
     <values>
       <value>NEU</value>
@@ -67,13 +65,9 @@
     <standard_name>list_of_gas_phase_wet_deposition_species</standard_name>
     <units>none</units>
     <desc>
-      List of gas species names subject to Neu and Prather wet removal.
-      Each name must be a registered constituent and must map to an
-      entry of the deposition parameter dataset's Henry's law table
-      (chem_dep_data). In CAM this list is computed by build-namelist
-      from the mechanism and the mozart master list; here it is set per
-      case (trop_mam4 sulfur set: 'DMS','H2O2','H2SO4','SO2','SOAG').
-      An empty list disables the scheme.
+      List of gas species subject to Neu and Prather wet removal. Each entry
+      must be a registered constituent present in the Henry's law table
+      (chem_dep_data). An empty list disables the scheme.
     </desc>
     <values>
       <value>''</value>

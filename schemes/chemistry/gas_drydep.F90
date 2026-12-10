@@ -1,20 +1,11 @@
 module gas_drydep
 
   !---------------------------------------------------------------------
-  !       ... Gas-phase dry deposition: portable science core.
+  ! Gas-phase dry deposition science core.
   !
-  ! Land deposition velocities are provided by the caller (in CAM they
-  ! come from the land model via cam_in%depvel); ocean/sea-ice
-  ! velocities are computed here with the Wesely/Walcek resistance
-  ! scheme restricted to land types 7 (ocean) and 8 (sea ice), then
-  ! merged with the land velocities by land fraction.
-  !
-  ! Science bodies are verbatim from mo_drydep.F90; the CAM host layer
-  ! (fraction_landuse read, chunked cam_in%depvel pointers, namelist,
-  ! history) remains in mo_drydep.F90.  All host data (species names,
-  ! deposition list, Wesely resistance tables, physical constants) is
-  ! captured once at init; effective Henry's law coefficients are
-  ! temperature dependent and enter as a run argument.
+  ! Merges caller-supplied land deposition velocities with ocean (land
+  ! type 7) and sea-ice (land type 8) velocities computed from the
+  ! Wesely/Walcek resistance scheme, weighted by land fraction.
   !---------------------------------------------------------------------
 
   use ccpp_kinds,       only : kind_phys

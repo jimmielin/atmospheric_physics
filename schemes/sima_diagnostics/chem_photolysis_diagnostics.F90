@@ -1,8 +1,7 @@
 module chem_photolysis_diagnostics
 !---------------------------------------------------------------------
-! History output of the photolysis rate constants, named by the
-! mechanism's reaction tags. Listed after the photolysis provider and
-! before the invariant adjustment, where CAM outputs them.
+! History output of photolysis rate constants, named by mechanism tag.
+! List after the photolysis provider and before chem_photolysis_adjust.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 

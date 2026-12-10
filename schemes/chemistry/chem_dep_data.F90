@@ -1,16 +1,12 @@
 ! Shared init-phase reader for the gas deposition and Henry's law parameter
-! dataset (namelist gas_deposition_dep_data_file, e.g. dep_data_c20221208.nc).
+! dataset (namelist gas_deposition_dep_data_file).
 !
-! Exports:
+! Exports via use association to modal_aero_setsox_ccpp, gas_wetdep_neu_ccpp,
+! and gas_drydep_ccpp (must precede those consumers in the SDF):
 !   species_name_table(:) - species names in the dataset
 !   dheff(6,:)            - effective Henry's law parameters (6 per species)
 !   dfoxd(:)              - reactivity factor for oxidation [1]
 !   mol_wgts(:)           - molecular weight [g mol-1]
-!
-! In CESM/CAM these tables are read in the NUOPC cap (CMEPS shr_drydep_mod);
-! in CAM-SIMA this init-phase scheme reads the NetCDF file once and shares the
-! tables via use association with modal_aero_setsox_ccpp, gas_wetdep_neu_ccpp,
-! and gas_drydep_ccpp. Must precede those consumers in the SDF.
 module chem_dep_data
   use ccpp_kinds, only: kind_phys
 

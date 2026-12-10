@@ -1,11 +1,6 @@
-!-----------------------------------------------------------------------
-! Ported from CAM: src/chemistry/mozart/m_sad_data.F90 (e2fe49554)
-! Adapted for CAM-SIMA (CCPP framework): ccpp_kinds instead of shr_kind_mod.
-!-----------------------------------------------------------------------
-
       module m_sad_data
 
-      use ccpp_kinds, only : r8 => kind_phys   ! MOD for CAM-SIMA
+      use ccpp_kinds, only : r8 => kind_phys
 
       implicit none
 

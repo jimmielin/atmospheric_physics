@@ -1,35 +1,14 @@
 module chem_gas_phase_solver
 !---------------------------------------------------------------------
-! The gas-phase mechanism solver and the schemes that stage and
-! unstage its mechanism-ordered species array, laid out in SDF run
-! order. Together they are the mechanism-side boundary of CAM's
-! gas_phase_chemdr: the constituent-ordered chemistry vmr workspace
-! (chem_vmr_workspace) stays mechanism-agnostic, while everything in
-! this file depends on the active mechanism and its species map and
-! is gated on chem_mechanism_is_active.
+! Gas-phase chemistry solver and its mechanism-order staging schemes,
+! laid out in suite run order. All schemes here depend on the active
+! mechanism descriptor and idle when no mechanism is active:
 !
-!   chem_h2o_vmr      h2ovmr = mbar * q / M(H2O)        <-- this file
-!       |
-!   chem_vmr_gather   workspace -> mechanism order      <-- this file
-!       |
-!       |  (separate scheme files run here: chem_ccmi_tracers,
-!       |   chem_setinv, the surface-area/SAD chain, rate constants,
-!       |   het rates, usrrxt, photolysis, chem_extfrc)
-!       v
-!   chem_gas_phase_solver   explicit + implicit solve   <-- this file
-!       |
-!       |  (chem_prod_loss_diagnostics, chem_o3s_reset,
-!       |   chem_nat_settling)
-!       v
-!   chem_vmr_scatter  mechanism order -> workspace;     <-- this file
-!       |             H2O tendency formed here
-!       |
-!       |  (the MAM microphysics cluster runs here)
-!       v
-!   chem_negtrc       zero negative solved slots        <-- this file
-!       |
-!       v
-!   (chem_fixed_lower_bc, chem_vmr_unpack, apply_constituent_tendencies)
+!   chem_h2o_vmr            - water vapor VMR = mbar * q / M(H2O)
+!   chem_vmr_gather         - workspace (constituent order) -> mechanism order
+!   chem_gas_phase_solver   - explicit (forward Euler) + implicit (Newton-Raphson)
+!   chem_vmr_scatter        - mechanism order -> workspace; accumulates H2O tendency
+!   chem_negtrc             - zero negative solved VMR slots after aerosol cluster
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -44,22 +23,14 @@ module chem_gas_phase_solver
   public :: chem_vmr_scatter_run
   public :: chem_negtrc_run
 
-  ! H2O molar mass for chem_h2o_vmr [g mol-1]: the mechanism's solution-species
-  ! adv_mass, else its invariant fix_mass, else 18 as CAM's init_mass_xforms.
+  ! H2O molar mass [g mol-1]: mechanism solution species, else invariant, else 18.
   real(kind_phys) :: mw_h2o = 18.0_kind_phys
 
-  ! Mechanism index of H2SO4 for the solver's del_h2so4_gasprod bracket.
+  ! Mechanism index of H2SO4 for del_h2so4_gasprod.
   integer :: h2so4_ndx = 0
 
 contains
 
-  !-------------------------------------------------------------------
-  ! Water vapor molar mixing ratio for the gas-phase chemistry chain:
-  ! vmr = mbar * q / M(H2O), CAM's mmr2vmr expression with the molar
-  ! mass the mechanism carries for H2O. One producer, so the
-  ! invariants, the user rates and the solver all see the number CAM's
-  ! driver passes them.
-  !-------------------------------------------------------------------
 !> \section arg_table_chem_h2o_vmr_init Argument Table
 !! \htmlinclude chem_h2o_vmr_init.html
   subroutine chem_h2o_vmr_init( errmsg, errflg )
@@ -111,12 +82,8 @@ contains
 
   end subroutine chem_h2o_vmr_run
 
-  !-------------------------------------------------------------------
-  ! Gather the mechanism-ordered species array from the constituent-
-  ! ordered chemistry vmr workspace through the species map (CAM's
-  ! map2chm scan). H2O comes from the water vapor vmr; it has no
-  ! workspace slot because the host water vapor is a water species.
-  !-------------------------------------------------------------------
+  ! Gather mechanism-ordered VMR from the constituent-ordered workspace.
+  ! H2O has no workspace slot and is read from h2ovmr.
 !> \section arg_table_chem_vmr_gather_run Argument Table
 !! \htmlinclude chem_vmr_gather_run.html
   subroutine chem_vmr_gather_run( ncol, h2ovmr, vmr_ws, vmr, errmsg, errflg )
@@ -147,20 +114,10 @@ contains
 
   end subroutine chem_vmr_gather_run
 
-  !-------------------------------------------------------------------
-  ! Advance the mechanism-ordered species one physics step with the
-  ! active mechanism's generated solvers, as CAM's gas_phase_chemdr
-  ! does: the explicit (forward Euler) class first, then the implicit
-  ! class (Newton-Raphson backward Euler). Washout rates are zero
-  ! because the default NEU wet deposition is a separate tendency
-  ! scheme, and the explicit solver is applied at every level as CAM
-  ! does (ltrop = 0).
-  !
-  ! Outputs the implicit-class production and loss (vmr s-1, in the
-  ! solver's permuted class order) for the diagnostics and the H2SO4
-  ! change for MAM nucleation. Non-convergence is counted, not fatal:
-  ! CAM logs it and carries on.
-  !-------------------------------------------------------------------
+  ! Advance mechanism-ordered species by dt (explicit class, then implicit class).
+  ! In-solver washout (het_rates) is zero because NEU wet deposition runs as a
+  ! separate tendency scheme; explicit solver runs over all levels (ltrop = 0).
+  ! Outputs implicit-class prod/loss in solver class order and del_h2so4_gasprod.
 !> \section arg_table_chem_gas_phase_solver_init Argument Table
 !! \htmlinclude chem_gas_phase_solver_init.html
   subroutine chem_gas_phase_solver_init( amIRoot, iulog, errmsg, errflg )
@@ -208,7 +165,6 @@ contains
     character(len=*), intent(out)   :: errmsg
     integer,          intent(out)   :: errflg
 
-    ! the kernels dimension their work arrays with max(1, n), as CAM's driver does
     real(kind_phys), allocatable :: het_rates(:,:,:)
     real(kind_phys), allocatable :: extfrc_loc(:,:,:)
     real(kind_phys), allocatable :: prod_loc(:,:,:)
@@ -249,10 +205,6 @@ contains
        del_h2so4_gasprod(:,:) = 0._kind_phys
     end if
 
-    ! The explicit solver's prod/loss belong to the explicit class, whose
-    ! size is independent of the implicit class the diagnostics read, so it
-    ! gets its own buffers. CAM registers <species>_CHMP/_CHML for the
-    ! explicit class inside its exp_sol; that output is not ported yet.
     call mech%exp_sol( ncol, pver, mech%nspecies, mech%nrxt, nextfrc, nclsexp, vmr, rate, &
                        het_rates, extfrc_loc, dt, ltrop, prod_exp, loss_exp )
 
@@ -277,20 +229,9 @@ contains
 
   end subroutine chem_gas_phase_solver_run
 
-  !-------------------------------------------------------------------
-  ! Scatter the solved mechanism-ordered species back into the
-  ! constituent-ordered chemistry vmr workspace, whose later difference
-  ! unpack (chem_vmr_unpack) forms the constituent tendencies as CAM's
-  ! vmr2mmr does at the end of its driver.
-  !
-  ! H2O has no workspace slot: its tendency is formed here, as CAM
-  ! forms it, (adv_mass * vmr / mbar - q) * (1/dt), and accumulated
-  ! into the constituent tendency of the host water vapor. CAM's
-  ! negtrc zeroes a negative H2O vmr before that conversion; the
-  ! aerosol cluster between the solver and negtrc never touches H2O,
-  ! so the reset is applied here. CAM skips the water vapor tendency
-  ! under chem_rad_passive; that option is not exposed yet.
-  !-------------------------------------------------------------------
+  ! Scatter solved species back into the constituent-ordered VMR workspace.
+  ! H2O has no workspace slot, so negative values are zeroed and its MMR
+  ! tendency is accumulated directly into const_tend here.
 !> \section arg_table_chem_vmr_scatter_run Argument Table
 !! \htmlinclude chem_vmr_scatter_run.html
   subroutine chem_vmr_scatter_run( ncol, dt, q, mbar, vmr, vmr_ws, const_tend, errmsg, errflg )
@@ -334,12 +275,7 @@ contains
 
   end subroutine chem_vmr_scatter_run
 
-  !-------------------------------------------------------------------
-  ! Reset negative mixing ratios to zero in the solved slots of the
-  ! chemistry vmr workspace (CAM's negtrc, called after the aerosol
-  ! cluster and before the tendencies are formed). H2O is reset by
-  ! chem_vmr_scatter, where its tendency is formed.
-  !-------------------------------------------------------------------
+  ! Zero negative mixing ratios in solved workspace slots after the aerosol cluster.
 !> \section arg_table_chem_negtrc_run Argument Table
 !! \htmlinclude chem_negtrc_run.html
   subroutine chem_negtrc_run( ncol, num_q, vmr_slot_kind, vmr_ws, errmsg, errflg )

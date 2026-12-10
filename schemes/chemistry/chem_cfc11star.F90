@@ -1,28 +1,11 @@
-! CFC11STAR: the CFC11-equivalent radiation surrogate of CAM's
-! cfc11star.F90 (Francis Vitt). The radiative forcing of every minor
-! halogen the configuration carries is expressed as additional CFC11:
-! the mass mixing ratios of up to 14 halogen species, advected mechanism
-! constituents or prescribed (e.g. the HALONS climatology of
-! prescribed_oxidants), are summed weighted by their radiative forcing
-! relative to CFC11. When the lower-boundary file provides CFC11eq (the
-! CMIP convention of full-chemistry configurations), the column is
-! rescaled so the surface value matches the CFC11eq surface mixing ratio.
+! CFC11-equivalent halogen radiation surrogate (CFC11STAR).
 !
-! The result fills the non-advected CFC11STAR constituent registered
-! here, which the radiation maps through its rad_climate gas list
-! ('A:CFC11:CFC11STAR' in CAM terms; the CAM-SIMA rrtmgp_constituents
-! 'gas:provider' syntax), with no radiation-side code involved. CAM
-! serves the same sum through the pbuf field of the same name.
-!
-! Runs every timestep on the start-of-step constituents, where CAM runs
-! update_cfc11star in chem_timestep_init: after the lower-boundary
-! window advance (prescribe_lower_boundary_conditions timestep_init)
-! and after the prescribed-species refresh (prescribed_oxidants run,
-! CAM's tracer_cnst_adv), before the chemistry chain of the step.
-!
-! The scheme idles when the configuration carries none of the species,
-! as CAM's does (do_cfc11star): the CFC11STAR constituent then stays at
-! its initial zeros and must not be named in the radiation gas list.
+! Sums up to 14 minor halogen constituents weighted by their radiative forcing
+! relative to CFC11 into the non-advected CFC11STAR constituent for radiation.
+! When CFC11eq is provided by prescribe_lower_boundary_conditions, the column
+! is rescaled to match the CFC11eq surface mixing ratio. Runs after
+! prescribe_lower_boundary_conditions and prescribed_oxidants; idles if none
+! of the halogen species are present.
 module chem_cfc11star
   use ccpp_kinds, only: kind_phys
 
@@ -36,8 +19,6 @@ module chem_cfc11star
   character(len=16), parameter :: star_name = 'CFC11STAR'
 
   integer, parameter :: ncfcs = 14
-  ! species names double as constituent standard names (the mechanism
-  ! packages and prescribed_oxidants register them under these names)
   character(len=8), parameter :: species(ncfcs) = &
     (/ 'CFC11   ','CFC113  ','CFC114  ','CFC115  ','CCL4    ','CH3CCL3 ','CH3CL   ','HCFC22  ',&
        'HCFC141B','HCFC142B','CF2CLBR ','CF3BR   ','H2402   ','HALONS  ' /)
@@ -71,8 +52,7 @@ contains
       return
     end if
 
-    ! The molar mass is CFC11's mechanism value (adv_mass 137.367503),
-    ! as the field stands in for CFC11 in the radiation gas list.
+    ! Uses CFC11's molar mass since CFC11STAR stands in for CFC11 in radiation.
     call cfc11star_constituents(1)%instantiate( &
          std_name          = trim(star_name), &
          long_name         = 'CFC11-equivalent halogen sum for radiation', &
@@ -139,9 +119,7 @@ contains
 
     rel_rf(:) = cfc_rf(:) / cfc_rf(1)
 
-    ! The CFC11eq surface anchor is optional: full-chemistry lower
-    ! boundary lists carry it next to CFC11, simple-chemistry lists
-    ! use it instead of CFC11 (where chem_ghg_lower_bc claims it).
+    ! Optional CFC11eq surface anchor for rescaling.
     if (.not. lbc_initialized) then
       errmsg = subname // 'prescribe_lower_boundary_conditions must precede ' // &
                'chem_cfc11star in the suite'
@@ -188,8 +166,7 @@ contains
     real(kind_phys) :: scale_factor(ncol)
     integer         :: m, k
 
-    ! CAM cfc11star.F90 vmr-to-mmr factor for CFC11eq, kept verbatim
-    ! (not derived from the mechanism masses) for bit-for-bit parity
+    ! Fixed CFC11eq VMR-to-MMR ratio (MW_CFC11 / MW_dryair)
     real(kind_phys), parameter :: vmr2mmr = 137.35_kind_phys/28.97_kind_phys
 
     errmsg = ''
@@ -212,7 +189,7 @@ contains
       call history_out_field('CFC11EQ_LBC', cfc11eq_vmr(:ncol))
       call history_out_field('CFC11STAR0', cf11star(:ncol,:))
 
-      ! scale according to CAM's CFC11_eq
+      ! Rescale column to match CFC11eq at the surface.
       scale_factor(:ncol) = (vmr2mmr*cfc11eq_vmr(:ncol))/cf11star(:ncol,pver)
       do k = 1,pver
         cf11star(:ncol,k) = scale_factor(:ncol)*cf11star(:ncol,k)

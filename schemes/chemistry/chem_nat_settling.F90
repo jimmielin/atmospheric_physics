@@ -1,15 +1,9 @@
 module chem_nat_settling
 !---------------------------------------------------------------------
-! Gravitational settling of the HNO3 condensed in NAT particles and the
-! return of the condensed HNO3 and HCl to the gas phase after the
-! solver: CAM's gas_phase_chemdr after aero_model_gasaerexch, around
-! mo_aero_settling::strat_aer_settling (the large NAT mode only, CAM's
-! default without ALT_SETTL). CAM adds the condensed phases back to the
-! species array after the aerosol cluster; the cluster touches neither
-! HNO3 nor HCl, so the addition here, before the species array is
-! scattered to the constituents, is the same sum. Heights are CAM's
-! geopotential km above sea level. Active only when the stratospheric
-! aerosol scheme is (CAM's has_strato_chem).
+! Gravitational settling of HNO3 condensed in polar stratospheric NAT
+! particles (via mo_aero_settling::strat_aer_settling) and return of
+! condensed HNO3 and HCl to the gas-phase VMR array after the solver.
+! Active only for mechanisms with stratospheric heterogeneous chemistry.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -90,25 +84,16 @@ contains
 
     if( .not. active ) return
 
-    ! CAM's gas_phase_chemdr height transform: geopotential km above sea level
+    ! Geopotential height above sea level [km]
     zsurf(:ncol) = rga * phis(:ncol)
     do k = 1,pver
        zmid(:ncol,k) = m2km * (zm(:ncol,k) + zsurf(:ncol))
     end do
 
-    !-----------------------------------------------------------------------
-    !         ... aerosol settling
-    !             settle hno3(2) using radius large nat
-    !             Source: mo_gas_phase_chemdr.F90, strat_aer_settling call
-    !-----------------------------------------------------------------------
     call strat_aer_settling( invariants(:ncol,:,mech%indexm), pmid(:ncol,:), dt, zmid, temperature(:ncol,:), &
          hno3_cond_nat(:ncol,:), radius_nat(:ncol,:), ncol, pver, gravit, vel_nat(:ncol,:) )
 
-    !-----------------------------------------------------------------------
-    !	... reform total hno3 and hcl = gas + all condensed
-    !      NOTE: vmr for hcl and hno3 is gas-phase at this point.
-    !            hno3_cond(:,k,1) = STS; hno3_cond(:,k,2) = NAT
-    !-----------------------------------------------------------------------
+    ! Return condensed STS/NAT HNO3 and condensed HCl to total VMR.
     do k = 1,pver
        vmr(:ncol,k,hno3_ndx) = vmr(:ncol,k,hno3_ndx) + hno3_cond_sts(:ncol,k) &
             + hno3_cond_nat(:ncol,k)

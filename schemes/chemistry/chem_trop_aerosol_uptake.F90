@@ -1,17 +1,9 @@
 module chem_trop_aerosol_uptake
 !---------------------------------------------------------------------
-! Heterogeneous uptake rates of gases on the tropospheric aerosol, the
-! usr_*_aer block of CAM's mo_usrrxt: first-order loss of N2O5, NO3,
-! NO2, HO2, glyoxal and the organic nitrates on the wetted aerosol,
-! summed over the modes from the per-mode surface area and wet diameter
-! that aerosol_surface_area provides (CAM hetrxtrate:
-! rate = sum_l sfc_l / (0.5 dm_l/Dg + 4/(c gamma)); glyoxal uses the
-! free-molecular form 0.25 c gamma sfc). Mean molecular speeds, the
-! diffusion coefficient and the reaction probabilities are CAM's
-! literals. Reaction indices come from the mechanism's tag table, so a
-! tag absent from the mechanism is skipped; the sea-salt and halogen
-! variants of the *_slh mechanisms are not ported. Above the chemical
-! tropopause the surface area is zero and so are the rates, as in CAM.
+! Heterogeneous uptake rates of gases (N2O5, NO3, NO2, HO2, glyoxal,
+! organic nitrates) on wetted tropospheric aerosols, summed over modes
+! using per-mode surface area density and wet diameter from
+! aerosol_surface_area. Absent mechanism tags are skipped.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -37,7 +29,7 @@ module chem_trop_aerosol_uptake
   integer :: usr_NC4CH2OH_aer_ndx = 0
   logical :: has_uptake = .false.
 
-  ! Source: mo_usrrxt.F90 L851-869
+  ! Gas-phase diffusion coefficient and reactive uptake probabilities (gamma)
   real(kind_phys), parameter :: dg = 0.1_kind_phys            ! mole diffusion =0.1 cm2/s (Dentener, 1993)
   real(kind_phys), parameter :: gamma_n2o5 = 0.02_kind_phys         ! JPL19
   real(kind_phys), parameter :: gamma_ho2  = 0.10_kind_phys         ! Gaubert et al., https://doi.org/10.5194/acp-20-14617-2020
@@ -82,7 +74,6 @@ contains
     usr_NC4CHO_aer_ndx   = mech%rxt_ndx( 'usr_NC4CHO_aer' )
     usr_NC4CH2OH_aer_ndx = mech%rxt_ndx( 'usr_NC4CH2OH_aer' )
 
-    ! CAM mo_usrrxt guard on the hydrolysis block
     has_uptake = usr_NO2_aer_ndx > 0 .or. usr_NO3_aer_ndx > 0 .or. usr_N2O5_aer_ndx > 0 &
             .or. usr_HO2_aer_ndx > 0 .or. usr_GLYOXAL_aer_ndx > 0 &
             .or. usr_ISOPNITA_aer_ndx > 0 .or. usr_ISOPNITB_aer_ndx > 0 .or. usr_ONITR_aer_ndx > 0 &
@@ -118,19 +109,16 @@ contains
     if( .not. has_uptake ) return
 
     level_loop : do k = 1, pver
-      ! Source: mo_usrrxt.F90 L1170-1171
       sqrt_t(:)    = sqrt( temperature(:ncol,k) )
       sqrt_t_58(:) = sqrt( temperature(:ncol,k) / 58.0_kind_phys )
 
-      ! hydrolysis reactions on wetted aerosols
-      ! Source: mo_usrrxt.F90 L1973-2200 (the mechanism tags present in the target set)
       long_loop : do i = 1, ncol
 
         c_n2o5 = 1.40e3_kind_phys * sqrt_t(i)         ! mean molecular speed of n2o5
         c_no3  = 1.85e3_kind_phys * sqrt_t(i)         ! mean molecular speed of no3
         c_no2  = 2.15e3_kind_phys * sqrt_t(i)         ! mean molecular speed of no2
         c_ho2  = 2.53e3_kind_phys * sqrt_t(i)         ! mean molecular speed of ho2
-        c_glyoxal = 1.455e4_kind_phys * sqrt_t_58(i)  ! mean molecular speed of ho2
+        c_glyoxal = 1.455e4_kind_phys * sqrt_t_58(i)  ! mean molecular speed of glyoxal
         c_isopnita = 1.20e3_kind_phys * sqrt_t(i)         ! mean molecular speed of isopnita
         c_isopnitb = 1.20e3_kind_phys * sqrt_t(i)         ! mean molecular speed of isopnitb
         c_onitr    = 1.20e3_kind_phys * sqrt_t(i)         ! mean molecular speed of onitr
@@ -203,7 +191,6 @@ contains
 
   end subroutine chem_trop_aerosol_uptake_run
 
-  ! Source: mo_usrrxt.F90 hetrxtrate, verbatim (sum over the modes)
   function hetrxtrate( sfc, dm_aer, dg_gas, c_gas, gamma_gas ) result(rate)
     real(kind_phys), intent(in) :: sfc(:)
     real(kind_phys), intent(in) :: dm_aer(:)
@@ -222,7 +209,6 @@ contains
     rate = sum(rxt)
   end function hetrxtrate
 
-  ! Source: mo_usrrxt.F90 hetrxtrate_gly, verbatim
   function hetrxtrate_gly( sfc, c_gas, gamma_gas ) result(rate)
     real(kind_phys), intent(in) :: sfc(:)
     real(kind_phys), intent(in) :: c_gas

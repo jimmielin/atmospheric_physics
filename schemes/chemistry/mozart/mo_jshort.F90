@@ -3,26 +3,14 @@
 #endif
 #define USE_BDE
 
-!-----------------------------------------------------------------------
-! Ported from CAM: src/chemistry/mozart/mo_jshort.F90 (e2fe49554)
-! Adapted for CAM-SIMA (CCPP framework).
-! See "MOD for CAM-SIMA:" comments for changes.
-!-----------------------------------------------------------------------
       module mo_jshort
 
-      use ccpp_kinds,        only : r8 => kind_phys   ! MOD for CAM-SIMA: ccpp_kinds instead of shr_kind_mod
-! MOD for CAM-SIMA: removed use physconst (pi was unused; rearth is stored at init)
-! MOD for CAM-SIMA: removed use mo_constants (d2r derived from the host pi at init)
-! MOD for CAM-SIMA: removed use cam_abortutils (errmsg/errflg returns instead of endrun)
-! MOD for CAM-SIMA: removed use cam_logfile and spmd_utils (iulog and amIRoot stored at init)
-! MOD for CAM-SIMA: removed use ppgrid (pver stored at init)
-! MOD for CAM-SIMA: removed use phys_control (no WACCM-X mode in CAM-SIMA, see waccmx below)
+      use ccpp_kinds,        only : r8 => kind_phys
 
       implicit none
 
       interface jshort
          module procedure jshort_photo
-! MOD for CAM-SIMA: jshort_hrates (WACCM short-wavelength heating rates) not ported
       end interface
 
       private
@@ -79,15 +67,11 @@
       real(r8), parameter :: lno2_llimit = 38._r8 ! ln(NO2) lower limit
       real(r8), parameter :: lno2_ulimit = 56._r8 ! ln(NO2) upper limit
 
-      ! MOD for CAM-SIMA: host facts CAM takes from modules, stored by jshort_init
-      integer  :: pver    = 0        ! model vertical levels (ppgrid)
-      integer  :: iulog   = 6        ! log unit (cam_logfile)
-      logical  :: amIRoot = .false.  ! masterproc (spmd_utils)
-      real(r8) :: d2r     = 0._r8    ! degrees to radians, CAM's mo_constants expression from the host pi
-      real(r8) :: rearth  = 0._r8    ! radius of the earth (m), physconst
-      ! CAM-SIMA has no WACCM-X configuration, so the exponential-tail scale
-      ! height and the out-of-range cross-section fill follow CAM's
-      ! non-WACCM-X branch (CAM: waccmx_is('ionosphere') .or. waccmx_is('neutral')).
+      integer  :: pver    = 0
+      integer  :: iulog   = 6
+      logical  :: amIRoot = .false.
+      real(r8) :: d2r     = 0._r8    ! degrees to radians
+      real(r8) :: rearth  = 0._r8    ! radius of the earth (m)
       logical, parameter :: waccmx = .false.
 
       contains
@@ -100,7 +84,7 @@
 !------------------------------------------------------------------------------
 
       use mo_util,               only : rebin
-      use solar_irradiance_data, only : data_etf => sol_etf   ! MOD for CAM-SIMA: the host solar scheme's photon flux
+      use solar_irradiance_data, only : data_etf => sol_etf
 
       implicit none
 
@@ -109,17 +93,17 @@
 !------------------------------------------------------------------------------
       character(len=*), intent(in) :: xs_coef_file, xs_short_file
       integer, intent(inout)       :: sht_indexer(:)
-      real(r8), intent(in)         :: wl_edges(:)     ! MOD for CAM-SIMA: solar data wavelength bin edges (nm), size nbins+1
-      integer,  intent(in)         :: nbins_in        ! MOD for CAM-SIMA: number of solar data bins
-      integer,  intent(in)         :: pver_in         ! MOD for CAM-SIMA: model vertical levels
-      real(r8), intent(in)         :: pi              ! MOD for CAM-SIMA: host pi
-      real(r8), intent(in)         :: rearth_in       ! MOD for CAM-SIMA: host radius of the earth (m)
-      logical,  intent(in)         :: amIRoot_in      ! MOD for CAM-SIMA: replaces masterproc
-      integer,  intent(in)         :: iulog_in        ! MOD for CAM-SIMA: replaces cam_logfile
-      integer,  intent(in)         :: mpicom          ! MOD for CAM-SIMA: MPI communicator
-      integer,  intent(in)         :: mpi_root_id     ! MOD for CAM-SIMA: MPI root rank id
-      character(len=*), intent(out) :: errmsg         ! MOD for CAM-SIMA: CCPP error message
-      integer,  intent(out)         :: errflg         ! MOD for CAM-SIMA: CCPP error flag
+      real(r8), intent(in)         :: wl_edges(:)     ! solar data wavelength bin edges (nm), size nbins+1
+      integer,  intent(in)         :: nbins_in        ! number of solar data bins
+      integer,  intent(in)         :: pver_in         ! model vertical levels
+      real(r8), intent(in)         :: pi
+      real(r8), intent(in)         :: rearth_in       ! radius of the earth (m)
+      logical,  intent(in)         :: amIRoot_in
+      integer,  intent(in)         :: iulog_in
+      integer,  intent(in)         :: mpicom
+      integer,  intent(in)         :: mpi_root_id
+      character(len=*), intent(out) :: errmsg
+      integer,  intent(out)         :: errflg
 
       errmsg = ''
       errflg = 0
@@ -208,9 +192,7 @@
 !   Modified by S. Walters, 4/2/2003
 !=============================================================================
 
-      use chem_mechanism_mod, only : mech   ! MOD for CAM-SIMA: tag and alias tables from the descriptor
-! MOD for CAM-SIMA: removed use ioFileMod (full paths passed in), error_messages (inline checks),
-!                   pio and cam_pio_utils: the root rank reads with netcdf and broadcasts, as mo_jlong
+      use chem_mechanism_mod, only : mech
       use netcdf, only : nf90_open, nf90_nowrite, nf90_noerr, nf90_inq_dimid, nf90_inquire_dimension, &
                          nf90_inq_varid, nf90_get_var, nf90_close
       use mpi,    only : MPI_INTEGER, MPI_DOUBLE_PRECISION, MPI_CHARACTER, MPI_MAX, MPI_IN_PLACE
@@ -221,10 +203,10 @@
 !------------------------------------------------------------------------------
       integer, intent(inout)       :: sht_indexer(:)
       character(len=*), intent(in) :: xs_short_file
-      integer, intent(in)          :: mpicom          ! MOD for CAM-SIMA
-      integer, intent(in)          :: mpi_root_id     ! MOD for CAM-SIMA
-      character(len=*), intent(out) :: errmsg         ! MOD for CAM-SIMA
-      integer, intent(out)          :: errflg         ! MOD for CAM-SIMA
+      integer, intent(in)          :: mpicom
+      integer, intent(in)          :: mpi_root_id
+      character(len=*), intent(out) :: errmsg
+      integer, intent(out)          :: errflg
 
 !------------------------------------------------------------------------------
 !       ... local variables
@@ -354,7 +336,7 @@
 
       subroutine read_crs_file
 !------------------------------------------------------------------------------
-!       ... CAM's get_crs read sequence on the root rank
+!       ... read cross sections on the root rank
 !------------------------------------------------------------------------------
       integer :: i, m, ndx
       integer :: varid, dimid
@@ -494,18 +476,16 @@
 !           cross-sections
 !-------------------------------------------------------------
 
-! MOD for CAM-SIMA: removed use ioFileMod (full path passed in) and units (newunit);
-!                   the root rank reads the text file and broadcasts the coefficients
       use mpi, only : MPI_INTEGER, MPI_DOUBLE_PRECISION, MPI_CHARACTER
 
 !------------------------------------------------------------------------------
 !    ... Dummy arguments
 !------------------------------------------------------------------------------
       character(len=*), intent(in) :: xs_coef_file
-      integer, intent(in)          :: mpicom          ! MOD for CAM-SIMA
-      integer, intent(in)          :: mpi_root_id     ! MOD for CAM-SIMA
-      character(len=*), intent(out) :: errmsg         ! MOD for CAM-SIMA
-      integer, intent(out)          :: errflg         ! MOD for CAM-SIMA
+      integer, intent(in)          :: mpicom
+      integer, intent(in)          :: mpi_root_id
+      character(len=*), intent(out) :: errmsg
+      integer, intent(out)          :: errflg
 
 !-------------------------------------------------------------
 !     ... Local variables
@@ -642,19 +622,17 @@
 !---------------------------------------------------------------
 
       use mo_util,               only : rebin
-      use solar_irradiance_data, only : data_etf => sol_etf   ! MOD for CAM-SIMA
+      use solar_irradiance_data, only : data_etf => sol_etf
 
       implicit none
 
-      integer,  intent(in) :: nbins_in      ! MOD for CAM-SIMA: number of solar data bins
-      real(r8), intent(in) :: wl_edges(:)   ! MOD for CAM-SIMA: solar data wavelength bin edges (nm)
+      integer,  intent(in) :: nbins_in      ! number of solar data bins
+      real(r8), intent(in) :: wl_edges(:)   ! solar data wavelength bin edges (nm)
 
       call rebin( nbins_in, nw,      wl_edges, we,    data_etf, etfphot )
       call rebin( nbins_in, nw_ms93, wl_edges, we_ms, data_etf, etfphot_ms93 )
 
       end subroutine jshort_timestep_init
-
-! MOD for CAM-SIMA: jshort_hrates (WACCM short-wavelength heating rates) not ported
 
       subroutine jshort_photo( nlev, zen, n2cc, o2cc, o3cc, &
                                nocc, tlev, zkm, jo2_sht, jno_sht, jsht, errmsg, errflg )
@@ -713,8 +691,6 @@
 !   Created by Doug Kinnison, 3/14/2002                                        !
 !==============================================================================!
 
-! MOD for CAM-SIMA: removed use error_messages (inline allocation checks)
-
 	implicit none
 
 	integer, parameter :: branch	  = 2       ! two photolysis pathways for JO2
@@ -734,8 +710,8 @@
 	real(r8), intent(out)   :: jo2_sht(nlev,branch) ! JO2, sec-1, <200nm
 	real(r8), intent(out)   :: jno_sht(nlev)        ! JNO, sec-1, SRB
 	real(r8), intent(out)   :: jsht(:,:)	        ! Additional J's
-        character(len=*), intent(out) :: errmsg         ! MOD for CAM-SIMA
-        integer, intent(out)          :: errflg         ! MOD for CAM-SIMA
+        character(len=*), intent(out) :: errmsg
+        integer, intent(out)          :: errflg
 
 !------------------------------------------------------------------------------
 !     ... local variables
@@ -991,8 +967,6 @@
 !   Original: Taken By Doug Kinnison from Sasha Madronich, TUV Code, V4.1a,   !
 !             on 1/1/02                                                       !
 !=============================================================================!
-
-! MOD for CAM-SIMA: removed use physconst (rearth is a module variable set at init)
 
       implicit none
 
@@ -1317,8 +1291,8 @@
       real(r8), intent (in)   :: tlev(nlev)
       real(r8), intent (out)  :: tsrb(nlev,nsrbtuv)
       real(r8), intent (out)  :: xscho2(nlev,nsrbtuv)
-      character(len=*), intent(out) :: errmsg       ! MOD for CAM-SIMA
-      integer, intent(out)          :: errflg       ! MOD for CAM-SIMA
+      character(len=*), intent(out) :: errmsg
+      integer, intent(out)          :: errflg
 
 !------------------------------------------------------------------------------
 !     ... Local variables
@@ -1470,8 +1444,8 @@
       real(r8), intent(in)  :: x
       real(r8), intent(in)  :: t
       real(r8), intent(out) :: xs(nsrbtuv)
-      character(len=*), intent(out) :: errmsg       ! MOD for CAM-SIMA
-      integer, intent(out)          :: errflg       ! MOD for CAM-SIMA
+      character(len=*), intent(out) :: errmsg
+      integer, intent(out)          :: errflg
 
 !-------------------------------------------------------------
 !	... Local variables
@@ -1499,8 +1473,8 @@
 !-------------------------------------------------------------
       real(r8), intent(in)  :: x
       real(r8), intent(out) :: a(nsrbtuv), b(nsrbtuv)
-      character(len=*), intent(out) :: errmsg       ! MOD for CAM-SIMA
-      integer, intent(out)          :: errflg       ! MOD for CAM-SIMA
+      character(len=*), intent(out) :: errmsg
+      integer, intent(out)          :: errflg
 
 !-------------------------------------------------------------
 !	... Local variables
@@ -1731,8 +1705,8 @@
       !----------------------------------------------------------------
       subroutine check_o2_col( o2cc, errmsg, errflg )
         real(r8), intent(in) :: o2cc(:) ! o2 conc (mol/cm^3)
-        character(len=*), intent(out) :: errmsg       ! MOD for CAM-SIMA
-        integer, intent(out)          :: errflg       ! MOD for CAM-SIMA
+        character(len=*), intent(out) :: errmsg
+        integer, intent(out)          :: errflg
 
         errmsg = ''
         errflg = 0

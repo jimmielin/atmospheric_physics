@@ -8,18 +8,9 @@
 !
 module gas_wetdep_neu
 !
-! Portable science core of the Neu & Prather gas-phase wet removal
-! scheme, extracted verbatim from mo_neu_wetdep.F90.  The CAM host
-! layer (gas_wetdep_opts namelist, constituent resolution, pbuf/state
-! marshaling, history output) remains in mo_neu_wetdep.F90.  Host data
-! (deposition list, effective Henry's law table from the deposition
-! data file, constituent maps) enters through gas_wetdep_neu_init
-! arguments and run arguments.
+! Neu & Prather gas-phase wet removal science core.
 !
   use ccpp_kinds,       only : kind_phys
-  ! portable code has no log unit or rank information: debug prints
-  ! (compile-time disabled via the debug parameter below) go to stdout
-  ! on all ranks
   use iso_fortran_env,  only : iulog => output_unit
 !
   implicit none

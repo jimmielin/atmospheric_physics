@@ -1,8 +1,7 @@
-! Save the deep-convective precipitation evaporation rate (prec_evap_dp,
-! CAM's NEVAPR_DPCU) for aerosol wet removal (aero_convproc_ccpp,
-! aero_wetdep_ccpp). Because zm_conv_evap returns all evaporated deep
-! precipitation as its water-vapor tendency, copying that tendency immediately
-! after zm_conv_evap recovers the evaporation rate.
+! Save the deep-convective precipitation evaporation rate (prec_evap_dp)
+! for aerosol wet removal (aero_convproc_ccpp, aero_wetdep_ccpp). Because
+! zm_conv_evap returns all evaporated deep precipitation as its water-vapor
+! tendency, copying that tendency immediately after zm_conv_evap recovers it.
 !
 ! TODO: Export prec_evap_dp directly from zm_conv_evap (deferred during the
 ! CESM3 interface freeze) and delete this shim; until then, this scheme must

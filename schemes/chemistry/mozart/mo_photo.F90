@@ -1,24 +1,10 @@
-!-----------------------------------------------------------------------
-! Ported from CAM: src/chemistry/mozart/mo_photo.F90 (e2fe49554)
-! Adapted for CAM-SIMA (CCPP framework).
-! See "MOD for CAM-SIMA:" comments for changes. Not ported: photo_register
-! and the WACCM-X ionization rates (pbuf), jeuv and the background
-! ionization (do_jeuv stays false), the history output.
-!-----------------------------------------------------------------------
 module mo_photo
   !----------------------------------------------------------------------
   !	... photolysis interp table and related arrays
   !----------------------------------------------------------------------
 
-  use ccpp_kinds,       only : r8 => kind_phys   ! MOD for CAM-SIMA: ccpp_kinds instead of shr_kind_mod
-! MOD for CAM-SIMA: removed use ppgrid (pver stored at init; no chunks)
-! MOD for CAM-SIMA: removed use cam_abortutils (errmsg/errflg returns instead of endrun)
-! MOD for CAM-SIMA: removed use mo_constants (r2d, d2r derived from the host pi at init)
-! MOD for CAM-SIMA: removed use ref_pres (num_pr_lev, ptop_ref passed to photo_inti)
-! MOD for CAM-SIMA: removed use pio, cam_pio_utils (the root rank reads with netcdf and broadcasts)
-! MOD for CAM-SIMA: removed use spmd_utils, cam_logfile (amIRoot, iulog stored at init)
-! MOD for CAM-SIMA: removed use solar_parms_data (no jeuv)
-  use chem_mechanism_mod, only : mech   ! MOD for CAM-SIMA: mechanism tables from the descriptor
+  use ccpp_kinds,       only : r8 => kind_phys
+  use chem_mechanism_mod, only : mech
 
   implicit none
 
@@ -28,12 +14,11 @@ module mo_photo
   public :: set_ub_col
   public :: setcol
   public :: photo_timestep_init
-! MOD for CAM-SIMA: photo_register not ported (pbuf)
 
   save
 
   real(r8), parameter :: kg2g = 1.e3_r8
-  integer :: pverm = 0    ! MOD for CAM-SIMA: pver - 1, set at init
+  integer :: pverm = 0
 
   integer ::  jno_ndx
   integer ::  jonitr_ndx
@@ -43,7 +28,6 @@ module mo_photo
   integer ::  n2_ndx, no_ndx, o2_ndx, o_ndx
   integer, allocatable :: lng_indexer(:)
   integer, allocatable :: sht_indexer(:)
-! MOD for CAM-SIMA: euv_indexer not ported (no jeuv)
 
   integer              :: ki
   integer              :: last
@@ -53,7 +37,7 @@ module mo_photo
   real(r8)                 :: dels
   real(r8), allocatable    :: days(:)
   real(r8), allocatable    :: levs(:)
-  real(r8), allocatable    :: o2_exo_coldens(:,:,:)   ! MOD for CAM-SIMA: (n_exo_levs,ncols,ntimes), no chunk dimension
+  real(r8), allocatable    :: o2_exo_coldens(:,:,:)   ! (n_exo_levs,ncols,ntimes)
   real(r8), allocatable    :: o3_exo_coldens(:,:,:)
   logical              :: o_is_inv
   logical              :: o2_is_inv
@@ -74,32 +58,18 @@ module mo_photo
 
   integer :: jppi_ndx, jepn1_ndx, jepn2_ndx, jepn3_ndx, jepn4_ndx, jepn6_ndx
   integer :: jepn7_ndx, jpni1_ndx, jpni2_ndx, jpni3_ndx, jpni4_ndx, jpni5_ndx
-  logical :: do_jeuv = .false.    ! MOD for CAM-SIMA: jeuv not ported, never set
+  logical :: do_jeuv = .false.
   logical :: do_jshort = .false.
-! MOD for CAM-SIMA: ion_rates_idx not ported (pbuf)
 
-  ! MOD for CAM-SIMA: host facts CAM takes from modules, stored by photo_inti
   integer  :: pver     = 0
   integer  :: iulog    = 6
   logical  :: amIRoot  = .false.
   real(r8) :: ptop_ref = 0._r8    ! reference pressure at the model top (Pa)
-  ! Degree-radian conversions, CAM's mo_constants expressions evaluated from the host pi
-  real(r8) :: r2d = 0._r8
-  real(r8) :: d2r = 0._r8
+  real(r8) :: r2d = 0._r8         ! radians to degrees
+  real(r8) :: d2r = 0._r8         ! degrees to radians
 
 contains
 
-
-  !----------------------------------------------------------------------
-  !----------------------------------------------------------------------
-  ! MOD for CAM-SIMA: photo_register not ported (WACCM-X ionization rates in pbuf)
-  !----------------------------------------------------------------------
-
-  !----------------------------------------------------------------------
-  !----------------------------------------------------------------------
-  ! MOD for CAM-SIMA: photon_file, electron_file (jeuv) dropped; the solar
-  !                   spectrum bins, the column latitudes, the reference top
-  !                   pressure and the host constants come in as arguments
   subroutine photo_inti( xs_coef_file, xs_short_file, xs_long_file, rsf_file, &
        exo_coldens_file, maxzen, wl_edges, nbins_solar, pver_in, ncols, lats, &
        ptop_ref_in, num_pr_lev, pi, rearth, amIRoot_in, iulog_in, mpicom, mpi_root_id, &
@@ -108,8 +78,6 @@ contains
     !	... initialize photolysis module
     !----------------------------------------------------------------------
 
-! MOD for CAM-SIMA: removed use interpolate_data, chem_mods, time_manager, ioFileMod,
-!                   mo_chem_utls, mo_jeuv, phys_grid, solar_irrad_data, photo_bkgrnd, cam_history
     use mo_jlong,      only : jlong_init
     use mo_jshort,     only : jshort_init
 
@@ -124,21 +92,21 @@ contains
     ! waccm
     character(len=*), intent(in) :: xs_coef_file
     character(len=*), intent(in) :: xs_short_file
-    real(r8), intent(in)         :: wl_edges(:)        ! MOD for CAM-SIMA: solar spectrum bin edges (nm)
-    integer,  intent(in)         :: nbins_solar        ! MOD for CAM-SIMA: number of solar spectrum bins
-    integer,  intent(in)         :: pver_in            ! MOD for CAM-SIMA: vertical levels
-    integer,  intent(in)         :: ncols              ! MOD for CAM-SIMA: columns on this task
-    real(r8), intent(in)         :: lats(:)            ! MOD for CAM-SIMA: column latitudes (radians)
-    real(r8), intent(in)         :: ptop_ref_in        ! MOD for CAM-SIMA: reference model top pressure (Pa)
-    integer,  intent(in)         :: num_pr_lev         ! MOD for CAM-SIMA: pure pressure levels at the top
-    real(r8), intent(in)         :: pi                 ! MOD for CAM-SIMA: host pi
-    real(r8), intent(in)         :: rearth             ! MOD for CAM-SIMA: host radius of the earth (m)
-    logical,  intent(in)         :: amIRoot_in         ! MOD for CAM-SIMA: replaces masterproc
-    integer,  intent(in)         :: iulog_in           ! MOD for CAM-SIMA: replaces cam_logfile
-    integer,  intent(in)         :: mpicom             ! MOD for CAM-SIMA: MPI communicator
-    integer,  intent(in)         :: mpi_root_id        ! MOD for CAM-SIMA: MPI root rank id
-    character(len=*), intent(out) :: errmsg            ! MOD for CAM-SIMA: CCPP error message
-    integer,  intent(out)         :: errflg            ! MOD for CAM-SIMA: CCPP error flag
+    real(r8), intent(in)         :: wl_edges(:)        ! solar spectrum bin edges (nm)
+    integer,  intent(in)         :: nbins_solar        ! number of solar spectrum bins
+    integer,  intent(in)         :: pver_in            ! vertical levels
+    integer,  intent(in)         :: ncols              ! columns on this task
+    real(r8), intent(in)         :: lats(:)            ! column latitudes (radians)
+    real(r8), intent(in)         :: ptop_ref_in        ! reference model top pressure (Pa)
+    integer,  intent(in)         :: num_pr_lev         ! pure pressure levels at the top
+    real(r8), intent(in)         :: pi
+    real(r8), intent(in)         :: rearth             ! radius of the earth (m)
+    logical,  intent(in)         :: amIRoot_in
+    integer,  intent(in)         :: iulog_in
+    integer,  intent(in)         :: mpicom
+    integer,  intent(in)         :: mpi_root_id
+    character(len=*), intent(out) :: errmsg
+    integer,  intent(out)         :: errflg
 
     !----------------------------------------------------------------------
     !	... local variables
@@ -147,7 +115,6 @@ contains
     integer           :: ndx
     integer           :: spc_ndx
     real(r8)              :: pinterp
-! MOD for CAM-SIMA: the exo coldens file read moved to read_exo_coldens
     real(r8), parameter :: trop_thrshld = 1._r8 ! Pa
 
     errmsg = ''
@@ -178,8 +145,6 @@ contains
     ! jeuv_1,,, jeuv_25 --> need euv calculations --> must be waccm
     ! how to determine if shrt calc is needed ?? -- use top level pressure => waccm = true ? false
 
-! MOD for CAM-SIMA: the has_spectrum check lives in jlong_init (sol_etf allocated)
-
     !----------------------------------------------------------------------
     !	... allocate indexers
     !----------------------------------------------------------------------
@@ -199,7 +164,6 @@ contains
        return
     end if
     sht_indexer(:) = 0
-! MOD for CAM-SIMA: euv_indexer not ported (no jeuv)
 
     jno_ndx     = mech%rxt_ndx( 'jno' )
     jo2_a_ndx   = mech%rxt_ndx( 'jo2_a' )
@@ -274,8 +238,6 @@ contains
     end if
 
     do_jshort = o_ndx>0 .and. o2_ndx>0 .and. (o3_ndx>0.or.o3_inv_ndx>0) .and. n2_ndx>0 .and. no_ndx>0
-
-! MOD for CAM-SIMA: jeuv_init, photo_bkgrnd_init and the Qbkgnd history fields not ported
 
     !----------------------------------------------------------------------
     !	... call module initializers
@@ -389,8 +351,6 @@ contains
        !-----------------------------------------------------------------------
        !	... read the exo coldens file and interpolate to the columns
        !-----------------------------------------------------------------------
-       ! MOD for CAM-SIMA: CAM's inline pio read and per-chunk lininterp
-       !                   became read_exo_coldens (netcdf on the root rank)
        call read_exo_coldens( exo_coldens_file, ncols, lats, mpicom, mpi_root_id, &
                               errmsg, errflg )
        if( errflg /= 0 ) return
@@ -431,14 +391,13 @@ contains
 
   subroutine read_exo_coldens( filename, ncols, lats, mpicom, mpi_root_id, errmsg, errflg )
     !-----------------------------------------------------------------------
-    !	... read the monthly zonal-mean exo column densities (CAM photo_inti)
-    !           on the root task, broadcast, and interpolate in latitude to
-    !           this task's columns
+    !	... read monthly zonal-mean exo column densities on root, broadcast,
+    !           and interpolate in latitude to this task's columns
     !-----------------------------------------------------------------------
     use netcdf, only : nf90_open, nf90_nowrite, nf90_noerr, nf90_inq_dimid, &
                        nf90_inquire_dimension, nf90_inq_varid, nf90_get_var, nf90_close
     use mpi,    only : MPI_INTEGER, MPI_DOUBLE_PRECISION
-    use chem_interp_utils, only : lat_interp_init   ! MOD for CAM-SIMA: CAM's lininterp_init, method 1
+    use chem_interp_utils, only : lat_interp_init
 
     character(len=*), intent(in)  :: filename
     integer,          intent(in)  :: ncols
@@ -576,11 +535,8 @@ contains
 
   real(r8) function calday_noleap( mmdd )
     !-----------------------------------------------------------------------
-    !	... day of year of a mmdd date at 0Z on the 365-day calendar
-    !           (CAM get_calday with tod = 0; 1.0 is 0Z on Jan 1).
-    !           CAM's get_calday follows the model calendar; the exo column
-    !           time weights would shift by a day from March on under a
-    !           Gregorian calendar, which the chemistry compsets do not use.
+    !	... day of year of a mmdd date at 0Z on a 365-day calendar
+    !           (1.0 = Jan 1 0Z). Assumes a no-leap calendar.
     !-----------------------------------------------------------------------
     integer, intent(in) :: mmdd
 
@@ -601,7 +557,6 @@ contains
 !   	... table photorates for wavelengths > 200nm
 !-----------------------------------------------------------------
 
-! MOD for CAM-SIMA: removed use chem_mods, mo_jeuv, physics_buffer, photo_bkgrnd, cam_history, infnan
     use mo_jshort,   only : nsht => nj, jshort
     use mo_jlong,    only : nlng => numj, jlong
 
@@ -610,7 +565,6 @@ contains
 !-----------------------------------------------------------------
 !   	... dummy arguments
 !-----------------------------------------------------------------
-! MOD for CAM-SIMA: lchnk and pbuf dropped; the pcols-dimensioned arrays are ncol here
     integer,  intent(in)    :: ncol
     real(r8), intent(in)    :: esfact                       ! earth sun distance factor
     real(r8), intent(in)    :: vmr(ncol,pver,max(1,mech%nspecies)) ! vmr
@@ -626,8 +580,8 @@ contains
     real(r8), intent(in)    :: zint(ncol,pver)              ! interface height (km)
     real(r8), intent(in)    :: invariants(ncol,pver,max(1,mech%ninv)) ! invariant densities (molecules/cm^3)
     real(r8), intent(inout) :: photos(ncol,pver,mech%nphot) ! photodissociation rates (1/s)
-    character(len=*), intent(out) :: errmsg                 ! MOD for CAM-SIMA
-    integer,  intent(out)         :: errflg                 ! MOD for CAM-SIMA
+    character(len=*), intent(out) :: errmsg
+    integer,  intent(out)         :: errflg
 
 !-----------------------------------------------------------------
 !    	... local variables
@@ -649,8 +603,6 @@ contains
     real(r8) ::  cld_mult(pver)            ! clould multiplier
     real(r8), allocatable ::  lng_prates(:,:) ! photorates matrix (1/s)
     real(r8), allocatable ::  sht_prates(:,:) ! photorates matrix (1/s)
-! MOD for CAM-SIMA: euv_prates not ported
-
 
     real(r8), allocatable :: zarg(:)
     real(r8), allocatable :: tline(:)               ! vertical temperature array
@@ -662,12 +614,8 @@ contains
     real(r8), allocatable :: jno_sht(:)             ! no short photorate
     real(r8), allocatable :: jo2_sht(:,:)           ! o2 short photorate
 
-! MOD for CAM-SIMA: ionRates (pbuf) not ported
-
     integer :: n_jshrt_levs, p1, p2
     real(r8) :: ideltaZkm
-
-! MOD for CAM-SIMA: the background ionization rates (qbk*) are not ported
 
     errmsg = ''
     errflg = 0
@@ -701,7 +649,6 @@ contains
 !-----------------------------------------------------------------
 !	... allocate short, long temp arrays
 !-----------------------------------------------------------------
-! MOD for CAM-SIMA: euv_prates allocation not ported
 
     if (nsht>0) then
        allocate( sht_prates(n_jshrt_levs,nsht),stat=astat )
@@ -731,8 +678,6 @@ contains
           photos(:,k,m) = 0._r8
        end do
     end do
-
-! MOD for CAM-SIMA: the ionization rates pbuf field is not ported
 
     col_loop : do i = 1,ncol
        if (do_jshort) then
@@ -844,8 +789,6 @@ contains
              if( jo2_b_ndx > 0 ) photos(i,pver:1:-1,jo2_b_ndx) = jo2_sht(1:pver,1)
           endif
 
-! MOD for CAM-SIMA: the jeuv block is not ported (do_jeuv is never true)
-
           !-----------------------------------------------------------------
           !     ... compute eff_alb and cld_mult -- needs to be before jlong
           !-----------------------------------------------------------------
@@ -887,15 +830,9 @@ contains
              photos(i,:,jho2no2_ndx) = photos(i,:,jho2no2_ndx) + 1.e-5_r8*cld_mult(:)
           endif
 
-! MOD for CAM-SIMA: the WACCM-X photo-ionization rates (pbuf) are not ported
-
        end if daylight
 
-! MOD for CAM-SIMA: the background ionization (photo_bkgrnd_calc) is not ported
-
     end do col_loop
-
-! MOD for CAM-SIMA: the Qbkgnd history output is not ported
 
     if ( allocated(lng_prates) ) deallocate( lng_prates )
     if ( allocated(sht_prates) ) deallocate( sht_prates )
@@ -1053,14 +990,11 @@ contains
     !        ... set the column densities at the upper boundary
     !---------------------------------------------------------------
 
-! MOD for CAM-SIMA: removed use chem_mods (descriptor)
-
     implicit none
 
     !---------------------------------------------------------------
     !        ... dummy args
     !---------------------------------------------------------------
-! MOD for CAM-SIMA: lchnk dropped; the pcols-dimensioned arrays are ncol here
     real(r8), intent(in)    ::  ptop(ncol)                             ! top pressure (Pa)
     integer,  intent(in)    ::  ncol                                   ! number of columns in current chunk
     real(r8), intent(in)    ::  vmr(ncol,pver,mech%nspecies)           ! xported species vmr
@@ -1204,7 +1138,6 @@ contains
     integer, intent(in)     :: ncol                      ! no. of columns
     real(r8), intent(out)   :: o2_exo_col(ncol)          ! exo model o2 column density (molecules/cm^2)
     real(r8), intent(out)   :: o3_exo_col(ncol)          ! exo model o3 column density (molecules/cm^2)
-! MOD for CAM-SIMA: lchnk dropped
     real(r8)                :: ptop(ncol)                ! top pressure (Pa)
 
     !---------------------------------------------------------------
@@ -1260,8 +1193,6 @@ contains
     !     	... set the column densities
     !---------------------------------------------------------------
 
-! MOD for CAM-SIMA: removed use chem_mods (descriptor)
-
     implicit none
 
     !---------------------------------------------------------------
@@ -1298,7 +1229,6 @@ contains
   end subroutine setcol
 
   subroutine photo_timestep_init( calday, nbins_solar, wl_edges )
-! MOD for CAM-SIMA: removed use euvac, solar_euv_data (no jeuv)
     use mo_jshort,      only : jshort_timestep_init
     use mo_jlong,       only : jlong_timestep_init
 
@@ -1312,15 +1242,13 @@ contains
     !	... dummy arguments
     !-----------------------------------------------------------------------------
     real(r8), intent(in)    ::  calday                                   ! day of year at end of present time step
-    integer,  intent(in)    ::  nbins_solar      ! MOD for CAM-SIMA: solar spectrum bins for the etf rebin
-    real(r8), intent(in)    ::  wl_edges(:)      ! MOD for CAM-SIMA: solar spectrum bin edges (nm)
+    integer,  intent(in)    ::  nbins_solar      ! number of solar spectrum bins
+    real(r8), intent(in)    ::  wl_edges(:)      ! solar spectrum bin edges (nm)
 
     !-----------------------------------------------------------------------------
     !	... local variables
     !-----------------------------------------------------------------------------
     integer :: m
-
-! MOD for CAM-SIMA: the jeuv etf (euvac_set_etf) is not ported
 
     if( has_o2_col .or. has_o3_col ) then
        if( calday < days(1) ) then
@@ -1368,7 +1296,6 @@ contains
   !--------------------------------------------------------------------------
   !--------------------------------------------------------------------------
   subroutine set_xnox_photo( photos, ncol )
-! MOD for CAM-SIMA: removed use chem_mods (descriptor)
     implicit none
     integer, intent(in)     :: ncol
     real(r8), intent(inout) :: photos(ncol,pver,mech%nphot)   ! photodissociation rates (1/s)

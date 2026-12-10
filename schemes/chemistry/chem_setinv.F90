@@ -1,12 +1,9 @@
 module chem_setinv
 !---------------------------------------------------------------------
-! Invariant number densities of the gas-phase chemistry mechanism
-! (CAM's mo_setinv): total density M from pressure and temperature, N2
-! and O2 as fixed fractions of M (N2 from the O, O2 and H species when
-! the mechanism carries them), H2O from the water vapor vmr, and every
-! other invariant from its prescribed constituent's slot of the
-! chemistry vmr workspace, which CAM reads from tracer_cnst. An
-! invariant with no constituent provider is an init error.
+! Evaluate invariant number densities [molecules cm-3] for the active
+! chemistry mechanism: total density M from ideal gas law, N2 and O2
+! (fixed fractions of M, or N2 from O/O2/H when prognostic), H2O from
+! h2ovmr, and prescribed invariants from the chemistry VMR workspace.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -105,13 +102,10 @@ contains
     character(len=*), intent(out) :: errmsg
     integer,          intent(out) :: errflg
 
-    ! pressure in Pa must be multiplied by 10 to yield dyne cm-2
+    ! Pa -> dyne cm-2 conversion factor
     real(kind_phys), parameter :: Pa_xfac = 10._kind_phys
-    ! lower limit of the N2 mixing ratio (CAM mo_constants n2min)
-    real(kind_phys), parameter :: n2min = 1.e-36_kind_phys
-    ! Boltzmann constant in erg K-1, CAM's mo_constants expression from the
-    ! host value so M reproduces CAM bit-for-bit
-    real(kind_phys) :: boltz_cgs
+    real(kind_phys), parameter :: n2min = 1.e-36_kind_phys ! lower limit on N2 VMR
+    real(kind_phys) :: boltz_cgs                           ! Boltzmann constant [erg K-1]
     real(kind_phys) :: n2vmr(ncol)
     integer :: k, n
 

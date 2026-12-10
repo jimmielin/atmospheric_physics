@@ -1,9 +1,5 @@
-! History output of the lightning_nox scheme, CAM's mo_lightning addfld
-! and outfld set. The NO-production fields exist only when the production
-! is active (lght_no_prd_factor > 0), as in CAM; the flash-rate fields
-! are always present. CAM's NO_Lightning (the production as applied to
-! the NO external forcing) is output by chem_extfrc, which owns that
-! application.
+! History output for lightning_nox (flash-rate fields always; NO-production
+! fields only when lght_no_prd_factor > 0).
 module lightning_nox_diagnostics
    use ccpp_kinds, only: kind_phys
 

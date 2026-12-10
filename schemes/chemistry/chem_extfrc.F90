@@ -1,48 +1,18 @@
-! External forcing (elevated emissions) of chemistry constituents from
-! files, read and time-interpolated via the tracer_data host utility
-! (which handles altitude-coordinate file layouts internally) and
-! converted to constituent tendencies for apply_constituent_tendencies.
+! External forcing (elevated emissions) of chemistry constituents from files,
+! read and time-interpolated via tracer_data, plus lightning NO production.
 !
-! Source: CAM/src/chemistry/mozart/mo_extfrc.F90 (extfrc_inti,
-! extfrc_timestep_init, extfrc_set). Sector data is in molec/cm3/s, as in
-! CAM (no unit conversion on read). The lightning NO production of the
-! lightning_nox scheme joins the NO forcing slot here, as CAM's
-! mo_setext adds mo_lightning's prod_no after extfrc_set.
-!
-! Phases follow CAM: the datasets are advanced and interpolated to the
-! model grid in timestep_init, on the start-of-step state the dycore hands
-! to physics (CAM's extfrc_timestep_init runs in phys_timestep_init, after
-! the dynamics-physics coupling; CAM-SIMA calls the CCPP timestep_init
-! phase at the same point). The run phase only sums the sectors and forms
-! the forcing from the current state, as CAM's extfrc_set does. Altitude
-! coordinate files are regridded with the interface heights, so the
-! interpolation point matters for parity with CAM.
-!
-! Two output modes, selected by whether a chem_proc mechanism is active:
-! - solver mode: the summed forcing divided by the total density (the
-!   invariant M, as CAM's driver does) fills the mechanism-ordered
-!   forcing array in vmr/s, which the generated solver integrates as a
-!   production term; this is CAM's path and bit-for-bit with it. A
-!   forced species must be in the mechanism's external forcing list, as
-!   in CAM.
-! - tendency mode (no mechanism, the MICM provider): the equivalent
-!   instantaneous constituent tendency
-!     dmmr/dt = frcing/xhnm * mw/mwdry
-!   is accumulated into the shared constituent tendency array, with
-!   xhnm = 10*pmid/(boltz_cgs*T) [molec/cm3], the air number density
-!   expression of mo_setinv. Any registered constituent can take forcing;
-!   this mode is not bit-for-bit with CAM (decision D-HC1).
-! Unknown species abort, as in CAM.
-!
-! The ext_frc_specifier namelist entries name forcing files:
+! Namelist ext_frc_specifier entries take the form:
 !   'SPECIES -> FILEPATH' or 'SPECIES -> SCALEFACTOR*FILEPATH'
-! Files are sorted by filename so sources sum in a namelist-order-independent
-! order (CAM IndexSort); a per-file global attribute input_method overrides
-! ext_frc_type.
+! Files are sorted by filename for namelist-order-independent summation; a
+! per-file global attribute 'input_method' overrides ext_frc_type. Sector data
+! is in [molec cm-3 s-1].
 !
-! Order in the SDF: within the emissions block, immediately followed by
-! apply_constituent_tendencies (which applies and re-zeroes the shared
-! tendency array).
+! Datasets are advanced and vertically regridded in timestep_init on the
+! start-of-step state. In run, two output modes apply:
+! - Solver mode (active mechanism): sums file sectors (plus lightning prod_no
+!   in the NO slot) and divides by air number density M into extfrc [mol mol-1 s-1].
+! - Tendency mode (no mechanism): accumulates the equivalent dry-MMR tendency
+!   into const_tend [kg kg-1 s-1]; follow with apply_constituent_tendencies.
 module chem_extfrc
 
   use ccpp_kinds,  only: kind_phys
@@ -76,27 +46,19 @@ module chem_extfrc
   integer,                        public, protected :: n_frc_species = 0
   character(len=32), allocatable, public, protected :: frc_species_names(:)
   integer,           allocatable, public, protected :: frc_species_indices(:) ! CCPP constituent indices
-  real(kind_phys),   allocatable :: frc_species_mw(:)   ! molar mass [g mol-1] (= CAM adv_mass)
+  real(kind_phys),   allocatable :: frc_species_mw(:)   ! molar mass [g mol-1]
   integer,           allocatable :: frc_species_slot(:) ! mechanism forcing slot (solver mode)
   logical :: solver_mode = .false.
 
-  ! Dataset-forced species of the mechanism that no file forces: CAM
-  ! registers and writes their forcing diagnostics too, as zeros
+  ! Dataset-forced mechanism species without an input file (zero-filled in history)
   integer :: n_unforced = 0
   character(len=32), allocatable :: unforced_names(:)
 
-  ! Mechanism forcing slot of NO, the target of the lightning NO source
-  ! (CAM's setext adds mo_lightning's prod_no to the NO forcing before
-  ! the number-density division). Zero when the mechanism has no NO
-  ! external forcing. CAM also feeds WACCM's XNO; no mechanism here
-  ! carries it, so that path is not ported.
+  ! Mechanism forcing slot for NO (0 if mechanism has no NO external forcing)
   integer :: lightning_no_slot = 0
 
-  ! Physical constants in CAM's mo_constants form, derived at init from the
-  ! host values so the air number density and the column mass diagnostics
-  ! reproduce CAM bit-for-bit: Boltzmann in erg K-1, Avogadro per mol
-  real(kind_phys) :: boltz_cgs = 0._kind_phys
-  real(kind_phys) :: avogadro  = 0._kind_phys
+  real(kind_phys) :: boltz_cgs = 0._kind_phys ! Boltzmann constant [erg K-1]
+  real(kind_phys) :: avogadro  = 0._kind_phys ! Avogadro's number [molecules mol-1]
 
 contains
 
@@ -153,16 +115,12 @@ contains
     errmsg = ''
     errflg = 0
 
-    ! CAM mo_constants: boltz_cgs = boltz*1.e7, avogadro = avogad*1.e-3
     boltz_cgs = boltz * 1.e7_kind_phys
     avogadro  = avogad * 1.e-3_kind_phys
 
     solver_mode = chem_mechanism_is_active()
 
-    ! The lightning NO source applies with or without forcing files, so
-    ! resolve its slot and register its diagnostic before the no-files
-    ! return. CAM registers NO_Lightning for every mozart mechanism and
-    ! writes zeros when the mechanism has no NO forcing slot.
+    ! Resolve lightning NO forcing slot before the early return for no files.
     lightning_no_slot = 0
     if (solver_mode) then
       lightning_no_slot = mech%extfrc_ndx('NO')
@@ -196,13 +154,8 @@ contains
         xdbl = 1._kind_phys
       end if
 
-      ! Validate the species as CAM's extfrc_inti does.
-      ! Solver mode: it must be in the mechanism's external forcing list and
-      ! allow a dataset source (get_extfrc_ndx < 1 or .not. frc_from_dataset
-      ! is an endrun in CAM). The mechanism's H2O is the host water vapor,
-      ! registered under its own standard name, so a lookup by species name
-      ! would wrongly reject it here.
-      ! Tendency mode has no mechanism: the species must be a registered constituent.
+      ! Validate species: in solver mode it must be a dataset-forced mechanism
+      ! species (which also covers H2O, whose host constituent uses a different name).
       if (solver_mode) then
         idx = mech%extfrc_ndx(trim(spc_name))
         if (idx < 1) then
@@ -281,10 +234,6 @@ contains
         frc_species_names(n_frc_species) = forcings(m)%species
         forcings(m)%spc_slot = n_frc_species
         if (solver_mode) then
-          ! Mechanism species: the constituent comes through the species map
-          ! (H2O maps to the host water vapor) and the molar mass is CAM's
-          ! adv_mass, so the integrated-forcing diagnostics match CAM.
-          ! The forcing list membership was validated when parsing.
           m_spc = mech%spc_ndx(trim(forcings(m)%species))
           if (m_spc < 1) then
             errflg = 1
@@ -301,8 +250,6 @@ contains
           if (errflg /= 0) return
           call const_props(frc_species_indices(n_frc_species))%molar_mass(mw_kg, errflg, errmsg)
           if (errflg /= 0) return
-          ! kg/mol -> g/mol; bitwise CAM adv_mass by chem_molar_mass_kgmol
-          ! registration
           frc_species_mw(n_frc_species)   = mw_kg * 1.0e3_kind_phys
           frc_species_slot(n_frc_species) = 0
         end if
@@ -322,8 +269,7 @@ contains
            horiz_only, 'avg', 'kg/m2/s')
     end do
 
-    ! CAM extfrc_inti registers the fields for every dataset-forced species
-    ! of the mechanism, with or without a file
+    ! Register zero-filled diagnostics for dataset-forced species with no file
     n_unforced = 0
     if (solver_mode) then
       if (allocated(unforced_names)) deallocate(unforced_names)
@@ -406,8 +352,6 @@ contains
     errmsg = ''
     errflg = 0
 
-    ! Source: CAM extfrc_timestep_init. Advance every dataset in time and
-    ! regrid it to the start-of-step column (altitude files use zi and phis).
     do m = 1, n_frc_files
       call advance_trcdata(forcings(m)%fields, forcings(m)%file, &
                            pmid, pint, phis, zi)
@@ -459,14 +403,9 @@ contains
     errmsg = ''
     errflg = 0
 
-    ! the solver reads every slot, forced from a file or not
     if (solver_mode) extfrc(:,:,:) = 0._kind_phys
 
-    ! Lightning NO source (CAM setext): the production joins the NO
-    ! forcing in molec cm-3 s-1 ahead of the number-density division.
-    ! prod_no is zero above the cloud top, so CAM's cldtop range mask
-    ! adds nothing. When a dataset also forces NO, the file loop below
-    ! overwrites this slot, folding prod_no into the same division.
+    ! Apply lightning NO production; overwritten below if a file also forces NO.
     if (solver_mode) then
       no_lgt(:ncol,:) = 0._kind_phys
       if (lightning_no_slot > 0) then
@@ -487,7 +426,6 @@ contains
     end if
     frcing(:,:,:) = 0._kind_phys
 
-    ! Source: CAM extfrc_set (sector sum of the data advanced in timestep_init)
     do m = 1, n_frc_files
       n = forcings(m)%spc_slot
       do isec = 1, forcings(m)%nsectors
@@ -496,13 +434,11 @@ contains
       end do
     end do
 
-    ! Air number density [molec cm-3] from ideal gas law in CGS units
+    ! Air number density [molec cm-3]
     xhnm(:ncol,:) = Pa_xfac * pmid(:ncol,:pver) / (boltz_cgs * t(:ncol,:pver))
 
     do n = 1, n_frc_species
       if (solver_mode) then
-        ! CAM: extfrc(:,k,m) = extfrc(:,k,m) / invariants(:,k,indexm),
-        ! with the lightning NO production already summed into the NO slot
         if (frc_species_slot(n) == lightning_no_slot) then
           do k = 1, pver
             extfrc(:ncol,k,frc_species_slot(n)) = &
@@ -514,15 +450,11 @@ contains
           end do
         end if
       else
-        ! frcing/xhnm is the vmr/s production term CAM's solver integrates;
-        ! apply it as a dry-mmr tendency (mbar == mwdry off WACCM-X)
         const_tend(:ncol,:,frc_species_indices(n)) = &
              const_tend(:ncol,:,frc_species_indices(n)) &
              + frcing(:ncol,:,n) / xhnm(:ncol,:) * (frc_species_mw(n) / mwdry)
       end if
 
-      ! CAM extfrc_set diagnostics; the column integral uses the current
-      ! interface heights as CAM's extfrc_set does with the driver's zint
       call history_out_field(trim(frc_species_names(n))//'_XFRC', frcing(:ncol,:,n))
 
       molec_to_kg = frc_species_mw(n) / avogadro * cm2_to_m2 * kg_to_g
@@ -540,7 +472,6 @@ contains
       call history_out_field(trim(frc_species_names(n))//'_CMXF', frcing_col_kg(:ncol))
     end do
 
-    ! zeros for the dataset-forced species without a file, as CAM's extfrc_set
     if (n_unforced > 0) then
       frcing(:,:,1) = 0._kind_phys
       frcing_col(:) = 0._kind_phys
@@ -693,8 +624,7 @@ contains
     end do
     deallocate(is_sector)
 
-    ! Global attribute input_method overrides the namelist type setting
-    ! on a file-by-file basis (CAM behavior)
+    ! Optional per-file global attribute overrides ext_frc_type
     call pio_seterrorhandling(ncid, PIO_BCAST_ERROR, oldmethod=err_handling)
     file_interp_type = ' '
     ierr = pio_get_att(ncid, PIO_GLOBAL, 'input_method', file_interp_type)

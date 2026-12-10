@@ -2,78 +2,12 @@
 
 <suite name="mam_gas_phase_chemistry" version="1.0">
   <!--
-    chem_proc gas-phase chemistry + MAM4 microphysics cluster, production
-    shape: the CCPP equivalent of CAM's gas_phase_chemdr for the mechanism
-    the chem_mechanism namelist variable selects (trop_mam4 here), with the
-    aerosol cluster that CAM's aero_model_gasaerexch runs inside it.
+    Gas-phase chemistry + MAM microphysics cluster test suite.
+    Multiple mechanism packages are listed; the chem_mechanism namelist
+    variable selects one at runtime and the rest idle.
 
-    Register / init ordering:
-      mam_constituents          - MAM aerosol constituents
-      chem_mechanism_trop_mam4  - the mechanism package: with chem_mechanism =
-                                  'trop_mam4' it registers every mechanism species
-                                  (the aerosol ones merge with mam_constituents, the
-                                  gases are new) and publishes the descriptor
-      chem_mechanism_trop_strat_mam5_t1s1, chem_mechanism_ghg_mam4
-                                - further packages in the same executable; the
-                                  namelist selects one, the others register nothing
-      chem_mechanism_select     - checks the selection; exports the mechanism sizes
-                                  that dimension the chain's suite arrays
-      chem_species_map          - species -> constituent map, molar mass cross-check
-      prescribe_lower_boundary_conditions
-                                - the lower boundary file (CAM's mo_flbc) and its
-                                  time window; chem_fixed_lower_bc claims the
-                                  mechanism species of flbc_list from it
-      prescribed_oxidants       - O3/OH/NO3/HO2 (the mechanism's prescribed invariants)
-      chem_cfc11star            - the CFC11-equivalent halogen sum for radiation
-                                  (CAM's cfc11star): claims CFC11eq of flbc_list when
-                                  listed, registers the CFC11STAR constituent; idles
-                                  for a mechanism with no halogen species (trop_mam4)
-      lightning_nox             - flash rates and lightning NO production (CAM's
-                                  mo_lightning, running where CAM calls it after the
-                                  surface coupler); needs the convection cloud
-                                  top/base indices and the coupler land/ocean
-                                  fractions, snapshot-provided in this test suite
-      mam_mode_metadata, chem_vmr_metadata (membership from the species map),
-      modal_aero_gasaerexch_setup, to_be_ccppized_temporary (wv_sat_init for newnuc),
-      solar_irradiance_data (its photon flux feeds chem_photolysis_table)
-
-    Run ordering, CAM's gas_phase_chemdr:
-      chem_vmr_pack              - constituents (mmr) -> working vmr (method A)
-      chem_vmr_checkpoint_entry  - vmr0 BEFORE gas-phase chemistry, as CAM's:
-                                  the setsox tendency rename consumes and the
-                                  cluster-exit difference unpack both span the
-                                  gas-phase step
-      chem_h2o_vmr -> chem_vmr_gather -> chem_ccmi_tracers -> chem_setinv ->
-      aerosol_strat_surface_area (the stratospheric sulfate surface area
-                                  via aero_state%surf_area_dens, zero
-                                  without modal_strat_sulfate) ->
-      chem_strat_aerosol_sad (PSC partition on VOLC_SAD when prescribed, else
-                                  the modal surface area; idle without het1..het17) ->
-      chem_rate_constants -> chem_strat_het_rates ->
-      chem_usrrxt_gas -> chem_trop_aerosol_uptake ->
-      chem_ghg_rates (prescribed ghg loss rates for a ghg mechanism;
-                                  idle otherwise) -> chem_strat_tau_mask ->
-      chem_rate_constants_adjust -> chem_photolysis_table ->
-      chem_photolysis_adjust -> chem_extfrc (in-solver mode; folds the
-                                  lightning NO production into the NO forcing
-                                  slot, CAM's mo_setext) ->
-      chem_gas_phase_solver -> chem_o3s_reset -> chem_nat_settling ->
-      chem_vmr_scatter
-      then the MAM cluster (setsox, gasaerexch, rename, newnuc, coag),
-      chem_negtrc (CAM's negtrc), chem_fixed_lower_bc (CAM's flbc_set),
-      chem_ghg_lower_bc (the ghg mechanisms' bottom-two-level pin,
-      CAM's ghg_chem_set_flbc), chem_vmr_unpack,
-      apply_constituent_tendencies.
-
-    SNAPSHOT-DRIVEN TESTING: the invariant slots of the working vmr (O3, OH,
-    NO3, HO2) ride the ic read of a CAM aerochem capture (re-read each step
-    under FPHYStest); chem_vmr_fill_invariants, which refreshes them from the
-    prescribed_oxidants constituents in free-running runs, stays out of this
-    suite so the capture's invariants are compared bit-for-bit.
-
-    KNOWN PRODUCTION GAPS: surface emissions (chem_srf_emissions, MEGAN) and
-    deposition are separate suites; chem_rad_passive and chem_use_chemtrop
-    are not exposed.
+    Omit chem_vmr_fill_invariants here so snapshot-provided invariant VMRs
+    (O3, OH, NO3, HO2) are preserved; free-running suites include it.
   -->
 
   <group name="physics_before_coupler">
@@ -92,16 +26,10 @@
     <scheme>to_be_ccppized_temporary</scheme>
     <scheme>solar_irradiance_data</scheme>
 
-    <!-- CFC11STAR refresh on the start-of-step constituents, where CAM's
-         chem_timestep_init runs update_cfc11star: after the lower-boundary
-         window advance and the prescribed-species refresh -->
+    <!-- Start-of-step CFC11STAR radiation surrogate -->
     <scheme>chem_cfc11star</scheme>
 
-    <!-- lightning flash rates and NO production; CAM computes these after
-         the surface coupler, ahead of the chemistry of the step. The
-         snapshot shim recovers the integer convection cloud indices from
-         their real-carried CLDTOP/CLDBOT snapshot fields; production
-         suites take them from convect_shallow_sum_to_deep instead -->
+    <!-- Lightning flash rates and NO production (snapshot shim supplies integer cloud indices) -->
     <scheme>convective_cloud_indices_from_snapshot</scheme>
     <scheme>lightning_nox</scheme>
     <scheme>lightning_nox_diagnostics</scheme>
@@ -111,7 +39,7 @@
     <scheme>chem_vmr_pack</scheme>
     <scheme>chem_vmr_checkpoint_entry</scheme>
 
-    <!-- gas-phase chemistry chain -->
+    <!-- Gas-phase chemistry chain -->
     <scheme>chem_h2o_vmr</scheme>
     <scheme>chem_vmr_gather</scheme>
     <scheme>chem_ccmi_tracers</scheme>
@@ -123,13 +51,9 @@
     <scheme>aerosol_surface_area</scheme>
     <scheme>chem_usrrxt_gas</scheme>
     <scheme>chem_trop_aerosol_uptake</scheme>
-    <!-- prescribed ghg loss rates land before the tagged-rate output and
-         the invariant adjustment, where CAM's ghg_chem_set_rates runs;
-         idle unless the mechanism carries the ghg loss reactions -->
     <scheme>chem_ghg_rates</scheme>
     <scheme>chem_ghg_rates_diagnostics</scheme>
-    <!-- rate-constant output precedes the ST80_25 tau mask, as CAM outputs
-         the tagged rates before zeroing the tropospheric tau reaction -->
+    <!-- Output tagged thermal rates before ST80_25 tau masking -->
     <scheme>chem_rate_constants_diagnostics</scheme>
     <scheme>chem_strat_tau_mask</scheme>
     <scheme>chem_rate_constants_adjust</scheme>
@@ -143,7 +67,7 @@
     <scheme>chem_nat_settling</scheme>
     <scheme>chem_vmr_scatter</scheme>
 
-    <!-- MAM microphysics cluster, method A (production) -->
+    <!-- MAM microphysics cluster -->
     <scheme>chem_dep_data</scheme>
     <scheme>mam_vmr_checkpoint_presetsox</scheme>
     <scheme>modal_aero_setsox_ccpp</scheme><!-- dropsonde:portable=setsox_sub -->
@@ -159,9 +83,6 @@
 
     <scheme>chem_negtrc</scheme>
     <scheme>chem_fixed_lower_bc</scheme>
-    <!-- the ghg mechanisms pin the bottom two levels right after the
-         fixed lower boundary, as CAM's ghg_chem_set_flbc follows
-         flbc_set; idle otherwise -->
     <scheme>chem_ghg_lower_bc</scheme>
     <scheme>chem_vmr_unpack</scheme>
     <scheme>apply_constituent_tendencies</scheme>

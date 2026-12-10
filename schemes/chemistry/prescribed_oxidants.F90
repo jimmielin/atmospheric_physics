@@ -1,22 +1,12 @@
-! Read and interpolate the prescribed chemistry oxidant climatology (`oxid` file).
+! Read and interpolate prescribed chemistry oxidant climatologies (`oxid` file).
 !
-! Provides the prescribed_oxidants_specifier species (CAM tracer_cnst_specifier;
-! default O3, OH, NO3, HO2, stored as volume mixing ratios [mol mol-1] on the
-! input file) as non-advected CCPP constituents in dry mass mixing ratio
-! [kg kg-1]:
-!   - 'OH', 'NO3', 'HO2' feed gas-phase sulfur chemistry (`sulfur_chemistry`).
-!   - 'O3' feeds lookup-table photolysis (`table_photolysis`).
-!   - 'O3' and 'HO2' are converted into `CHEM_VMR_SLOT_INVARIANT` workspace
-!     slots by `chem_vmr_fill_invariants` for aqueous sulfur chemistry (`setsox`).
-!   - 'HALONS' (ghg_mam4 default) exists because every mechanism invariant
-!     beyond M/N2/O2/H2O needs a constituent provider (`chem_setinv`); no
-!     reaction consumes it until the halogens/cfc11star track lands.
+! Registers each species in prescribed_oxidants_specifier (default O3, OH, NO3,
+! HO2; HALONS for reduced GHG mechanisms) as a non-advected constituent in dry
+! MMR [kg kg-1] and marks its VMR workspace slot as INVARIANT.
 !
-! NOTE:
-!  - The 'O3' constituent registered here is the chemistry oxidant climatology,
-!    distinct from the radiation ozone dataset (`prescribed_ozone`).
-!  - Mutually exclusive with `sulfur_chemistry_stub`
-!    (which registers 'O3' and 'HO2' for snapshot suites to read those from snapshot).
+! Note: the O3 registered here is the chemistry oxidant climatology, distinct
+! from prescribed_ozone used by radiation. Mutually exclusive with
+! sulfur_chemistry_stub.
 !
 ! Based on original CAM version from: Francis Vitt
 module prescribed_oxidants
@@ -36,10 +26,7 @@ module prescribed_oxidants
   type(trfld), pointer :: tracer_data_fields(:)
   type(trfile)         :: tracer_data_file
 
-  ! Species the scheme knows how to provide, with molar masses [g mol-1]
-  ! matching CAM mo_sim_dat inv_lst fix_mass bitwise (O3/OH/NO3/HO2 from
-  ! trop_mam4, HALONS from ghg_mam4). The constituent standard name is also
-  ! used as the oxid-file variable name.
+  ! Supported species and molar masses [g mol-1] (standard name = file variable name).
   integer, parameter :: n_known_oxidants = 5
   character(len=8), parameter :: known_oxidant_names(n_known_oxidants) = &
        [character(len=8) :: 'O3', 'OH', 'NO3', 'HO2', 'HALONS']
@@ -213,9 +200,8 @@ contains
       if (errflg /= 0) return
     end do
 
-    ! The namelist default cycle year is 0 because tracer_data rejects a
-    ! cycle year with any type but CYCLICAL; CAM's build-namelist fills in
-    ! 2000 for CYCLICAL, which a CAM-SIMA namelist default cannot do.
+    ! Default cycle year is 0 since tracer_data rejects a non-zero cycle year
+    ! for non-CYCLICAL types; require an explicit year when CYCLICAL is selected.
     if (trim(prescribed_oxidants_type) == 'CYCLICAL' .and. prescribed_oxidants_cycle_yr == 0) then
       errflg = 1
       errmsg = subname//': prescribed_oxidants_cycle_yr must be set (CAM default 2000) when '// &

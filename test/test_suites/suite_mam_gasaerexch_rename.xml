@@ -3,14 +3,8 @@
 <suite name="mam_gasaerexch_rename" version="1.0">
   <!--
     Standalone snapshot test suite for MAM gas-aerosol exchange + mode merging
-    (rename) + VMR tendency application (mam_vmr_apply). See
-    suite_modal_aero_microphysics.xml for the full VMR microphysics cluster
-    architecture and Method A / Method B VMR input modes.
-
-    In this standalone sub-suite, setsox is not run; the prior-process aqueous
-    chemistry tendency (mam_setsox_vmr_tend, consumed by rename as dqdt_other)
-    and post-setsox entry VMR (aerochem_vmr_<name>) are read directly from the
-    snapshot.
+    (rename) + VMR tendency application (mam_vmr_apply). Prior-process setsox
+    tendency (mam_setsox_vmr_tend) and post-setsox VMR are read from snapshot.
   -->
 
   <group name="physics_before_coupler">
@@ -23,8 +17,7 @@
     <scheme>tropopause_find</scheme>
     <scheme>chem_mean_mass</scheme>
 
-    <!-- VMR input source: enable chem_vmr_pack for Method A, or leave commented
-         for Method B (reads snapshot aerochem_vmr_<name> directly) -->
+    <!-- Leave chem_vmr_pack commented to read snapshot aerochem_vmr_* directly -->
     <!-- <scheme>chem_vmr_pack</scheme> -->
 
     <scheme>chem_vmr_checkpoint_entry</scheme>

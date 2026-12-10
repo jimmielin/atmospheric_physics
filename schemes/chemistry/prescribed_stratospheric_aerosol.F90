@@ -2,7 +2,7 @@
 !
 ! This module uses CCPP constituents (non-advected) to store prescribed
 ! stratospheric aerosol fields read from file.
-! The file structure is detected by probing variable names at register time (as in CAM):
+! The file structure is detected by probing variable names at register time:
 !   3-mode modal files (so4mass_a1/2/3 + diamwet_a1/2/3):
 !     VOLC_MMR1/2/3, VOLC_RAD_GEOM1/2/3, VOLC_SAD          (7 constituents)
 !   5-mode modal files (additionally so4mass_a5 + diamwet_a5):
@@ -10,8 +10,8 @@
 !   legacy single-field files (H2SO4_mass / rmode / sad):
 !     VOLC_MMR, VOLC_RAD_GEOM, VOLC_SAD                    (3 constituents)
 !
-! In CAM these fields feed chemistry (VOLC_SAD -> stratospheric surface area
-! density) and radiation (VOLC_MMR* / VOLC_RAD_GEOM* volcanic optics).
+! Fields feed stratospheric chemistry (VOLC_SAD) and radiation optics
+! (VOLC_MMR*, VOLC_RAD_GEOM*).
 !
 ! Prescribed stratospheric aerosols are mutually exclusive with
 ! prognostic stratospheric sulfate (modal_strat_sulfate)

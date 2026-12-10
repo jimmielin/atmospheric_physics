@@ -102,8 +102,7 @@ contains
              ocphi_ndx_cw(nele_tot), ocpho_ndx_cw(nele_tot), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) return
 
-    ! Constituent index maps from the aerosol model's own constituent names,
-    ! as CAM's aero_deposition_cam_init does with cnst_get_ind.
+    ! Resolve constituent index maps from the aerosol model.
     allocate(dep_cnst_id(aero_props%nbins(), 0:maxval(aero_props%nspecies())), &
              dep_cnst_id_cw(aero_props%nbins(), 0:maxval(aero_props%nspecies())), &
              stat=errflg, errmsg=errmsg)

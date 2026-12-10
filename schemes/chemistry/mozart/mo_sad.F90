@@ -1,16 +1,6 @@
-!-----------------------------------------------------------------------
-! Ported from CAM: src/chemistry/mozart/mo_sad.F90 (e2fe49554)
-! Adapted for CAM-SIMA (CCPP framework).
-! See "MOD for CAM-SIMA:" comments for changes: pver, pi, iulog and
-! amIRoot are stored by sad_inti; the pcols-dimensioned arrays are ncol;
-! lchnk and pbuf are dropped; the H2SO4M_C history field is returned as
-! an argument instead.
-!-----------------------------------------------------------------------
       module mo_sad
 
-      use ccpp_kinds,    only : r8 => kind_phys   ! MOD for CAM-SIMA: ccpp_kinds instead of shr_kind_mod
-! MOD for CAM-SIMA: removed use physconst (pi stored at init), ppgrid (pver stored at init),
-!                   cam_logfile and spmd_utils (iulog, amIRoot stored at init)
+      use ccpp_kinds,    only : r8 => kind_phys
       use m_sad_data,    only : a, b
 
 
@@ -27,12 +17,11 @@
       real(r8), parameter :: four_thrd = 4._r8/3._r8
       real(r8), parameter :: one_thrd  = 1._r8/3._r8
       real(r8), parameter :: two_thrd  = 2._r8/3._r8
-      real(r8)            :: four_pi   = 0._r8   ! MOD for CAM-SIMA: 4*pi from the host pi, set at init
+      real(r8)            :: four_pi   = 0._r8
 
       integer :: sad_top
       integer :: sad_topp
 
-      ! MOD for CAM-SIMA: host facts CAM takes from modules, stored by sad_inti
       integer :: pver    = 0
       integer :: iulog   = 6
       logical :: amIRoot = .false.
@@ -45,16 +34,14 @@
 !     ... initialize the sad module
 !----------------------------------------------------------------------
 
-! MOD for CAM-SIMA: removed use ref_pres (pref_mid_norm is an argument) and cam_history
-
 !----------------------------------------------------------------------
 !	... dummy arguments
 !----------------------------------------------------------------------
-      real(r8), intent(in) :: pref_mid_norm(:)   ! MOD for CAM-SIMA: reference midpoint pressures normalized by the surface reference pressure
-      integer,  intent(in) :: pver_in            ! MOD for CAM-SIMA
-      real(r8), intent(in) :: pi                 ! MOD for CAM-SIMA: host pi
-      integer,  intent(in) :: iulog_in           ! MOD for CAM-SIMA
-      logical,  intent(in) :: amIRoot_in         ! MOD for CAM-SIMA
+      real(r8), intent(in) :: pref_mid_norm(:)   ! normalized reference midpoint pressures
+      integer,  intent(in) :: pver_in
+      real(r8), intent(in) :: pi
+      integer,  intent(in) :: iulog_in
+      logical,  intent(in) :: amIRoot_in
 
 !----------------------------------------------------------------------
 !	... Local variables
@@ -81,8 +68,6 @@
          write(iulog,*) 'sad_inti: sad capped at level ',sad_top
          write(iulog,*) '          whose midpoint is ',pref_mid_norm(sad_topp)*1.e3_r8,' hPa'
       endif
-
-! MOD for CAM-SIMA: the H2SO4M_C history field is not registered here
 
       end subroutine sad_inti
 !===============================================================================
@@ -231,9 +216,6 @@
                                  hno3_cond, h2o_gas, h2o_cond, hcl_gas, hcl_cond, &
                                  sad_sage, radius_strat, sad_strat, h2so4m, ncol )
 
-! MOD for CAM-SIMA: removed use cam_history, physics_buffer (lchnk, pbuf dropped;
-!                   h2so4m returned for the H2SO4M_C diagnostic)
-
       implicit none
 
 !-------------------------------------------------------------------------------
@@ -252,7 +234,7 @@
       real(r8), intent(inout) ::  hcl_cond    (ncol,pver)    ! HCL condensed phase  (mole fraction)
       real(r8), intent(out)   ::  radius_strat(ncol,pver,3)  ! Radius of Sulfate, NAT, and ICE (cm)
       real(r8), intent(out)   ::  sad_strat   (ncol,pver,3)  ! Surface area density of Sulfate, NAT, ICE (cm2 cm-3)
-      real(r8), intent(out)   ::  h2so4m      (ncol,pver)    ! MOD for CAM-SIMA: chemical sulfate aerosol mass (ug m-3), CAM's H2SO4M_C
+      real(r8), intent(out)   ::  h2so4m      (ncol,pver)    ! chemical sulfate aerosol mass (ug m-3)
 
 !-------------------------------------------------------------------------------
 !	... local variables
@@ -386,7 +368,6 @@ sage_sad : &
             endwhere
          end do
          if( all( mask_lbs(:,sad_topp:pver) ) ) then
-! MOD for CAM-SIMA: h2so4m is returned instead of written to history
 	    return
          end if
       end if sage_sad
@@ -554,16 +535,11 @@ sts_nat_sad : &
 
       end if sts_nat_sad
 
-
-! MOD for CAM-SIMA: h2so4m is returned instead of written to history
-
       end subroutine sad_strat_calc
 
 
       subroutine icesad_trop_calc( m, press, temper, h2o_cond, sad_sage, &
                                    radius_trop, sad_trop, ncol, troplev )
-
-! MOD for CAM-SIMA: removed use cam_history, physics_buffer (lchnk, pbuf dropped)
 
 !-------------------------------------------------------------------------------
 !       ... dummy arguments
@@ -841,7 +817,7 @@ sts_nat_sad : &
 !	... dummy arguments
 !----------------------------------------------------------------------
       integer, intent(in)   :: ncol
-      integer, intent(in)   :: flag                         ! MOD for CAM-SIMA: lchnk dropped
+      integer, intent(in)   :: flag
       real(r8), intent(in)  :: temp       (ncol,pver)
       real(r8), intent(in)  :: press      (ncol,pver)
       real(r8), intent(in)  :: m          (ncol,pver)
@@ -1386,14 +1362,12 @@ masked :   if( mask(i,k) ) then
 !		      the ternary solution
 !----------------------------------------------------------------------
 
-! MOD for CAM-SIMA: removed use cam_abortutils (endrun was unused)
-
       implicit none
 
 !----------------------------------------------------------------------
 !	... dummy arguments
 !----------------------------------------------------------------------
-      integer, intent(in)   :: flag                         ! MOD for CAM-SIMA: lchnk dropped
+      integer, intent(in)   :: flag
       integer, intent(in)   :: ncol                         ! columns in chunk
       real(r8), intent(in)  :: h2so4m(ncol,pver)
       real(r8), intent(in)  :: hno3_avail(ncol,pver)

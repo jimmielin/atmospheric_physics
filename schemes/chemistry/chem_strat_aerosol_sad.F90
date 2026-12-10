@@ -1,31 +1,13 @@
 module chem_strat_aerosol_sad
 !---------------------------------------------------------------------
-! Stratospheric aerosol surface areas and the gas/condensed partition
-! of HNO3, HCl and H2O on polar stratospheric clouds: the stratochem
-! block of CAM's gas_phase_chemdr around mo_sad::sad_strat_calc. The
-! sulfate (binary or supercooled ternary solution), NAT and ice surface
-! area densities and radii feed the heterogeneous rates; the condensed
-! HNO3 and HCl are held aside from the solver and returned to the gas
-! phase after the NAT settling; the gas-phase H2O replaces the water
-! vapor seen by the rest of the chain, as in CAM.
+! Stratospheric aerosol surface area densities (sulfate/STS, NAT, ice)
+! and gas/condensed partitioning of HNO3, HCl, and H2O on polar
+! stratospheric clouds (via mo_sad::sad_strat_calc).
 !
-! The background stratospheric sulfate surface area is, as in CAM's
-! driver, the VOLC_SAD constituent of prescribed_stratospheric_aerosol
-! (CAM's pbuf field of the same name) when the suite carries it, and
-! otherwise the modal stratospheric sulfate surface area that
-! aerosol_strat_surface_area provides (CAM's
-! aero_model_strat_surfarea, zero without modal_strat_sulfate). The
-! condensed water is the cloud ice plus the snow, taken by standard name
-! (CAM's cnst_get_ind of CLDICE and, when the microphysics carries it,
-! SNOWQM; the CAM-SIMA registry always holds snow, zero without it).
-! CAM also reads the cloud liquid water here, for the unported
-! icesad_trop_calc only. The scheme is active only for a mechanism
-! carrying the 17 stratospheric heterogeneous reactions (CAM's
-! has_strato_chem).
-!
-! CAM's icesad_trop_calc (tropospheric ice and liquid surface areas for
-! the ice_trp reactions of the halogen mechanisms) is not called: the
-! targeted mechanisms carry no such reactions.
+! Uses the prescribed VOLC_SAD constituent when registered, otherwise
+! the modal stratospheric sulfate surface area from
+! aerosol_strat_surface_area. Condensed water is cloud ice + snow.
+! Active only for mechanisms with stratospheric heterogeneous chemistry.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -41,8 +23,8 @@ module chem_strat_aerosol_sad
   integer :: hno3_ndx = 0
   integer :: hcl_ndx  = 0
   integer :: h2o_ndx  = 0
-  integer :: sad_idx = 0      ! VOLC_SAD constituent index, 0 or less when absent
-  real(kind_phys) :: mw_h2o = 0._kind_phys   ! CAM's cnst_mw of CLDICE
+  integer :: sad_idx = 0      ! VOLC_SAD constituent index (<= 0 if absent)
+  real(kind_phys) :: mw_h2o = 0._kind_phys
 
 contains
 
@@ -87,9 +69,7 @@ contains
        return
     end if
 
-    ! CAM's driver takes the prescribed VOLC_SAD field when it exists and the
-    ! modal stratospheric sulfate surface area otherwise (zero unless
-    ! modal_strat_sulfate), so neither provider is required here
+    ! Prefer prescribed VOLC_SAD if registered; otherwise fall back to modal SAD.
     call ccpp_constituent_index( sad_const_name, sad_idx, errflg, errmsg )
     if( errflg /= 0 ) return
     if( amIRoot ) then
@@ -147,14 +127,13 @@ contains
     character(len=*), intent(out)   :: errmsg
     integer,          intent(out)   :: errflg
 
-    ! Source: mo_gas_phase_chemdr.F90, Pa2mb
     real(kind_phys), parameter :: Pa2mb = 1.e-2_kind_phys
 
     real(kind_phys) :: hno3_gas(ncol,pver)
     real(kind_phys) :: hno3_cond(ncol,pver,2)
     real(kind_phys) :: h2o_gas(ncol,pver)
     real(kind_phys) :: h2o_cond(ncol,pver)
-    real(kind_phys) :: cldice_tot(ncol,pver)   ! CAM's cldice: cloud ice plus snow
+    real(kind_phys) :: cldice_tot(ncol,pver)   ! cloud ice + snow [kg kg-1]
     real(kind_phys) :: pmb(ncol,pver)
     real(kind_phys) :: strato_sad(ncol,pver)
     real(kind_phys) :: radius_strat(ncol,pver,3)
@@ -178,10 +157,7 @@ contains
 
     if( .not. active ) return
 
-    !-----------------------------------------------------------------------
-    !        ... initialize condensed and gas phases; all hno3 to gas
-    !            Source: mo_gas_phase_chemdr.F90 stratochem block
-    !-----------------------------------------------------------------------
+    ! Initialize gas/condensed pools (all HNO3 starts in gas phase)
     cldice_tot(:,:) = 0._kind_phys
     do k = 1,pver
        hno3_gas(:,k)   = vmr(:ncol,k,hno3_ndx)
@@ -197,16 +173,12 @@ contains
        pmb(:ncol,k) = Pa2mb * pmid(:ncol,k)
     end do
 
-    ! Source: mo_gas_phase_chemdr.F90, the prescribed field when present, else the modal sulfate
     if( sad_idx > 0 ) then
        strato_sad(:ncol,:) = constituents(:ncol,:,sad_idx)
     else
        strato_sad(:ncol,:) = strato_sad_modal(:ncol,:)
     end if
 
-    !-----------------------------------------------------------------------
-    !        ... call SAD routine
-    !-----------------------------------------------------------------------
     call sad_strat_calc( invariants(:ncol,:,mech%indexm), pmb, temperature(:ncol,:), hno3_gas, &
          hno3_cond, h2o_gas, h2o_cond, hcl_gas(:ncol,:), hcl_cond(:ncol,:), strato_sad, radius_strat, &
          sad_strat, h2so4m(:ncol,:), ncol )
@@ -228,8 +200,7 @@ contains
 
   end subroutine chem_strat_aerosol_sad_run
 
-  ! CAM's mo_mass_xforms::mmr2vmri, kept to the operation (multiply by the
-  ! reciprocal molar mass) so the result is bitwise CAM's
+  ! Convert mass mixing ratio to volume mixing ratio using 1 / molar_mass.
   subroutine mmr2vmri( mmr, vmr, mbar, mi, ncol, pver )
     integer,         intent(in)  :: ncol
     integer,         intent(in)  :: pver
