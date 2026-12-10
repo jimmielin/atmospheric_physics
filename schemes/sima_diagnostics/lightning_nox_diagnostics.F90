@@ -19,7 +19,7 @@ CONTAINS
       use cam_history_support, only: horiz_only
       use lightning_nox,       only: calc_nox_prod
 
-      character(len=512), intent(out) :: errmsg
+      character(len=*),   intent(out) :: errmsg
       integer,            intent(out) :: errflg
 
       errmsg = ''
@@ -60,7 +60,7 @@ CONTAINS
       real(kind_phys),    intent(in)  :: glob_prod_no_col(:)     ! column contribution to the global NO production [Tg N yr-1]
       real(kind_phys),    intent(in)  :: prod_no(:,:)            ! NO production rate [molecules cm-3 s-1]
       real(kind_phys),    intent(in)  :: flash_energy(:)         ! energy of flashes per second [J s-1]
-      character(len=512), intent(out) :: errmsg
+      character(len=*),   intent(out) :: errmsg
       integer,            intent(out) :: errflg
 
       errmsg = ''

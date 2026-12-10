@@ -94,7 +94,7 @@ contains
 
 !> \section arg_table_chem_strat_aerosol_sad_run Argument Table
 !! \htmlinclude chem_strat_aerosol_sad_run.html
-  subroutine chem_strat_aerosol_sad_run( ncol, pver, pcnst, temperature, pmid, mbar, invariants, constituents, &
+  subroutine chem_strat_aerosol_sad_run( ncol, pver, temperature, pmid, mbar, invariants, constituents, &
        strato_sad_modal, cldice, snow, vmr, h2ovmr, hno3_cond_sts, hno3_cond_nat, hcl_gas, hcl_cond, &
        sad_sulfate, sad_nat, sad_ice, radius_sulfate, radius_nat, radius_ice, h2so4m, errmsg, errflg )
     use chem_mechanism_mod, only: mech
@@ -102,7 +102,6 @@ contains
 
     integer,          intent(in)    :: ncol
     integer,          intent(in)    :: pver
-    integer,          intent(in)    :: pcnst
     real(kind_phys),  intent(in)    :: temperature(:,:)      ! [K]
     real(kind_phys),  intent(in)    :: pmid(:,:)             ! [Pa]
     real(kind_phys),  intent(in)    :: mbar(:,:)             ! mean wet air mass [g mol-1]

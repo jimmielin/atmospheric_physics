@@ -1,7 +1,7 @@
 [ccpp-table-properties]
   name = chem_srf_emissions
   type = scheme
-  dependencies = chem_megan_emissions.F90
+  dependencies = chem_megan_emissions.F90,prescribe_lower_boundary_conditions.F90
 
 [ccpp-arg-table]
   name = chem_srf_emissions_init

@@ -58,7 +58,6 @@ module mo_photo
 
   integer :: jppi_ndx, jepn1_ndx, jepn2_ndx, jepn3_ndx, jepn4_ndx, jepn6_ndx
   integer :: jepn7_ndx, jpni1_ndx, jpni2_ndx, jpni3_ndx, jpni4_ndx, jpni5_ndx
-  logical :: do_jeuv = .false.
   logical :: do_jshort = .false.
 
   integer  :: pver     = 0
@@ -397,7 +396,9 @@ contains
     use netcdf, only : nf90_open, nf90_nowrite, nf90_noerr, nf90_inq_dimid, &
                        nf90_inquire_dimension, nf90_inq_varid, nf90_get_var, nf90_close
     use mpi,    only : MPI_INTEGER, MPI_DOUBLE_PRECISION
-    use chem_interp_utils, only : lat_interp_init
+    ! Host model dependency for interpolation:
+    use interpolate_data, only : interp_type, lininterp_init, lininterp, lininterp_finish, &
+                                 extrap_method_bndry
 
     character(len=*), intent(in)  :: filename
     integer,          intent(in)  :: ncols
@@ -417,8 +418,7 @@ contains
     integer :: n, k
     real(r8), allocatable :: file_lats(:)
     real(r8), allocatable :: coldens(:,:,:)
-    integer,  allocatable :: jjm(:), jjp(:)
-    real(r8), allocatable :: wgts(:), wgtn(:)
+    type(interp_type)     :: lat_wgts
 
     errmsg = ''
     errflg = 0
@@ -480,18 +480,13 @@ contains
     file_lats(:nlat) = file_lats(:nlat) * d2r
     levs(:n_exo_levs) = levs(:n_exo_levs) * hPa2Pa
 
-    allocate( jjm(ncols), jjp(ncols), wgts(ncols), wgtn(ncols), stat=ierr )
-    if( ierr /= 0 ) then
-       errflg = 1
-       errmsg = 'read_exo_coldens: allocation error'
-       return
-    end if
-    call lat_interp_init( file_lats, nlat, lats, ncols, jjm, jjp, wgts, wgtn, iulog, errmsg, errflg )
-    if( errflg /= 0 ) return
+    call lininterp_init( file_lats, nlat, lats, ncols, extrap_method_bndry, lat_wgts )
 
     if( has_o2_col ) then
        allocate( o2_exo_coldens(n_exo_levs,ncols,ntimes), stat=ierr )
        if( ierr /= 0 ) then
+          call lininterp_finish( lat_wgts )
+          if( amIRoot ) iret = nf90_close( ncid )
           errflg = 1
           errmsg = 'read_exo_coldens: o2_exo_coldens allocation error'
           return
@@ -503,13 +498,15 @@ contains
        call MPI_Bcast( coldens, nlat*n_exo_levs*ntimes, MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
        do n = 1,ntimes
           do k = 1,n_exo_levs
-             o2_exo_coldens(k,:,n) = coldens(jjm(:),k,n)*wgts(:) + coldens(jjp(:),k,n)*wgtn(:)
+             call lininterp( coldens(:,k,n), nlat, o2_exo_coldens(k,:,n), ncols, lat_wgts )
           end do
        end do
     end if
     if( has_o3_col ) then
        allocate( o3_exo_coldens(n_exo_levs,ncols,ntimes), stat=ierr )
        if( ierr /= 0 ) then
+          call lininterp_finish( lat_wgts )
+          if( amIRoot ) iret = nf90_close( ncid )
           errflg = 1
           errmsg = 'read_exo_coldens: o3_exo_coldens allocation error'
           return
@@ -521,7 +518,7 @@ contains
        call MPI_Bcast( coldens, nlat*n_exo_levs*ntimes, MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
        do n = 1,ntimes
           do k = 1,n_exo_levs
-             o3_exo_coldens(k,:,n) = coldens(jjm(:),k,n)*wgts(:) + coldens(jjp(:),k,n)*wgtn(:)
+             call lininterp( coldens(:,k,n), nlat, o3_exo_coldens(k,:,n), ncols, lat_wgts )
           end do
        end do
     end if
@@ -529,7 +526,8 @@ contains
        iret = nf90_close( ncid )
     end if
 
-    deallocate( file_lats, coldens, jjm, jjp, wgts, wgtn )
+    call lininterp_finish( lat_wgts )
+    deallocate( file_lats, coldens )
 
   end subroutine read_exo_coldens
 
