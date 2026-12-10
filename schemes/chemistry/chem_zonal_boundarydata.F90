@@ -40,8 +40,11 @@ contains
   subroutine zonal_boundarydata_init(bnddata, filepath, fieldnames, ncol, lat, &
        pi, pref_mid, amIRoot, iulog, errmsg, errflg)
 
-    use ccpp_io_reader,    only: abstract_netcdf_reader_t, create_netcdf_reader_t
-    use chem_interp_utils, only: lat_interp_init, vert_interp_init, interp_2d2d
+    use ccpp_io_reader, only: abstract_netcdf_reader_t, create_netcdf_reader_t
+
+    ! Host model dependency for interpolation:
+    use interpolate_data, only: interp_type, lininterp_init, lininterp, lininterp_finish, &
+                                extrap_method_zero, extrap_method_bndry
 
     type(zonal_boundarydata_t), intent(out) :: bnddata
     character(len=*), intent(in)  :: filepath      ! resolved local path of the dataset
@@ -56,16 +59,14 @@ contains
     integer,          intent(out) :: errflg
 
     ! local variables
-    class(abstract_netcdf_reader_t), pointer :: reader
+    class(abstract_netcdf_reader_t), pointer :: reader => null()
 
     integer,         allocatable :: dates(:), datesecs(:)
     real(kind_phys), allocatable :: file_lat(:), file_lev(:)
     real(kind_phys), allocatable :: wrk(:,:,:,:)
     real(kind_phys), allocatable :: pin(:), zi(:), zo(:), lat_deg(:)
-    integer,         allocatable :: lat_jjm(:), lat_jjp(:)
-    real(kind_phys), allocatable :: lat_wgts(:), lat_wgtn(:)
-    integer,         allocatable :: lev_kkm(:), lev_kkp(:)
-    real(kind_phys), allocatable :: lev_wgts(:), lev_wgtn(:)
+    type(interp_type)            :: lat_wgts, lev_wgts
+    logical                      :: file_open, lat_wgts_built, lev_wgts_built
 
     integer            :: nlat, nlev, pver
     integer            :: f, j, k, n
@@ -74,6 +75,9 @@ contains
 
     errmsg = ''
     errflg = 0
+    file_open = .false.
+    lat_wgts_built = .false.
+    lev_wgts_built = .false.
 
     bnddata%fieldcnt = size(fieldnames)
     pver = size(pref_mid)
@@ -89,8 +93,10 @@ contains
     call reader%open_file(trim(filepath), read_errmsg, errflg)
     if (errflg /= 0) then
       errmsg = subname // 'cannot open "' // trim(filepath) // '": ' // trim(read_errmsg)
+      call cleanup()
       return
     end if
+    file_open = .true.
 
     !-----------------------------------------------------------------------
     ! ... dataset time coordinate: 12 monthly samples covering the year
@@ -99,12 +105,14 @@ contains
     if (errflg /= 0) then
       errmsg = subname // 'cannot read date coordinate of "' // &
                trim(filepath) // '": ' // trim(read_errmsg)
+      call cleanup()
       return
     end if
     if (size(dates) /= num_months) then
       write(errmsg, '(3a,i0,a,i0)') subname, trim(filepath), &
            ' has ', size(dates), ' time samples; a monthly climatology must have ', num_months
       errflg = 1
+      call cleanup()
       return
     end if
 
@@ -114,12 +122,14 @@ contains
       allocate (datesecs(num_months), stat=errflg, errmsg=errmsg)
       if (errflg /= 0) then
         errmsg = subname // 'failed to allocate datesecs: ' // trim(errmsg)
+        call cleanup()
         return
       end if
       datesecs(:) = 0
     else if (errflg /= 0) then
       errmsg = subname // 'cannot read datesec of "' // &
                trim(filepath) // '": ' // trim(read_errmsg)
+      call cleanup()
       return
     end if
 
@@ -127,23 +137,27 @@ contains
       errmsg = subname // 'error when cycling data: 1st month must be 1 in "' // &
                trim(filepath) // '"'
       errflg = 1
+      call cleanup()
       return
     end if
     if (mod(dates(num_months), 10000)/100 /= 12) then
       errmsg = subname // 'error when cycling data: last month must be 12 in "' // &
                trim(filepath) // '"'
       errflg = 1
+      call cleanup()
       return
     end if
 
     allocate (bnddata%cdates(num_months), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
       errmsg = subname // 'failed to allocate cdates: ' // trim(errmsg)
+      call cleanup()
       return
     end if
     do n = 1, num_months
       call bnddyi(dates(n), datesecs(n), bnddata%cdates(n), errmsg, errflg)
       if (errflg /= 0) then
+        call cleanup()
         return
       end if
     end do
@@ -155,6 +169,7 @@ contains
     if (errflg /= 0) then
       errmsg = subname // 'cannot read lat coordinate of "' // &
                trim(filepath) // '": ' // trim(read_errmsg)
+      call cleanup()
       return
     end if
     nlat = size(file_lat)
@@ -163,6 +178,7 @@ contains
     if (errflg /= 0) then
       errmsg = subname // 'cannot read lev coordinate of "' // &
                trim(filepath) // '": ' // trim(read_errmsg)
+      call cleanup()
       return
     end if
     nlev = size(file_lev)
@@ -170,6 +186,7 @@ contains
     allocate (lat_deg(ncol), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
       errmsg = subname // 'failed to allocate lat_deg: ' // trim(errmsg)
+      call cleanup()
       return
     end if
     do j = 1, ncol
@@ -180,6 +197,7 @@ contains
     allocate (pin(nlev), zi(nlev), zo(pver), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
       errmsg = subname // 'failed to allocate level coordinates: ' // trim(errmsg)
+      call cleanup()
       return
     end if
     pin(:) = file_lev(:)*100._kind_phys
@@ -190,25 +208,11 @@ contains
       zo(k) = 7.0e3_kind_phys*log(1.0e5_kind_phys/pref_mid(k))
     end do
 
-    allocate (lat_jjm(ncol), lat_jjp(ncol), lat_wgts(ncol), lat_wgtn(ncol), &
-              lev_kkm(pver), lev_kkp(pver), lev_wgts(pver), lev_wgtn(pver), &
-              stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = subname // 'failed to allocate interpolation weights: ' // trim(errmsg)
-      return
-    end if
+    call lininterp_init(file_lat, nlat, lat_deg, ncol, extrap_method_bndry, lat_wgts)
+    lat_wgts_built = .true.
 
-    call lat_interp_init(file_lat, nlat, lat_deg, ncol, lat_jjm, lat_jjp, &
-         lat_wgts, lat_wgtn, iulog, errmsg, errflg)
-    if (errflg /= 0) then
-      return
-    end if
-
-    call vert_interp_init(zi, nlev, zo, pver, lev_kkm, lev_kkp, &
-         lev_wgts, lev_wgtn, errmsg, errflg)
-    if (errflg /= 0) then
-      return
-    end if
+    call lininterp_init(zi, nlev, zo, pver, extrap_method_zero, lev_wgts)
+    lev_wgts_built = .true.
 
     !-----------------------------------------------------------------------
     ! ... read all 12 months of every field and interpolate to the columns
@@ -217,6 +221,7 @@ contains
               stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
       errmsg = subname // 'failed to allocate fields: ' // trim(errmsg)
+      call cleanup()
       return
     end if
 
@@ -225,35 +230,38 @@ contains
       if (errflg /= 0) then
         errmsg = subname // 'failed to read "' // trim(fieldnames(f)) // &
                  '" from file "' // trim(filepath) // '": ' // trim(read_errmsg)
+        call cleanup()
         return
       end if
       if (size(wrk, 1) /= 1) then
         errmsg = subname // 'longitude dependence not implemented for "' // &
                  trim(fieldnames(f)) // '" in "' // trim(filepath) // '"'
         errflg = 1
+        call cleanup()
         return
       end if
       if (size(wrk, 2) /= nlev .or. size(wrk, 3) /= nlat .or. size(wrk, 4) /= num_months) then
         errmsg = subname // 'variable "' // trim(fieldnames(f)) // '" in "' // &
                  trim(filepath) // '" is not dimensioned (lon, lev, lat, time)'
         errflg = 1
+        call cleanup()
         return
       end if
 
       do n = 1, num_months
-        call interp_2d2d(transpose(wrk(1, :, :, n)), nlat, nlev, &
-             bnddata%fields(:, :, n, f), ncol, pver, &
-             lat_jjm, lat_jjp, lat_wgts, lat_wgtn, &
-             lev_kkm, lev_kkp, lev_wgts, lev_wgtn)
+        call lininterp(transpose(wrk(1, :, :, n)), nlat, nlev, &
+             bnddata%fields(:, :, n, f), ncol, pver, lat_wgts, lev_wgts)
       end do
     end do
 
     call reader%close_file(read_errmsg, errflg)
+    file_open = .false.
     if (errflg /= 0) then
       errmsg = subname // 'cannot close "' // trim(filepath) // '": ' // trim(read_errmsg)
+      call cleanup()
       return
     end if
-    deallocate (reader)
+    call cleanup()
 
     allocate (bnddata%datainst(ncol, pver, bnddata%fieldcnt), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
@@ -261,6 +269,30 @@ contains
       return
     end if
     bnddata%datainst(:, :, :) = 0._kind_phys
+
+  contains
+
+    subroutine cleanup()
+      character(len=512) :: close_errmsg
+      integer :: close_errflg
+
+      if (lat_wgts_built) then
+        call lininterp_finish(lat_wgts)
+        lat_wgts_built = .false.
+      end if
+      if (lev_wgts_built) then
+        call lininterp_finish(lev_wgts)
+        lev_wgts_built = .false.
+      end if
+      if (file_open) then
+        call reader%close_file(close_errmsg, close_errflg)
+        file_open = .false.
+      end if
+      if (associated(reader)) then
+        deallocate (reader)
+        nullify (reader)
+      end if
+    end subroutine cleanup
 
   end subroutine zonal_boundarydata_init
 

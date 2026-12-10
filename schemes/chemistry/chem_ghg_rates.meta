@@ -2,7 +2,7 @@
   name = chem_ghg_rates
   type = scheme
   dependencies = chem_mechanism_mod.F90
-  dependencies = chem_zonal_boundarydata.F90,chem_interp_utils.F90
+  dependencies = chem_zonal_boundarydata.F90
 
 [ccpp-arg-table]
   name = chem_ghg_rates_init

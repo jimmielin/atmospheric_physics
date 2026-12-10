@@ -77,12 +77,6 @@
   type = integer
   dimensions = ()
   intent = in
-[ pcnst ]
-  standard_name = number_of_ccpp_constituents
-  units = count
-  type = integer
-  dimensions = ()
-  intent = in
 [ temperature ]
   standard_name = air_temperature
   units = K

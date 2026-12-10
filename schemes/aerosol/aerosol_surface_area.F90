@@ -38,6 +38,9 @@ contains
 
     integer :: n
 
+    errmsg = ''
+    errflg = 0
+
     call get_aerosol_model_instance( 'aerosol_surface_area', aero_props, aero_state, errmsg, errflg )
     if( errflg /= 0 ) return
 
