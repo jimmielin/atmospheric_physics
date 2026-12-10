@@ -7,6 +7,19 @@
 [ccpp-arg-table]
   name = chem_mechanism_select_register
   type = scheme
+[ chem_mechanism ]
+  standard_name = gas_phase_chemistry_mechanism_name
+  units = none
+  type = character | kind = len=*
+  dimensions = ()
+  intent = in
+[ constituent_props ]
+  standard_name = dynamic_constituents_for_chem_mechanism_select
+  units = none
+  dimensions = (:)
+  allocatable = True
+  type = ccpp_constituent_properties_t
+  intent = out
 [ nspecies ]
   standard_name = number_of_gas_phase_species
   units = count
@@ -59,12 +72,6 @@
 [ccpp-arg-table]
   name = chem_mechanism_select_init
   type = scheme
-[ chem_mechanism ]
-  standard_name = gas_phase_chemistry_mechanism_name
-  units = none
-  type = character | kind = len=*
-  dimensions = ()
-  intent = in
 [ amIRoot ]
   standard_name = flag_for_mpi_root
   units = flag
@@ -77,6 +84,22 @@
   type = integer
   dimensions = ()
   intent = in
+[ errmsg ]
+  standard_name = ccpp_error_message
+  units = none
+  type = character | kind = len=*
+  dimensions = ()
+  intent = out
+[ errflg ]
+  standard_name = ccpp_error_code
+  units = 1
+  type = integer
+  dimensions = ()
+  intent = out
+
+[ccpp-arg-table]
+  name = chem_mechanism_select_final
+  type = scheme
 [ errmsg ]
   standard_name = ccpp_error_message
   units = none

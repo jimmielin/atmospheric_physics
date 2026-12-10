@@ -4,13 +4,17 @@
 
 <entry_id_pg version="2.0">
 
-  <!-- Selects the gas-phase chemistry mechanism package at run time.
-       The suite lists every supported chem_mechanism_<name> scheme; the
-       one whose name matches publishes its descriptor and constituents,
-       the others register nothing. The default is the chem_mechanism
-       namelist attribute, which CAM-SIMA sets from the CAM_CHEM_MECHANISM
-       case variable (empty unless the compset selects a mechanism), and
-       buildnml rejects a value with no matching scheme in the suite. -->
+  <!-- Selects the gas-phase chemistry mechanism at run time from the
+       mechanisms compiled into the executable via CAM_CHEM_MECHANISM
+       (env_build.xml).
+       UNSET is resolved by CAM-SIMA's buildnml before namelist reduction
+       (mirroring physics_suite / physics_suites):
+         - 0 compiled mechanisms -> defaults to '' (no gas-phase chemistry)
+         - 1 compiled mechanism  -> defaults to that mechanism
+         - >1 compiled mechanisms (e.g. CAM_CHEM_MECHANISM=all) -> must be
+           specified in user_nl_cam (including '' for no gas-phase chemistry)
+       The resolved value also sets the 'chem_mechanism' namelist XML
+       attribute for downstream mechanism-guarded defaults. -->
 
   <entry id="chem_mechanism">
     <type>char*32</type>
@@ -19,12 +23,12 @@
     <standard_name>gas_phase_chemistry_mechanism_name</standard_name>
     <units>none</units>
     <desc>
-      Name of the chem_proc generated gas-phase chemistry mechanism to run,
-      in lower case as the package was generated, for example trop_mam4.
-      Empty means no gas-phase mechanism.
+      Name of the gas-phase chemistry mechanism to run, in lower case as
+      compiled into the executable (for example trop_mam4). Empty ('')
+      selects no gas-phase mechanism.
     </desc>
     <values>
-      <value>${chem_mechanism}</value>
+      <value>UNSET</value>
     </values>
   </entry>
 

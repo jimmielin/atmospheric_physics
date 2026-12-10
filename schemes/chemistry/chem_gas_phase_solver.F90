@@ -114,15 +114,16 @@ contains
 
   end subroutine chem_vmr_gather_run
 
-  ! Advance mechanism-ordered species by dt (explicit class, then implicit class).
-  ! In-solver washout (het_rates) is zero because NEU wet deposition runs as a
-  ! separate tendency scheme; explicit solver runs over all levels (ltrop = 0).
+  ! Advance mechanism-ordered species by dt through the active mechanism's
+  ! solver backend (explicit + implicit for MOZART; pluggable for MUSICA/MICM).
   ! Outputs implicit-class prod/loss in solver class order and del_h2so4_gasprod.
 !> \section arg_table_chem_gas_phase_solver_init Argument Table
 !! \htmlinclude chem_gas_phase_solver_init.html
-  subroutine chem_gas_phase_solver_init( amIRoot, iulog, errmsg, errflg )
-    use chem_mechanism_mod, only: mech, chem_mechanism_is_active
+  subroutine chem_gas_phase_solver_init( ncols, pver, amIRoot, iulog, errmsg, errflg )
+    use chem_mechanism_mod, only: mech, chem_mechanism_is_active, chem_mechanism_solver_init
 
+    integer,          intent(in)  :: ncols
+    integer,          intent(in)  :: pver
     logical,          intent(in)  :: amIRoot
     integer,          intent(in)  :: iulog
     character(len=*), intent(out) :: errmsg
@@ -133,8 +134,8 @@ contains
 
     if( .not. chem_mechanism_is_active() ) return
 
-    ! solver tolerances per species class
-    call mech%imp_slv_inti()
+    call chem_mechanism_solver_init( ncols, pver, errmsg, errflg )
+    if( errflg /= 0 ) return
 
     h2so4_ndx = mech%spc_ndx( 'H2SO4' )
 
@@ -147,15 +148,19 @@ contains
 
 !> \section arg_table_chem_gas_phase_solver_run Argument Table
 !! \htmlinclude chem_gas_phase_solver_run.html
-  subroutine chem_gas_phase_solver_run( ncol, pver, dt, amIRoot, iulog, rate, extfrc, &
-                                        vmr, prod_out, loss_out, del_h2so4_gasprod, errmsg, errflg )
-    use chem_mechanism_mod, only: mech, chem_mechanism_is_active
+  subroutine chem_gas_phase_solver_run( ncol, pver, dt, amIRoot, iulog, temperature, pmid, &
+                                        invariants, rate, extfrc, vmr, prod_out, loss_out, &
+                                        del_h2so4_gasprod, errmsg, errflg )
+    use chem_mechanism_mod, only: chem_mechanism_is_active, chem_mechanism_solver_run
 
     integer,          intent(in)    :: ncol
     integer,          intent(in)    :: pver
     real(kind_phys),  intent(in)    :: dt                      ! [s]
     logical,          intent(in)    :: amIRoot
     integer,          intent(in)    :: iulog
+    real(kind_phys),  intent(in)    :: temperature(:,:)        ! [K]
+    real(kind_phys),  intent(in)    :: pmid(:,:)               ! [Pa]
+    real(kind_phys),  intent(in)    :: invariants(:,:,:)       ! [molecules cm-3]
     real(kind_phys),  intent(in)    :: rate(:,:,:)             ! adjusted rate constants
     real(kind_phys),  intent(in)    :: extfrc(:,:,:)           ! external forcing [mol mol-1 s-1]
     real(kind_phys),  intent(inout) :: vmr(:,:,:)              ! mechanism order [mol mol-1]
@@ -165,14 +170,6 @@ contains
     character(len=*), intent(out)   :: errmsg
     integer,          intent(out)   :: errflg
 
-    real(kind_phys), allocatable :: het_rates(:,:,:)
-    real(kind_phys), allocatable :: extfrc_loc(:,:,:)
-    real(kind_phys), allocatable :: prod_loc(:,:,:)
-    real(kind_phys), allocatable :: loss_loc(:,:,:)
-    real(kind_phys), allocatable :: prod_exp(:,:,:)
-    real(kind_phys), allocatable :: loss_exp(:,:,:)
-    integer :: ltrop(ncol)
-    integer :: nextfrc, ncls, nclsexp
     integer :: nfail_step, nfail_cell
 
     errmsg = ''
@@ -183,21 +180,6 @@ contains
        return
     end if
 
-    nextfrc = max( 1, mech%nextfrc )
-    ncls    = max( 1, mech%nimplicit )
-    nclsexp = max( 1, mech%nexplicit )
-    allocate( het_rates(ncol,pver,mech%nspecies), extfrc_loc(ncol,pver,nextfrc), &
-              prod_loc(ncol,pver,ncls), loss_loc(ncol,pver,ncls), &
-              prod_exp(ncol,pver,nclsexp), loss_exp(ncol,pver,nclsexp), stat=errflg )
-    if( errflg /= 0 ) then
-       errmsg = 'chem_gas_phase_solver_run: allocation failed'
-       return
-    end if
-    het_rates(:,:,:) = 0._kind_phys
-    extfrc_loc(:,:,:) = 0._kind_phys
-    if( mech%nextfrc > 0 ) extfrc_loc(:,:,:) = extfrc(:ncol,:,:)
-    ltrop(:) = 0
-
     ! H2SO4 before gas-phase chemistry, for the later new particle nucleation
     if( h2so4_ndx > 0 ) then
        del_h2so4_gasprod(:ncol,:) = vmr(:ncol,:,h2so4_ndx)
@@ -205,16 +187,10 @@ contains
        del_h2so4_gasprod(:,:) = 0._kind_phys
     end if
 
-    call mech%exp_sol( ncol, pver, mech%nspecies, mech%nrxt, nextfrc, nclsexp, vmr, rate, &
-                       het_rates, extfrc_loc, dt, ltrop, prod_exp, loss_exp )
-
-    call mech%imp_sol( ncol, pver, mech%nspecies, mech%nrxt, nextfrc, ncls, vmr, rate, &
-                       het_rates, extfrc_loc, dt, prod_loc, loss_loc, nfail_step, nfail_cell )
-
-    if( mech%nimplicit > 0 ) then
-       prod_out(:ncol,:,:) = prod_loc(:,:,:)
-       loss_out(:ncol,:,:) = loss_loc(:,:,:)
-    end if
+    call chem_mechanism_solver_run( ncol, pver, dt, temperature, pmid, invariants, &
+                                    rate, extfrc, vmr, prod_out, loss_out, &
+                                    nfail_step, nfail_cell, errmsg, errflg )
+    if( errflg /= 0 ) return
 
     if( h2so4_ndx > 0 ) then
        del_h2so4_gasprod(:ncol,:) = vmr(:ncol,:,h2so4_ndx) - del_h2so4_gasprod(:ncol,:)
@@ -224,8 +200,6 @@ contains
        write(iulog,'(a,i0,a,i0,a)') 'chem_gas_phase_solver: implicit solver cut the step ', &
             nfail_step, ' times; ', nfail_cell, ' cells did not converge'
     end if
-
-    deallocate( het_rates, extfrc_loc, prod_loc, loss_loc, prod_exp, loss_exp )
 
   end subroutine chem_gas_phase_solver_run
 
