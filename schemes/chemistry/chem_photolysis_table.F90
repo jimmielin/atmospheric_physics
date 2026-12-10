@@ -1,18 +1,10 @@
 module chem_photolysis_table
 !---------------------------------------------------------------------
-! Lookup-table photolysis for the active chem_proc mechanism: CAM's
-! table_photo path (mo_photo, mo_jlong and, when the mechanism resolves
-! O, O2, O3, N2 and NO, mo_jshort) driven by the descriptor's tag and
-! alias tables, writing slots 1:nphot of the rate array. The O3 and O2
-! absorber columns come from the mechanism's species or invariants, with
-! the columns above the model top from the exo column file as in CAM
-! (none when the mechanism has no O3 species, which is CAM's behaviour
-! for trop_mam4). The solar photon flux is the solar_irradiance_data
-! scheme's, rebinned each step as CAM does.
-!
-! Heights are converted to geopotential km above sea level as CAM's
-! gas_phase_chemdr does; the short-wavelength path reads them for the
-! spherical slant columns and the synthetic layer above the model top.
+! Lookup-table photolysis (mo_photo / mo_jlong / mo_jshort) for the
+! active chemistry mechanism, writing slots 1:nphot of the rate array.
+! Uses absorber columns from mechanism species/invariants plus optional
+! above-model-top exo column densities, and solar photon flux from
+! solar_irradiance_data.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -139,7 +131,7 @@ contains
        return
     end if
 
-    ! CAM's gas_phase_chemdr height transform: geopotential km above sea level
+    ! Geopotential heights above sea level [km]
     zsurf(:ncol) = rga * phis(:ncol)
     do k = 1,pver
        zmid(:ncol,k) = m2km * (zm(:ncol,k) + zsurf(:ncol))

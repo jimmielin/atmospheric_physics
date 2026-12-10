@@ -1,10 +1,7 @@
 module chem_ghg_rates_diagnostics
 !---------------------------------------------------------------------
-! History output of the prescribed greenhouse gas loss rates (CAM
-! mo_ghg_chem's GHG_*_R fields), written after chem_ghg_rates has
-! filled the reaction rate rows. GHG_H2O_R is provided only when the
-! Lyman-alpha dataset is active: CAM declares it whenever ghg
-! chemistry is on but only ever writes it then.
+! History output of prescribed greenhouse gas loss rates (GHG_*_R).
+! List after chem_ghg_rates in the suite.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -34,8 +31,6 @@ contains
     errmsg = ''
     errflg = 0
 
-    ! chem_ghg_rates precedes this scheme in the suite, so its init has
-    ! already resolved the mechanism's loss reactions and read the datasets.
     active      = chem_ghg_rates_is_active()
     lyman_alpha = chem_ghg_rates_lyman_alpha_active()
     if( .not. active ) return

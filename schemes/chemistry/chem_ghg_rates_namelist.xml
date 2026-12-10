@@ -51,12 +51,8 @@
     <units>none</units>
     <desc>
       Full pathname of the zonal monthly climatology of greenhouse gas loss
-      frequencies (TN2O, TCH4, TCFC11, TCFC12) prescribing the loss
-      reactions of the reduced ghg chemistry.
-
-      Must be set when the mechanism carries the ghg loss reactions;
-      'UNSET' aborts there and idles otherwise.
-      Source: CAM chem_inparm bndtvg (mo_ghg_chem).
+      frequencies (TN2O, TCH4, TCFC11, TCFC12) for reduced GHG chemistry.
+      Required when the mechanism defines the GHG loss reactions.
     </desc>
     <values>
       <value>UNSET</value>
@@ -72,10 +68,7 @@
     <units>none</units>
     <desc>
       Full pathname of the zonal monthly climatology of the Lyman-alpha H2O
-      loss rate (jh2o) for the reduced ghg chemistry.
-
-      If 'UNSET', the lyman_alpha reaction rate stays zero.
-      Source: CAM chem_inparm h2orates (mo_ghg_chem).
+      loss rate (jh2o) for reduced GHG chemistry. If 'UNSET', the rate is zero.
     </desc>
     <values>
       <value>UNSET</value>

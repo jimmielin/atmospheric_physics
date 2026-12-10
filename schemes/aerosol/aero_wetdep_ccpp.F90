@@ -75,8 +75,7 @@ contains
     call get_aerosol_model_props(subname, aero_props, errmsg, errflg)
     if (errflg /= 0) return
 
-    ! Resolve the aerosol constituent index maps from the aerosol model's own
-    ! constituent names, as CAM's aero_wetdep_tend does with cnst_get_ind.
+    ! Resolve aerosol constituent index maps from the aerosol model.
     nele_tot = aero_props%ncnst_tot()
 
     allocate(aero_cnst_id(aero_props%nbins(), 0:maxval(aero_props%nspecies())), &
@@ -462,10 +461,8 @@ contains
                 const_tend(1:ncol,:,ndx) = const_tend(1:ncol,:,ndx) + dqdt_tmp(1:ncol,:)
              end if
 
-             ! Per-level history diagnostics (CAM outflds <name>WET/SIC/SIS/SBC/SBS/INS
-             ! right here). CAM's cloud-borne <name>WET carries the tendency after its
-             ! explicit non-negativity clamp; the clamp is replaced by qneg downstream,
-             ! so this is the pre-clamp tendency.
+             ! Per-level diagnostics (<name>WET/SIC/SIS/SBC/SBS/INS); cloud-borne
+             ! tendency is recorded prior to downstream qneg clamping.
              if (cldbrn) then
                 ndx_out = ndx_cw
              else
@@ -490,9 +487,8 @@ contains
                 if (ndx>0) aerdepwet(:ncol,ndx) = aerdepwet(:ncol,ndx) + sflx(:ncol)
              end if
 
-             ! Column integrals of the scavenging components (CAM SFSIC/SFSIS/SFSBC/
-             ! SFSBS/SFSES). rsscavt is only assigned by wetdepa_v2 when resuspension
-             ! is split out, i.e. when convproc_do_aer is on.
+             ! Column integrals of scavenging components (SFSIC/SFSIS/SFSBC/SFSBS/SFSES);
+             ! rsscavt is populated only when convproc_do_aer is enabled.
              call column_integral( icscavt, pdel, ncol, pver, gravit, sfsic(:,ndx_out) )
              call column_integral( isscavt, pdel, ncol, pver, gravit, sfsis(:,ndx_out) )
              call column_integral( bcscavt, pdel, ncol, pver, gravit, sfsbc(:,ndx_out) )
@@ -510,8 +506,7 @@ contains
 
   end subroutine aero_wetdep_ccpp_run
 
-  ! Mass-weighted column integral of a per-level tendency, in CAM's loop order
-  ! (level outer, column inner) so the summation is bitwise CAM's.
+  ! Mass-weighted column integral of a per-level tendency (level outer, column inner).
   subroutine column_integral(fld, pdel, ncol, pver, gravit, col)
     real(kind_phys), intent(in)  :: fld(:,:)    ! (ncol,pver)
     real(kind_phys), intent(in)  :: pdel(:,:)   ! (ncol,pver)

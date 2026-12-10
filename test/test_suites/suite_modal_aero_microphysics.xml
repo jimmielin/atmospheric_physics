@@ -10,9 +10,9 @@
     All processes in this cluster operate on a shared molar mixing ratio (VMR)
     workspace (vmr) rather than directly on MMR constituents:
 
-      [Method A: chem_vmr_pack (MMR -> vmr)]
+      [chem_vmr_pack (MMR -> vmr)]
         OR
-      [Method B: snapshot aerochem_vmr_* + mam_vmr_inject_presetsox]
+      [mam_vmr_inject_presetsox (snapshot aerochem_vmr_presetsox_*)]
           |
           v
       chem_vmr_checkpoint_entry (saves vmr_entry)
@@ -47,13 +47,10 @@
       apply_constituent_tendencies
 
     VMR input modes (mutually exclusive):
-      Method A (production shape): Enable chem_vmr_pack and comment out
-        mam_vmr_inject_presetsox to pack MMR constituents into vmr.
-        (Note: the snapshot MMR -> VMR round-trip introduces ~1 ULP difference
-        relative to CAM's internal VMR array.)
-      Method B (bit-for-bit snapshot verification, default below): Comment out
-        chem_vmr_pack and enable mam_vmr_inject_presetsox to initialize vmr
-        directly from the snapshot's raw aerochem_vmr_presetsox_<name> fields.
+      Production: enable chem_vmr_pack and comment out mam_vmr_inject_presetsox.
+      Snapshot verification (default below): enable mam_vmr_inject_presetsox to
+        seed vmr directly from snapshot aerochem_vmr_presetsox_* fields without
+        MMR <-> VMR round-trip rounding.
 
     Sub-suites testing individual segments of this cluster:
       - suite_mam_setsox.xml
@@ -74,24 +71,19 @@
     <scheme>tropopause_find</scheme>
     <scheme>chem_mean_mass</scheme>
 
-    <!-- VMR input source: enable chem_vmr_pack for Method A, or
-         mam_vmr_inject_presetsox for Method B (see header diagram) -->
+    <!-- VMR input: chem_vmr_pack (production) or mam_vmr_inject_presetsox (snapshot) -->
     <!-- <scheme>chem_vmr_pack</scheme> -->
     <scheme>mam_vmr_inject_presetsox</scheme>
 
     <scheme>chem_vmr_checkpoint_entry</scheme>
     <scheme>chem_dep_data</scheme>
 
-    <!-- Pre-setsox checkpoint: the baseline of the setsox tendency (here it
-         equals the entry copy; in the production chain the gas-phase solver
-         runs between the two) -->
     <scheme>mam_vmr_checkpoint_presetsox</scheme>
 
-    <!-- Aqueous sulfur chemistry: mutates the working vmr in place -->
+    <!-- Aqueous sulfur chemistry (mutates vmr in place) -->
     <scheme>modal_aero_setsox_ccpp</scheme><!-- dropsonde:portable=setsox_sub -->
 
-    <!-- Recover the setsox tendency (vmr - presetsox)/dt for rename's
-         dqdt_other/dqqcwdt_other -->
+    <!-- Recover setsox tendency (vmr - presetsox)/dt for rename -->
     <scheme>mam_setsox_tendency</scheme>
     <scheme>modal_aero_setsox_diagnostics</scheme>
 
@@ -105,16 +97,13 @@
 
     <scheme>modal_aero_newnuc_ccpp</scheme><!-- dropsonde:portable=modal_aero_newnuc_run -->
     <scheme>modal_aero_newnuc_diagnostics</scheme>
-    <!-- Snapshot checkpoint: stages post-newnuc vmr against aerochem_vmr_postnewnuc -->
     <scheme>mam_vmr_checkpoint_postnewnuc</scheme>
 
     <scheme>modal_aero_coag_ccpp</scheme><!-- dropsonde:portable=modal_aero_coag_run -->
     <scheme>modal_aero_coag_diagnostics</scheme>
-    <!-- Snapshot checkpoint: stages post-coag vmr against aerochem_vmr_postcoag -->
     <scheme>mam_vmr_checkpoint_postcoag</scheme>
 
-    <!-- Cluster-exit NH3 -> NH4 bookkeeping (CAM aero_model_gasaerexch);
-         dormant for trop_mam4, which has no NH3/NH4 solution pair -->
+    <!-- Transfer NH3 consumed across the cluster into NH4 (dormant without NH3/NH4) -->
     <scheme>mam_nh4_from_nh3</scheme>
 
     <scheme>mam_vmr_diagnostics</scheme>

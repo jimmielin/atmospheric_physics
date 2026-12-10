@@ -1,10 +1,6 @@
-! Utility routines for chemistry photolysis calculations.
-!
-! Source: CAM/src/chemistry/utils/mo_util.F90
-! MOD for CAM-SIMA: use ccpp_kinds instead of shr_kind_mod
 module mo_util
 
-  use ccpp_kinds, only : r8 => kind_phys  ! MOD for CAM-SIMA
+  use ccpp_kinds, only : r8 => kind_phys
 
   implicit none
 

@@ -1,12 +1,3 @@
-!-----------------------------------------------------------------------
-! Ported from CAM: src/chemistry/mozart/mo_strato_rates.F90 (e2fe49554)
-! Adapted for CAM-SIMA (CCPP framework).
-! See "MOD for CAM-SIMA:" comments for changes: reaction and species
-! indices and molar masses come from the mechanism descriptor; pver and
-! iulog are stored by init_strato_rates; the pcols-dimensioned arrays
-! are ncol; the settling history registration is not ported.
-!-----------------------------------------------------------------------
-
       module mo_strato_rates
 !=======================================================================
 ! ROUTINE
@@ -84,7 +75,7 @@
 !  rxt         ..... Rate constant (s-1 and cm3 sec-1 molec-1)
 !=======================================================================
 
-      use ccpp_kinds, only : r8 => kind_phys   ! MOD for CAM-SIMA: ccpp_kinds instead of shr_kind_mod
+      use ccpp_kinds, only : r8 => kind_phys
 
       private
       public :: ratecon_sfstrat, init_strato_rates, has_strato_chem
@@ -106,8 +97,6 @@
 
       logical :: has_strato_chem = .false.
 
-      ! MOD for CAM-SIMA: host facts CAM takes from modules, stored by init_strato_rates,
-      !                   which several schemes call and therefore runs once
       integer :: pver        = 0
       integer :: iulog       = 6
       logical :: initialized = .false.
@@ -116,13 +105,12 @@
 
         subroutine init_strato_rates( pver_in, iulog_in )
 
-          use chem_mechanism_mod, only : mech   ! MOD for CAM-SIMA: descriptor instead of mo_chem_utls
-! MOD for CAM-SIMA: removed use mo_aero_settling (strat_aer_settl_init registers history fields), ppgrid
+          use chem_mechanism_mod, only : mech
 
           implicit none
 
-          integer, intent(in) :: pver_in    ! MOD for CAM-SIMA
-          integer, intent(in) :: iulog_in   ! MOD for CAM-SIMA
+          integer, intent(in) :: pver_in
+          integer, intent(in) :: iulog_in
 
           integer :: ids(23)
 
@@ -195,8 +183,6 @@
 
           has_strato_chem = all( ids(:) > 0 )
 
-! MOD for CAM-SIMA: strat_aer_settl_init (history fields) not ported
-
         endsubroutine init_strato_rates
 
       subroutine ratecon_sfstrat( ncol, ad, pmid, temp, rad_sulfate, sad_sulfate, &
@@ -204,7 +190,6 @@
                                   gprob_n2o5, gprob_cnt_hcl, gprob_cnt_h2o, gprob_bnt_h2o, &
                                   gprob_hocl_hcl, gprob_hobr_hcl, wtper  )
 
-! MOD for CAM-SIMA: removed use shr_kind_mod, chem_mods (descriptor), ppgrid, cam_logfile
       use chem_mechanism_mod, only : mech
       use mo_sad,       only : sad_top
 
@@ -227,7 +212,6 @@
         pmid, &                                                   ! pressure (Pa)
         temp                                                      ! temperature (K)
 
-! MOD for CAM-SIMA: inout (CAM declares out but writes only the heterogeneous slots)
       real(r8), intent(inout) :: &
         rxt(ncol,pver,mech%nrxt)                                  ! rate constants
 

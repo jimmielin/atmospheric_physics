@@ -1,20 +1,12 @@
 module chem_ghg_rates
 !---------------------------------------------------------------------
-! Prescribed greenhouse gas loss rates for the reduced ghg chemistry:
-! the reaction-rate side of CAM's mo_ghg_chem.
+! Prescribed greenhouse gas loss frequencies for reduced GHG chemistry.
 !
-! The N2O, CH4, CFC11 and CFC12 loss reactions take zonal monthly
-! climatological loss frequencies from the bndtvg dataset, zeroed in
-! the bottom two levels; the Lyman-alpha H2O loss takes the h2orates
-! dataset in daylight columns (zenith angle below pi/2) and zero
-! elsewhere. Runs after the user rate constants and before the
-! invariant adjustment, where CAM sets these rates.
-!
-! Active only for a mechanism carrying the four loss reactions: CAM
-! aborts when the reactions are missing, but here every mechanism
-! package shares one executable and the chem_mechanism namelist
-! selects one, so a mechanism without ghg chemistry idles this scheme
-! (the chem_strat_het_rates idiom).
+! Sets N2O, CH4, CFC11, and CFC12 loss rates from the zonal monthly
+! bndtvg climatology (zeroed in the bottom two levels) and optional
+! daylight-only Lyman-alpha H2O loss from h2orates. Runs after user
+! rate constants and before invariant adjustment; idles if the active
+! mechanism does not define the four *_loss reactions.
 !---------------------------------------------------------------------
   use ccpp_kinds,              only: kind_phys
   use chem_zonal_boundarydata, only: zonal_boundarydata_t
@@ -104,8 +96,6 @@ contains
          pi, pref_mid, amIRoot, iulog, errmsg, errflg )
     if( errflg /= 0 ) return
 
-    ! CAM activates the Lyman-alpha loss only when both the dataset and the
-    ! reaction are present; without the dataset the rate stays zero.
     if( len_trim( h2orates ) > 0 .and. trim( h2orates ) /= 'UNSET' .and. &
         lyman_alpha_rxt > 0 ) then
       call zonal_boundarydata_init( h2orate_data, trim( h2orates ), (/ 'jh2o' /), &
@@ -157,10 +147,7 @@ contains
 
     if( .not. active ) return
 
-    !-----------------------------------------------------------------------
-    !        ... set the prescribed loss frequencies, zero in the bottom
-    !            two levels.  Source: mo_ghg_chem ghg_chem_set_rates
-    !-----------------------------------------------------------------------
+    ! Set prescribed loss frequencies (zero in the bottom two levels)
     do k = 1,pver-2
       do i = 1,ncol
         rate(i,k,n2o_rxt)   = chemdata%datainst(i,k,1)

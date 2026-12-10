@@ -1,15 +1,12 @@
 module chem_strat_het_rates
 !---------------------------------------------------------------------
-! Heterogeneous reaction rate constants on the stratospheric sulfate,
-! NAT and ice aerosols (the het1 to het17 reactions): CAM's
-! mo_strato_rates::ratecon_sfstrat, written into the mechanism's rate
-! slots after the gas-phase rate constants are set. The rates on the
-! ternary solution need the total HCl (gas plus condensed), so the
-! species array still holds the total here; the gas-phase HCl is put
-! back in its slot afterwards for the solver, as CAM does once the
-! rates are set. The reaction probabilities and the H2SO4 weight percent
-! are returned for diagnostics. Active only for a mechanism carrying the
-! 17 reactions and the six reacting species (CAM's has_strato_chem).
+! Stratospheric heterogeneous reaction rate constants on sulfate/STS,
+! NAT, and ice aerosols (via mo_strato_rates::ratecon_sfstrat).
+!
+! Runs after gas-phase rate constants and chem_strat_aerosol_sad.
+! ratecon_sfstrat requires total HCl in vmr; afterward, vmr(:,:,hcl) is
+! replaced with gas-phase hcl_gas for the gas-phase solver. Active only
+! for mechanisms with stratospheric heterogeneous chemistry.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -94,18 +91,13 @@ contains
 
     if( .not. active ) return
 
-    !-----------------------------------------------------------------------
-    !        ... call aerosol reaction rates
-    !            Source: mo_gas_phase_chemdr.F90 stratochem block
-    !-----------------------------------------------------------------------
     call ratecon_sfstrat( ncol, invariants(:ncol,:,mech%indexm), pmid(:ncol,:), temperature(:ncol,:), &
          radius_sulfate(:ncol,:), sad_sulfate(:ncol,:), sad_nat(:ncol,:), &
          sad_ice(:ncol,:), h2ovmr(:ncol,:), vmr(:ncol,:,:), rate(:ncol,:,:), &
          gprob_n2o5(:ncol,:), gprob_cnt_hcl(:ncol,:), gprob_cnt_h2o(:ncol,:), gprob_bnt_h2o(:ncol,:), &
          gprob_hocl_hcl(:ncol,:), gprob_hobr_hcl(:ncol,:), wtper(:ncol,:) )
 
-    ! For the gas-phase solver only: ratecon_sfstrat needs the total HCl.
-    ! Source: mo_gas_phase_chemdr.F90, after the stratochem block
+    ! Switch HCl slot to gas-phase only for the gas-phase solver.
     vmr(:ncol,:,hcl_ndx) = hcl_gas(:ncol,:)
 
   end subroutine chem_strat_het_rates_run

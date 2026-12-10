@@ -1,16 +1,8 @@
 module chem_o3s_reset
 !---------------------------------------------------------------------
-! The stratospheric ozone tracer O3S after the solver: CAM's
-! gas_phase_chemdr resets O3S to O3 at and above the tropopause and
-! decays it below with the O3S loss frequency, the sum of the ozone
-! loss reaction rates named by the O3S_Loss group of the rxn_rate_sums
-! namelist (CAM's rate_diags) divided by the O3 mixing ratio. The
-! namelist strings are CAM's: one group per entry, a line ending in a
-! plus sign continuing on the next, terms coef*tag or tag, the tag
-! named without its tag_, usr_, cph_ or ion_ prefix. Only the O3S_Loss
-! group is used here; the other groups await the rate-group history
-! diagnostics. The reaction rates are the rate constants times the
-! reactant mixing ratios, the mechanism's generated set_rates.
+! Stratospheric ozone tracer (O3S) update after the chemistry solver:
+! resets O3S to O3 at and above the tropopause, and decays O3S below
+! using the O3S_Loss reaction-rate sum from rxn_rate_sums divided by O3.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -59,7 +51,6 @@ contains
     call parse_rate_sum_group( rxn_rate_sums, 'O3S_Loss', vars, coeffs, n_terms, errmsg, errflg )
     if( errflg /= 0 ) return
     if( n_terms < 1 ) then
-       ! CAM's build-namelist refuses a mechanism with O3S and no O3S_Loss group
        errflg = 1
        errmsg = 'chem_o3s_reset_init: mechanism ' // trim( mech%name ) // &
             ' carries O3S, so rxn_rate_sums must define the O3S_Loss group'
@@ -115,7 +106,6 @@ contains
 
     if( .not. active ) return
 
-    ! Source: rate_diags.F90 rate_diags_o3s_loss
     allocate( lcl_rxt_rates(ncol,pver,mech%nrxt), stat=errflg, errmsg=errmsg )
     if( errflg /= 0 ) return
     lcl_rxt_rates(:ncol,:,:) = rate(:ncol,:,:)
@@ -129,7 +119,6 @@ contains
     o3s_loss(:ncol,:) = group_rate(:ncol,:)/vmr(:ncol,:,o3_ndx)
     deallocate( lcl_rxt_rates )
 
-    ! Source: mo_gas_phase_chemdr.F90, reset O3S to O3 in the stratosphere
     do i = 1,ncol
        vmr(i,1:troplev(i),o3s_ndx) = vmr(i,1:troplev(i),o3_ndx)
        vmr(i,troplev(i)+1:pver,o3s_ndx) = vmr(i,troplev(i)+1:pver,o3s_ndx) * exp(-dt*o3s_loss(i,troplev(i)+1:pver))
@@ -137,9 +126,7 @@ contains
 
   end subroutine chem_o3s_reset_run
 
-  ! CAM's rate_diags lookup_tag_ndx: a group term names the tag without its
-  ! tag_, usr_, cph_ or ion_ prefix (CAM strips the first four characters
-  ! of a tag containing one of them). Returns the reaction index, 0 if none.
+  ! Match a reaction tag without its tag_/usr_/cph_/ion_ prefix; 0 if absent.
   integer function lookup_tag_ndx( name ) result( ndx )
     use chem_mechanism_mod, only: mech
 
@@ -168,11 +155,8 @@ contains
 
   end function lookup_tag_ndx
 
-  ! The share expression parser CAM applies to rxn_rate_sums, reduced to
-  ! one named group: entries ending in a plus sign continue on the next
-  ! entry; the group name is left of the equals sign; terms are separated
-  ! by plus signs, each coef*name or name; a coef*( opens a parenthesised
-  ! run of names sharing the coefficient until the closing parenthesis.
+  ! Parse a single named group from rxn_rate_sums (supports trailing '+' line
+  ! continuation, coef*tag terms, and coef*(tag1 + tag2) grouping).
   subroutine parse_rate_sum_group( exp_array, group_name, vars, coeffs, nterms, errmsg, errflg )
     character(len=*), intent(in)  :: exp_array(:)
     character(len=*), intent(in)  :: group_name
@@ -223,8 +207,6 @@ contains
     j = scan( tmp_str, '+' )
     do while( j > 0 )
        nelem = nelem + 1
-       ! ndxs mirrors shr_exp_parse's fixed 512-term bound; the terminator
-       ! below writes nelem+1, so fail before overrunning it.
        if( nelem + 1 > size( ndxs ) ) then
           errflg = 1
           errmsg = 'chem_o3s_reset: rxn_rate_sums group ' // trim( group_name ) // &

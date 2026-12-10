@@ -1,11 +1,3 @@
-!-----------------------------------------------------------------------
-! Ported from CAM: src/chemistry/mozart/mo_aero_settling.F90 (e2fe49554)
-! Adapted for CAM-SIMA (CCPP framework).
-! See "MOD for CAM-SIMA:" comments for changes: pver, gravit and the
-! settling velocity diagnostic are arguments; strat_aer_settl_init
-! (history field registration) is not ported.
-!-----------------------------------------------------------------------
-
 !======================================================================
 !
 ! ROUTINE
@@ -70,34 +62,30 @@
 
       module mo_aero_settling
 
-      use ccpp_kinds, only : r8 => kind_phys   ! MOD for CAM-SIMA: ccpp_kinds instead of shr_kind_mod
+      use ccpp_kinds, only : r8 => kind_phys
 
       private
       public  :: strat_aer_settling
-! MOD for CAM-SIMA: strat_aer_settl_init (addfld of VEL_NAT1/2) not ported
 
       contains
 
       subroutine strat_aer_settling( ad, press, timestep, zstar, temp, &
                                      hno3_cond, radius_nat, ncol, pver, gravit, velnat )
 
-! MOD for CAM-SIMA: removed use ppgrid, physconst, cam_history (pver, gravit and
-!                   the settling velocity are arguments; lchnk and aero_ndx dropped)
-
 !-----------------------------------------------------------------------
 !     ... dummy arguments
 !-----------------------------------------------------------------------
       integer, intent(in)     ::  ncol                                    ! columns in chunk
-      integer, intent(in)     ::  pver                                    ! MOD for CAM-SIMA: vertical levels
+      integer, intent(in)     ::  pver                                    ! vertical levels
       real(r8), intent(in)    ::  timestep                                ! model time step (s)
-      real(r8), intent(in)    ::  gravit                                  ! MOD for CAM-SIMA: gravitational acceleration (m s-2)
+      real(r8), intent(in)    ::  gravit                                  ! gravitational acceleration (m s-2)
       real(r8), intent(in)    ::  ad(ncol,pver)                           ! Air density (molecules cm-3)
       real(r8), intent(in)    ::  radius_nat(ncol,pver)                   ! Mean radius of NAT (cm)
       real(r8), intent(in)    ::  zstar(ncol,pver)                        ! altitude (km)
       real(r8), intent(in)    ::  press(ncol,pver)                        ! Pressure (Pa)
       real(r8), intent(in)    ::  temp(ncol,pver)                         ! temperature (K)
       real(r8), intent(inout) ::  hno3_cond(ncol,pver)                    ! Condensed Phase HNO3 (VMR)
-      real(r8), intent(out)   ::  velnat(ncol,pver)                       ! MOD for CAM-SIMA: terminal velocity diagnostic (cm s-1)
+      real(r8), intent(out)   ::  velnat(ncol,pver)                       ! terminal velocity diagnostic (cm s-1)
 
 !-----------------------------------------------------------------------
 !     ... local variables
@@ -211,8 +199,6 @@ Column_loop : &
             end do Column_loop
          end if
       end do Level_loop
-
-! MOD for CAM-SIMA: the VEL_NAT1/VEL_NAT2 history output is not ported; velnat is returned
 
       end subroutine strat_aer_settling
 

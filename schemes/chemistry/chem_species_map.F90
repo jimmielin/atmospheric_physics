@@ -1,17 +1,12 @@
 module chem_species_map
 !---------------------------------------------------------------------
-! Map of the active mechanism's solution species onto CCPP constituent
-! slots, resolved once at init and exported as protected module state
-! (the mam_mode_metadata pattern, read by use association).
+! Maps active mechanism solution species to CCPP constituent indices at
+! init and marks their roles in vmr_slot_kind.
 !
-! Every solution species except H2O must be a registered constituent: a
-! missing one is a hard error, never a silent exclusion. The registered
-! molar mass must equal the mechanism's adv_mass converted with
-! chem_molar_mass_kgmol. The framework accepts a duplicate registration
-! (an aerosol species registered by both MAM and the mechanism) without
-! comparing molar masses, so this is the only place a mismatch is caught.
-! H2O is a mechanism species in every CAM mechanism but is never
-! registered by chemistry; it maps to the host water vapor constituent.
+! Every solution species except H2O must be registered with a molar mass
+! matching mech%adv_mass (CCPP does not compare molar masses across
+! duplicate registrations, so mismatches are caught here). H2O maps to
+! the host water vapor constituent.
 !---------------------------------------------------------------------
   implicit none
   private
@@ -104,13 +99,8 @@ contains
        end if
     end do
 
-    ! Claim the workspace roles of the mechanism's species: every mapped
-    ! solution species is solved (H2O maps to the host water vapor, which
-    ! the solver chain handles directly, so its slot is not claimed), and
-    ! every mechanism invariant backed by a constituent (the prescribed
-    ! oxidants) is invariant. Providers that also claim these slots
-    ! (mam_mode_metadata, prescribed_oxidants) make idempotent same-role
-    ! claims.
+    ! Mark VMR workspace roles: solution species (except H2O) are SOLVED;
+    ! constituent-backed invariants (prescribed oxidants) are INVARIANT.
     do m = 1, mech%nspecies
        if( m == chem_h2o_spc_ndx ) cycle
        call chem_vmr_mark_slot( vmr_slot_kind, chem_spc_cnst_ndx(m), &

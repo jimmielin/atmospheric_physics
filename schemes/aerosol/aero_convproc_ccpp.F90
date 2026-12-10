@@ -87,11 +87,7 @@ contains
           npass_calc_updraft
     end if
 
-    ! Resolve the constituent index maps from the aerosol model's own
-    ! constituent names, as CAM's aero_convproc_init does with cnst_get_ind.
-    ! Aerosol instances exist before CCPP init phases run (rad_aer_init_all
-    ! precedes phys_init in cam_comp).
-    ! Skipped when convproc is inactive, mirroring the run-phase early return.
+    ! Resolve constituent index maps from the aerosol model (skipped when inactive).
     if (convproc_do_aer) then
       call get_aerosol_model_props('aero_convproc_ccpp_init', aero_props, errmsg, errflg)
       if (errflg /= 0) return
@@ -266,19 +262,9 @@ contains
             const_tend(1:ncol,:,ndx) = const_tend(1:ncol,:,ndx) + dqdt(1:ncol,:,mm)
           end if
 
-          ! These feed the history fields SFSIC/SFSID (in-cloud removal) and
-          ! SFSEC/SFSED (precip-evap resuspension), where
-          ! C = convective total and D = deep convective.
-          ! Both pairs come out identical:
-          !   - SFSIC == SFSID because convproc only does deep convection, so its
-          !     convective total IS its deep contribution.
-          !   - SFSEC == SFSED because CAM's sflxec/sflxed start from
-          !     qsrflx_mzaer2cnvpr, which was meant to carry the below-cloud part of
-          !     the resuspension that wetdepa computes (slot 1 = convective total,
-          !     slot 2 = deep share) and would have split the two, but in reality
-          !     aero_wetdep_tend zeroes the array immediately before calling
-          !     convproc and only fills it afterwards, in the bins loop so they end
-          !     up being the same.
+          ! Column fluxes for SFSIC/SFSID (in-cloud removal) and SFSEC/SFSED
+          ! (precip-evap resuspension); convective total and deep are identical
+          ! because convproc only operates on deep convection.
           qsrflx_incloud(1:ncol,ndx) = qsrflx(1:ncol,mm,4)
           qsrflx_evapres(1:ncol,ndx) = qsrflx(1:ncol,mm,5)
 

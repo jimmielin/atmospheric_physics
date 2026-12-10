@@ -1,18 +1,12 @@
 module chem_fixed_lower_bc
 !---------------------------------------------------------------------
-! Fixed lower boundary mixing ratios of the long-lived species, CAM's
-! flbc_set: after the solver and the aerosol cluster, the bottom-layer
-! vmr of every mechanism species in flbc_list is overwritten with the
-! lower boundary value of the step. The file, its time window and the
-! horizontal and time interpolation belong to
-! prescribe_lower_boundary_conditions, which must precede this scheme
-! in the suite and never writes a constituent itself: this scheme
-! activates the mechanism species there (lbc_activate_species) and
-! reads their per-column values each step. Listed names that are not
-! mechanism species are left for another consumer to activate (CAM
-! uses them for the radiation greenhouse gases); a name no scheme
-! activates is an error at the provider's first timestep. Idle without
-! an active mechanism or without a lower boundary file.
+! Overwrites the bottom-layer VMR of long-lived mechanism species
+! listed in flbc_list after the chemistry solver and aerosol cluster.
+!
+! Must follow prescribe_lower_boundary_conditions in the suite, which
+! owns the dataset and time interpolation; this scheme activates its
+! mechanism species there and leaves non-mechanism entries for other
+! consumers. Idle without an active mechanism or lower-boundary file.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -71,9 +65,7 @@ contains
     do m = 1, n
        name = lbc_species_name( m )
        spc = mech%spc_ndx( trim( name ) )
-       ! not a mechanism species: prescribe_lower_boundary_conditions keeps it
        if( spc < 1 ) cycle
-       ! the working vmr is in constituent order, so the species map gives the slot (CAM: map2chm)
        slot = chem_spc_cnst_ndx( spc )
        if( slot < 1 ) cycle
        call lbc_activate_species( trim( name ), handle )

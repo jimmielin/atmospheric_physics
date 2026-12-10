@@ -100,11 +100,8 @@ contains
     character(len=1), parameter :: datapath = ''
     character(len=*), parameter :: subname = 'chem_srf_emissions_init'
 
-    ! Species whose file emissions CAM's set_srf_emissions adjusts online:
-    ! a solar-local-time diurnal cycle (C10H16, ISOP, CH2I2 and the VSL
-    ! halocarbons), or forced to zero (I2, HOI). That adjustment is not
-    ! ported, so an emission file for one of these must fail loudly rather
-    ! than silently skip it.
+    ! Species requiring online diurnal-cycle adjustment or zeroing (not yet
+    ! implemented here); fail loudly if listed in srf_emis_specifier.
     character(len=8), parameter :: diurnal_adj_species(13) = [character(len=8) :: &
          'C10H16', 'ISOP', 'CHBR3', 'CH2BR2', 'CH2BRCL', 'CHBR2CL', 'CHBRCL2', &
          'CH2I2', 'CH2ICL', 'CH2IBR', 'CH3I', 'I2', 'HOI']
@@ -113,8 +110,7 @@ contains
     errflg = 0
 
     ! Parse the specifier: 'SPECIES -> [SCALE*]FILEPATH'
-    ! TODO: CAM has a conflict check for flbc_list which we do not port here and should be
-    ! revisited after we CCPPize fixed-LBC.
+    ! TODO: check for conflicts with flbc_list.
     mm = 0
     count_emis: do n = 1, size(srf_emis_specifier)
       ! Unused entries in SIMA are marked 'UNSET':
@@ -543,8 +539,7 @@ contains
     end do
     deallocate(is_sector)
 
-    ! Global attribute input_method overrides the namelist type setting
-    ! on a file-by-file basis (CAM behavior)
+    ! Optional per-file global attribute overrides srf_emis_type
     call pio_seterrorhandling(ncid, PIO_BCAST_ERROR, oldmethod=err_handling)
     file_interp_type = ' '
     ierr = pio_get_att(ncid, PIO_GLOBAL, 'input_method', file_interp_type)

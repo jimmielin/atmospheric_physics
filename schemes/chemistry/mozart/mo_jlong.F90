@@ -1,21 +1,11 @@
 #define USE_BDE
 
-!-----------------------------------------------------------------------
-! Ported from CAM: src/chemistry/mozart/mo_jlong.F90
-! Adapted for CAM-SIMA (CCPP framework).
-! See "MOD for CAM-SIMA:" comments for changes.
-!-----------------------------------------------------------------------
       module mo_jlong
 
-      use ccpp_kinds,       only : r8 => kind_phys  ! MOD for CAM-SIMA: ccpp_kinds instead of shr_kind_mod for r8
-!     MOD for CAM-SIMA: removed use cam_logfile (iulog passed as argument)
-!     MOD for CAM-SIMA: removed use cam_abortutils (error returns instead of endrun)
-!     MOD for CAM-SIMA: masterproc reads, MPI_Bcast to other ranks (restored from CAM SPMD pattern)
-!     MOD for CAM-SIMA: removed use spmd_utils (amIRoot, mpicom, mpi_root_id passed as arguments)
+      use ccpp_kinds,       only : r8 => kind_phys
 
       implicit none
 
-      ! MOD for CAM-SIMA: interface jlong only contains jlong_photo (removed jlong_hrates)
       interface jlong
          module procedure jlong_photo
       end interface
@@ -28,7 +18,6 @@
 
       save
 
-      ! MOD for CAM-SIMA: define r4 locally instead of shr_kind_mod dependency
       integer,  parameter :: r4 = selected_real_kind(6, 37)
 
       real(r8), parameter :: hc      = 6.62608e-34_r8 * 2.9979e8_r8 / 1.e-9_r8
@@ -71,10 +60,6 @@
 
       contains
 
-      ! The extraterrestrial photon flux comes from the solar_irradiance_data
-      ! scheme (sol_etf, the same conversion CAM's solar_irrad_data makes)
-      ! on that scheme's wavelength bins (wl_edges), rebinned here and at
-      ! every time step as CAM does.
       subroutine jlong_init( xs_long_file, rsf_file, wl_edges, nbins_in, &
                               lng_indexer, amIRoot, iulog, mpicom, mpi_root_id, &
                               errmsg, errflg )
@@ -91,14 +76,14 @@
       character(len=*), intent(in) :: xs_long_file, rsf_file
       real(r8), intent(in)         :: wl_edges(:)     ! solar data wavelength bin edges (nm), size nbins+1
       integer,  intent(in)         :: nbins_in        ! number of solar data bins
-      logical, intent(in)          :: amIRoot           ! MOD for CAM-SIMA: replaces masterproc
-      integer, intent(in)          :: iulog             ! MOD for CAM-SIMA: replaces cam_logfile
-      integer, intent(in)          :: mpicom            ! MOD for CAM-SIMA: MPI communicator
-      integer, intent(in)          :: mpi_root_id       ! MOD for CAM-SIMA: MPI root rank id
-      character(len=*), intent(out) :: errmsg           ! MOD for CAM-SIMA: error message output
-      integer, intent(out)          :: errflg           ! MOD for CAM-SIMA: error flag output
+      logical, intent(in)          :: amIRoot
+      integer, intent(in)          :: iulog
+      integer, intent(in)          :: mpicom
+      integer, intent(in)          :: mpi_root_id
+      character(len=*), intent(out) :: errmsg
+      integer, intent(out)          :: errflg
 
-      errmsg = ''                               ! MOD for CAM-SIMA: initialize error outputs
+      errmsg = ''
       errflg = 0
 
 !------------------------------------------------------------------------------
@@ -178,8 +163,6 @@
 !   Created by Doug Kinnison, 3/14/2002                                       !
 !=============================================================================!
 
-!     MOD for CAM-SIMA: removed use ioFileMod (getfil not needed, full paths passed in)
-!     MOD for CAM-SIMA: removed use error_messages (inline error check)
       use chem_mechanism_mod, only : mech
    ! NOTE: these nf90 calls are necessary without using the CCPP I/O reader
    ! because the arrays are in r4 precision (CCPP only supports kind_phys def. r8)
@@ -195,7 +178,6 @@
            nf90_noerr, &
            nf90_get_var, &
            nf90_close
-      ! MOD for CAM-SIMA: MPI_Bcast for root-read-broadcast pattern (replaces mpishorthand)
       use mpi, only: MPI_INTEGER, MPI_DOUBLE_PRECISION, MPI_REAL, MPI_CHARACTER, MPI_MAX, MPI_IN_PLACE
 
 !------------------------------------------------------------------------------
@@ -203,12 +185,12 @@
 !------------------------------------------------------------------------------
       integer, intent(inout) :: lng_indexer(:)
       character(len=*) :: xs_long_file
-      logical, intent(in) :: amIRoot             ! MOD for CAM-SIMA: replaces masterproc
-      integer, intent(in) :: iulog               ! MOD for CAM-SIMA: replaces cam_logfile
-      integer, intent(in) :: mpicom              ! MOD for CAM-SIMA: MPI communicator
-      integer, intent(in) :: mpi_root_id         ! MOD for CAM-SIMA: MPI root rank id
-      character(len=*), intent(out) :: errmsg    ! MOD for CAM-SIMA: error return
-      integer, intent(out)          :: errflg    ! MOD for CAM-SIMA: error return
+      logical, intent(in) :: amIRoot
+      integer, intent(in) :: iulog
+      integer, intent(in) :: mpicom
+      integer, intent(in) :: mpi_root_id
+      character(len=*), intent(out) :: errmsg
+      integer, intent(out)          :: errflg
 
 !------------------------------------------------------------------------------
 !       ... Local variables
@@ -218,17 +200,11 @@
       integer :: iret, ierr
       integer :: i, k, m, n
       integer :: wrk_ndx(mech%nphot)
-!     MOD for CAM-SIMA: removed locfn (getfil not needed)
 
-      errmsg = ''                                ! MOD for CAM-SIMA: initialize error outputs
+      errmsg = ''
       errflg = 0
 
-      ! MOD for CAM-SIMA: Root rank reads, broadcasts to other ranks.
-      ! Restored from CAM SPMD pattern (replaces all-ranks-read approach).
-      ! The read body is a contained subroutine so its error returns land
-      ! back here, where the status reaches every rank before the collective
-      ! broadcasts (the get_crs pattern): a root-only early return before a
-      ! broadcast would leave the other ranks blocked in it.
+      ! Read on root rank and broadcast error status before collective data broadcasts.
       if( amIRoot ) then
          call read_xsqy_file
       end if
@@ -238,7 +214,6 @@
 
       !------------------------------------------------------------------------------
       !       ... broadcast dimensions and indexer from root to all ranks
-      !           MOD for CAM-SIMA: replaces #ifdef SPMD mpibcast calls
       !------------------------------------------------------------------------------
       call MPI_Bcast( numj,         1,      MPI_INTEGER, mpi_root_id, mpicom, ierr )
       call MPI_Bcast( nt,           1,      MPI_INTEGER, mpi_root_id, mpicom, ierr )
@@ -252,8 +227,6 @@
       if( .not. amIRoot ) then
          call allocate_arrays
       end if
-      ! The allocation can fail on any rank: reduce with MAX so every rank
-      ! sees any failure and all return together before the data broadcasts.
       call MPI_Allreduce( MPI_IN_PLACE, errflg, 1, MPI_INTEGER, MPI_MAX, mpicom, ierr )
       if( errflg /= 0 ) then
          if( len_trim(errmsg) == 0 ) errmsg = 'get_xsqy: allocation failed on another MPI rank'
@@ -262,7 +235,6 @@
 
       !------------------------------------------------------------------------------
       !       ... broadcast data arrays from root to all ranks
-      !           MOD for CAM-SIMA: replaces #ifdef SPMD mpibcast calls
       !------------------------------------------------------------------------------
       call MPI_Bcast( prs,    np_xs,               MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
       call MPI_Bcast( xsqy,   numj*nt*np_xs*nw,   MPI_REAL,             mpi_root_id, mpicom, ierr )
@@ -278,7 +250,6 @@
          !------------------------------------------------------------------------------
          !       ... open NetCDF File
          !------------------------------------------------------------------------------
-         ! MOD for CAM-SIMA: open file directly (removed getfil)
          iret = nf90_open(trim(xs_long_file), NF90_NOWRITE, ncid)
 
          !------------------------------------------------------------------------------
@@ -308,7 +279,6 @@
                else
                   write(iulog,*) 'get_xsqy : ',mech%rxt_tag(m)(:len_trim(mech%rxt_tag(m))),' alias ', &
                        mech%pht_alias(m,2)(:len_trim(mech%pht_alias(m,2))),' not in dataset'
-                  ! MOD for CAM-SIMA: error return instead of endrun
                   errmsg = 'get_xsqy: alias not in dataset'
                   errflg = 1
                   return
@@ -433,8 +403,6 @@
 !   Created by Doug Kinnison, 3/14/2002                                       !
 !=============================================================================!
 
-!     MOD for CAM-SIMA: removed use ioFileMod (getfil not needed)
-!     MOD for CAM-SIMA: removed use error_messages (inline error check)
       use netcdf, only: &
            nf90_open, &
            nf90_nowrite, &
@@ -444,19 +412,18 @@
            nf90_noerr, &
            nf90_get_var, &
            nf90_close
-      ! MOD for CAM-SIMA: MPI_Bcast for root-read-broadcast pattern (replaces mpishorthand)
       use mpi, only: MPI_INTEGER, MPI_DOUBLE_PRECISION, MPI_REAL, MPI_CHARACTER, MPI_MAX, MPI_IN_PLACE
 
 !------------------------------------------------------------------------------
 !    ... dummy arguments
 !------------------------------------------------------------------------------
       character(len=*) :: rsf_file
-      logical, intent(in) :: amIRoot             ! MOD for CAM-SIMA: replaces masterproc
-      integer, intent(in) :: iulog               ! MOD for CAM-SIMA: replaces cam_logfile
-      integer, intent(in) :: mpicom              ! MOD for CAM-SIMA: MPI communicator
-      integer, intent(in) :: mpi_root_id         ! MOD for CAM-SIMA: MPI root rank id
-      character(len=*), intent(out) :: errmsg    ! MOD for CAM-SIMA: error return
-      integer, intent(out)          :: errflg    ! MOD for CAM-SIMA: error return
+      logical, intent(in) :: amIRoot
+      integer, intent(in) :: iulog
+      integer, intent(in) :: mpicom
+      integer, intent(in) :: mpi_root_id
+      character(len=*), intent(out) :: errmsg
+      integer, intent(out)          :: errflg
 
 !------------------------------------------------------------------------------
 !       ... local variables
@@ -468,18 +435,14 @@
       integer :: count(5)
       integer :: start(5)
       real(r8) :: wrk
-!     MOD for CAM-SIMA: removed locfn (getfil not needed)
 
-      errmsg = ''                                ! MOD for CAM-SIMA: initialize error outputs
+      errmsg = ''
       errflg = 0
 
-      ! MOD for CAM-SIMA: Root rank reads, broadcasts to other ranks.
-      ! Restored from CAM SPMD pattern (replaces all-ranks-read approach).
       Masterproc_only : if( amIRoot ) then
          !------------------------------------------------------------------------------
          !       ... open NetCDF File
          !------------------------------------------------------------------------------
-         ! MOD for CAM-SIMA: open file directly (removed getfil)
          iret = nf90_open(trim(rsf_file), NF90_NOWRITE, ncid)
 
          !------------------------------------------------------------------------------
@@ -498,7 +461,6 @@
 
       !------------------------------------------------------------------------------
       !       ... broadcast dimensions from root to all ranks
-      !           MOD for CAM-SIMA: replaces #ifdef SPMD mpibcast calls
       !------------------------------------------------------------------------------
       call MPI_Bcast( nump,     1, MPI_INTEGER, mpi_root_id, mpicom, ierr )
       call MPI_Bcast( numsza,   1, MPI_INTEGER, mpi_root_id, mpicom, ierr )
@@ -564,7 +526,6 @@
          return
       end if
 
-      ! MOD for CAM-SIMA: Root rank reads data, broadcasts to other ranks.
       Masterproc_only2 : if( amIRoot ) then
          !------------------------------------------------------------------------------
          !       ... read variables
@@ -607,7 +568,6 @@
 
       !------------------------------------------------------------------------------
       !       ... broadcast data arrays from root to all ranks
-      !           MOD for CAM-SIMA: replaces #ifdef SPMD mpibcast calls
       !------------------------------------------------------------------------------
       call MPI_Bcast( wc,      nw,                              MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
       call MPI_Bcast( wlintv,  nw,                              MPI_DOUBLE_PRECISION, mpi_root_id, mpicom, ierr )
@@ -637,10 +597,6 @@
 
       end subroutine get_rsf
 
-!     MOD for CAM-SIMA: removed jlong_timestep_init (MVP uses fixed spectrum)
-
-!     MOD for CAM-SIMA: removed jlong_hrates (heating rates not needed for chemistry)
-
        subroutine jlong_photo( nlev, sza_in, alb_in, p_in, t_in, &
                               colo3_in, j_long, errmsg, errflg )
 !==============================================================================
@@ -661,9 +617,6 @@
 !        will be derived.
 !==============================================================================
 
-!     MOD for CAM-SIMA: removed use spmd_utils (not needed at runtime)
-!     MOD for CAM-SIMA: removed use error_messages (inline error check)
-
 	implicit none
 
 !------------------------------------------------------------------------------
@@ -676,8 +629,8 @@
       real(r8), intent(in)     :: t_in(nlev)         ! Temperature profile (K)
       real(r8), intent(in)     :: colo3_in(nlev)     ! o3 column density (molecules/cm^3)
       real(r8), intent(out)    :: j_long(:,:)	     ! photo rates (1/s)
-      character(len=*), intent(out) :: errmsg        ! MOD for CAM-SIMA: error return
-      integer,          intent(out) :: errflg        ! MOD for CAM-SIMA: error return
+      character(len=*), intent(out) :: errmsg
+      integer,          intent(out) :: errflg
 
 !----------------------------------------------------------------------
 !  	... local variables
@@ -699,8 +652,6 @@
 !----------------------------------------------------------------------
 !        ... allocate variables
 !----------------------------------------------------------------------
-      ! MOD for CAM-SIMA: a silent return here would leave j_long undefined;
-      ! CAM aborted through alloc_err, so the failure is raised through errflg.
       allocate( rsf(nw,nlev),stat=astat )
       if( astat /= 0 ) then
          errmsg = 'jlong_photo: failed to allocate rsf'
@@ -776,8 +727,6 @@ level_loop_1 : &
 !----------------------------------------------------------------------
       subroutine interpolate_rsf( alb_in, sza_in, p_in, colo3_in, kbot, rsf, errmsg, errflg )
 
-!       MOD for CAM-SIMA: removed use error_messages (inline error check)
-
       implicit none
 
 !------------------------------------------------------------------------------
@@ -789,8 +738,8 @@ level_loop_1 : &
       real(r8), intent(in)  :: p_in(:)         ! midpoint pressure (hPa)
       real(r8), intent(in)  :: colo3_in(:)     ! o3 column density (molecules/cm^3)
       real(r8), intent(out) :: rsf(:,:)
-      character(len=*), intent(out) :: errmsg  ! MOD for CAM-SIMA: error return
-      integer,          intent(out) :: errflg  ! MOD for CAM-SIMA: error return
+      character(len=*), intent(out) :: errmsg
+      integer,          intent(out) :: errflg
 
 !----------------------------------------------------------------------
 !  	... local variables
@@ -816,8 +765,6 @@ level_loop_1 : &
 !----------------------------------------------------------------------
 !        ... allocate variables
 !----------------------------------------------------------------------
-      ! MOD for CAM-SIMA: a silent return here would leave rsf undefined;
-      ! CAM aborted through alloc_err, so the failure is raised through errflg.
       allocate( psum_l(nw),stat=astat )
       if( astat /= 0 ) then
          errmsg = 'interpolate_rsf: failed to allocate psum_l'

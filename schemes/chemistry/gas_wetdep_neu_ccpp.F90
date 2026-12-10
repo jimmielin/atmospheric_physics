@@ -6,22 +6,15 @@
 ! their impact on tropospheric ozone, Atmos. Chem. Phys., 12, 3289–3310
 ! https://doi.org/10.5194/acp-12-3289-2012, 2012.
 !
-! Computes in-cloud rainout
-! (Henry's law partitioning into liquid cloud water plus direct HNO3 ice uptake),
-! below-cloud washout by falling precipitation,
-! and evaporative release in a bottom-up column sweep (WASHO),
-! accumulating wet-removal tendencies directly into `const_tend`.
+! Computes in-cloud rainout (Henry's law partitioning into liquid cloud water
+! plus direct HNO3 ice uptake), below-cloud washout by falling precipitation,
+! and evaporative release in a bottom-up column sweep, accumulating tendencies
+! into const_tend.
 !
-! RUN (the CAM reference is neu_wetdep_tend, called from chemistry.F90
-! BEFORE gas-phase chemistry with the shared ptend and a single apply):
-! the difference-form tendency accumulates into the shared constituent
-! tendency array. Suite placement mirrors CAM: this scheme runs before
-! the gas-phase chemistry chain (which solves from the same
-! pre-deposition state) and the accumulated tendency is applied once
-! afterwards, reproducing CAM's single ptend apply; an in-place update
-! here would instead feed post-removal concentrations to chemistry.
-! cmfdqr is CAM's RPRDTOT: consume the deep+shallow sum produced by
-! convect_shallow_sum_to_deep rather than re-summing here.
+! Suite placement: runs before gas-phase chemistry so both operate on the same
+! pre-removal state and accumulate into const_tend for a single apply afterward.
+! rprdtot is the deep+shallow convective precipitation sum from
+! convect_shallow_sum_to_deep.
 module gas_wetdep_neu_ccpp
   use ccpp_kinds, only: kind_phys
 
@@ -204,9 +197,6 @@ contains
     character(len=*), intent(out)   :: errmsg
     integer,          intent(out)   :: errflg
 
-    ! CAM neu_wetdep_tend marshal: cell area in m^2 from the angular area.
-    ! SHR_CONST_REARTH as in the CAM wrapper, deliberately:
-    ! not physconst rearth, which can change on aquaplanet compsets.
     real(kind_phys) :: area(ncol)
     real(kind_phys) :: dtwr(ncol,pver,gas_wetdep_cnt) ! 1 is TOA
     real(kind_phys) :: heff(ncol,pver,gas_wetdep_cnt) ! 1 is bottommost layer

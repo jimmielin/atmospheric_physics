@@ -1,20 +1,10 @@
-! Surface area density and effective radius of the stratospheric sulfate
-! aerosol for the polar stratospheric cloud partition (CAM's REFF_STRAT),
-! from the aerosol model top down to the chemical tropopause; the
-! tropospheric levels stay zero.
+! Stratospheric sulfate surface area density and effective radius
+! from the aerosol model top down to the chemical tropopause (zero below).
+! Used by chem_strat_aerosol_sad when no prescribed VOLC_SAD is active;
+! outputs remain zero when modal_strat_sulfate is false.
 !
-! A thin wrapper over aero_state%surf_area_dens, the same method CAM's
-! aero_model_strat_surfarea calls (the prognostic MAM stratospheric
-! sulfate path), over the species types of sad_strat_spec_types. Without
-! modal_strat_sulfate both outputs are zero, as CAM's.
-! chem_strat_aerosol_sad takes this surface area when no prescribed
-! VOLC_SAD constituent is in the suite, as CAM's driver does. The
-! tropospheric counterpart is aerosol_surface_area; the bit-for-bit
-! sensitive arithmetic lives in the host's aerosol_state implementation,
-! source-identical to CAM's.
-!
-! Order in the SDF: after mam_mode_metadata, tropopause_find and
-! chem_setinv, before chem_strat_aerosol_sad (CAM's position).
+! Run after mam_mode_metadata, tropopause_find, and chem_setinv, and
+! before chem_strat_aerosol_sad.
 module aerosol_strat_surface_area
 
   use ccpp_kinds,             only: kind_phys
@@ -57,7 +47,6 @@ contains
     errmsg = ''
     errflg = 0
 
-    ! CAM aero_model_strat_surfarea returns zeros unless modal_strat_sulfate
     active = modal_strat_sulfate
     if( .not. active ) then
        if( amIRoot ) write(iulog,*) 'aerosol_strat_surface_area_init: modal_strat_sulfate is off; '// &
@@ -109,11 +98,10 @@ contains
 
     if( .not. active ) return
 
-    ! CAM aero_model_strat_surfarea: beglev = top_lev, endlev = ltrop (the chemical tropopause)
     beglev(:) = top_lev
     endlev(:) = troplev_chem(:ncol)
 
-    ! See aerosol_surface_area_run on the unused relative humidity.
+    ! Relative humidity is unused by modal surf_area_dens.
     relhum(:,:) = 0._kind_phys
 
     call aero_state%surf_area_dens( aero_props, strat_types, ncol, pver, &
