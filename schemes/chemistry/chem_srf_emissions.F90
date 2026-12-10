@@ -71,6 +71,8 @@ contains
     use cam_history,               only: history_add_field
     use cam_history_support,       only: horiz_only
     use chem_megan_emissions,      only: megan_n, megan_names, megan_indices
+    use prescribe_lower_boundary_conditions, only: lbc_initialized, lbc_species_count, &
+                                                   lbc_species_name
 
     logical,          intent(in)  :: amIRoot
     integer,          intent(in)  :: iulog
@@ -110,7 +112,6 @@ contains
     errflg = 0
 
     ! Parse the specifier: 'SPECIES -> [SCALE*]FILEPATH'
-    ! TODO: check for conflicts with flbc_list.
     mm = 0
     count_emis: do n = 1, size(srf_emis_specifier)
       ! Unused entries in SIMA are marked 'UNSET':
@@ -143,6 +144,18 @@ contains
         errmsg = subname//': invalid surface emission specification, species ' &
              //trim(spc_name)//' is not a registered constituent'
         return
+      end if
+
+      ! Reject conflicts with fixed lower boundary conditions (flbc_list)
+      if (lbc_initialized) then
+        do m = 1, lbc_species_count()
+          if (trim(lbc_species_name(m)) == trim(spc_name)) then
+            errflg = 1
+            errmsg = subname//': cannot specify both fixed LBC (flbc_list) ' &
+                 //'and surface emissions for the same species: '//trim(spc_name)
+            return
+          end if
+        end do
       end if
 
       mm = mm + 1

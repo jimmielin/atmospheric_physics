@@ -120,6 +120,8 @@ contains
                               species_name_table            = species_name_table, &
                               dheff_in                      = dheff, &
                               is_geoschem_mam4              = .false., &
+                              amIRoot                       = amIRoot, &
+                              iulog_in                      = iulog, &
                               errmsg                        = errmsg, &
                               errflg                        = errflg )
     if (errflg /= 0) return

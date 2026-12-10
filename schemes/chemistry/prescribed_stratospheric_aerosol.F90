@@ -59,6 +59,11 @@ module prescribed_stratospheric_aerosol
   character(len=16) :: mmr_const_names(max_data_modes) = ' '
   character(len=16) :: rad_const_names(max_data_modes) = ' '
 
+  ! CCPP constituent indices cached at init
+  integer :: mmr_idx(max_data_modes) = -1
+  integer :: rad_idx(max_data_modes) = -1
+  integer :: sad_idx = -1
+
   ! tracer_data field specifier 'constituent_name:file_variable_name';
   ! layout is mmr(1:n_data_modes), rad(1:n_data_modes), sad
   integer, parameter :: max_num_fields = 2*max_data_modes + 1
@@ -287,6 +292,7 @@ contains
     use tracer_data,         only: trcdata_init
     use cam_history,         only: history_add_field
     use cam_history_support, only: horiz_only
+    use ccpp_scheme_utils,   only: ccpp_constituent_index
 
     logical,            intent(in)  :: amIRoot
     integer,            intent(in)  :: iulog
@@ -336,6 +342,34 @@ contains
       return
     end if
 
+    ! Cache constituent indices for run phase
+    do m = 1, n_data_modes
+      call ccpp_constituent_index(trim(mmr_const_names(m)), &
+           mmr_idx(m), errmsg=errmsg, errcode=errflg)
+      if (errflg /= 0) return
+      if (mmr_idx(m) < 1) then
+        errflg = 1
+        errmsg = subname//': could not find constituent '//trim(mmr_const_names(m))
+        return
+      end if
+      call ccpp_constituent_index(trim(rad_const_names(m)), &
+           rad_idx(m), errmsg=errmsg, errcode=errflg)
+      if (errflg /= 0) return
+      if (rad_idx(m) < 1) then
+        errflg = 1
+        errmsg = subname//': could not find constituent '//trim(rad_const_names(m))
+        return
+      end if
+    end do
+    call ccpp_constituent_index(sad_const_name, &
+         sad_idx, errmsg=errmsg, errcode=errflg)
+    if (errflg /= 0) return
+    if (sad_idx < 1) then
+      errflg = 1
+      errmsg = subname//': could not find constituent '//sad_const_name
+      return
+    end if
+
     ! The MMR / radius / SAD constituents themselves are output via constituent
     ! diagnostics; only raw number density and derived mass fields are added here.
     do m = 1, n_data_modes
@@ -364,7 +398,7 @@ contains
 !> \section arg_table_prescribed_stratospheric_aerosol_run Argument Table
 !! \htmlinclude prescribed_stratospheric_aerosol_run.html
   subroutine prescribed_stratospheric_aerosol_run( &
-    ncol, pver, pcnst, &
+    ncol, pver, &
     mwdry, boltz, gravit, pi, &
     T, pmiddry, pdel, &
     pmid, pint, phis, zi, &
@@ -375,12 +409,10 @@ contains
 
     use tracer_data,       only: advance_trcdata
     use cam_history,       only: history_out_field
-    use ccpp_scheme_utils, only: ccpp_constituent_index
     use string_utils,      only: to_lower, get_last_significant_char
 
     integer,            intent(in)    :: ncol
     integer,            intent(in)    :: pver
-    integer,            intent(in)    :: pcnst
     real(kind_phys),    intent(in)    :: mwdry             ! molecular weight of dry air [g mol-1]
     real(kind_phys),    intent(in)    :: boltz             ! Boltzmann constant [J K-1]
     real(kind_phys),    intent(in)    :: gravit            ! gravitational acceleration [m s-2]
@@ -403,7 +435,6 @@ contains
 
     ! Local variables
     integer           :: i, k, m
-    integer           :: mmr_idx(max_data_modes), rad_idx(max_data_modes), sad_idx
     real(kind_phys)   :: to_mmr(ncol, pver)       ! unit conversion factor to MMR [1]
     real(kind_phys)   :: radius_fact              ! radius unit conversion factor [1]
     real(kind_phys)   :: area_fact                ! surface area density unit conversion factor [1]
@@ -426,19 +457,6 @@ contains
     ! Advance tracer_data to current time
     call advance_trcdata(tracer_data_fields, tracer_data_file, &
                          pmid, pint, phis, zi)
-
-    ! Get constituent indices
-    do m = 1, n_data_modes
-      call ccpp_constituent_index(trim(mmr_const_names(m)), &
-           mmr_idx(m), errmsg=errmsg, errcode=errflg)
-      if (errflg /= 0) return
-      call ccpp_constituent_index(trim(rad_const_names(m)), &
-           rad_idx(m), errmsg=errmsg, errcode=errflg)
-      if (errflg /= 0) return
-    end do
-    call ccpp_constituent_index(sad_const_name, &
-         sad_idx, errmsg=errmsg, errcode=errflg)
-    if (errflg /= 0) return
 
     ! Determine mass unit conversion factor based on units in the input file
     select case ( to_lower(trim(tracer_data_fields(1)%units(:get_last_significant_char(tracer_data_fields(1)%units)))) )

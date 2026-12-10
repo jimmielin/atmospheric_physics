@@ -191,7 +191,7 @@ contains
 
   end subroutine chem_trop_aerosol_uptake_run
 
-  function hetrxtrate( sfc, dm_aer, dg_gas, c_gas, gamma_gas ) result(rate)
+  pure function hetrxtrate( sfc, dm_aer, dg_gas, c_gas, gamma_gas ) result(rate)
     real(kind_phys), intent(in) :: sfc(:)
     real(kind_phys), intent(in) :: dm_aer(:)
     real(kind_phys), intent(in) :: dg_gas
@@ -209,7 +209,7 @@ contains
     rate = sum(rxt)
   end function hetrxtrate
 
-  function hetrxtrate_gly( sfc, c_gas, gamma_gas ) result(rate)
+  pure function hetrxtrate_gly( sfc, c_gas, gamma_gas ) result(rate)
     real(kind_phys), intent(in) :: sfc(:)
     real(kind_phys), intent(in) :: c_gas
     real(kind_phys), intent(in) :: gamma_gas

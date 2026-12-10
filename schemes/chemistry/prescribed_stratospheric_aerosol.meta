@@ -134,12 +134,6 @@
   type = integer
   dimensions = ()
   intent = in
-[ pcnst ]
-  standard_name = number_of_ccpp_constituents
-  units = count
-  type = integer
-  dimensions = ()
-  intent = in
 [ mwdry ]
   standard_name = molecular_weight_of_dry_air
   units = g mol-1

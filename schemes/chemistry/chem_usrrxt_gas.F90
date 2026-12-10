@@ -250,28 +250,30 @@ contains
       end if
 
       ! pan/mpan/pbznit + m thermal decompositions (JPL15-10)
-      call comp_exp( exp_fac, -14000._kind_phys*tinv, ncol )
-      if( usr_PAN_M_ndx > 0 ) then
-        if( tag_CH3CO3_NO2_ndx > 0 ) then
-          rate(:,k,usr_PAN_M_ndx) = rate(:,k,tag_CH3CO3_NO2_ndx) * 1.111e28_kind_phys * exp_fac(:)
-        else
-          rate(:,k,usr_PAN_M_ndx) = 0._kind_phys
+      if( usr_PAN_M_ndx > 0 .or. usr_MPAN_M_ndx > 0 .or. usr_PBZNIT_M_ndx > 0 ) then
+        call comp_exp( exp_fac, -14000._kind_phys*tinv, ncol )
+        if( usr_PAN_M_ndx > 0 ) then
+          if( tag_CH3CO3_NO2_ndx > 0 ) then
+            rate(:,k,usr_PAN_M_ndx) = rate(:,k,tag_CH3CO3_NO2_ndx) * 1.111e28_kind_phys * exp_fac(:)
+          else
+            rate(:,k,usr_PAN_M_ndx) = 0._kind_phys
+          end if
         end if
-      end if
 
-      if( usr_MPAN_M_ndx > 0 ) then
-        if( tag_MCO3_NO2_ndx > 0 ) then
-          rate(:,k,usr_MPAN_M_ndx) = rate(:,k,tag_MCO3_NO2_ndx) * 1.111e28_kind_phys * exp_fac(:)
-        else
-          rate(:,k,usr_MPAN_M_ndx) = 0._kind_phys
+        if( usr_MPAN_M_ndx > 0 ) then
+          if( tag_MCO3_NO2_ndx > 0 ) then
+            rate(:,k,usr_MPAN_M_ndx) = rate(:,k,tag_MCO3_NO2_ndx) * 1.111e28_kind_phys * exp_fac(:)
+          else
+            rate(:,k,usr_MPAN_M_ndx) = 0._kind_phys
+          end if
         end if
-      end if
 
-      if( usr_PBZNIT_M_ndx > 0 ) then
-        if( tag_ACBZO2_NO2_ndx > 0 ) then
-          rate(:,k,usr_PBZNIT_M_ndx) = rate(:,k,tag_ACBZO2_NO2_ndx) * 1.111e28_kind_phys * exp_fac(:)
-        else
-          rate(:,k,usr_PBZNIT_M_ndx) = 0._kind_phys
+        if( usr_PBZNIT_M_ndx > 0 ) then
+          if( tag_ACBZO2_NO2_ndx > 0 ) then
+            rate(:,k,usr_PBZNIT_M_ndx) = rate(:,k,tag_ACBZO2_NO2_ndx) * 1.111e28_kind_phys * exp_fac(:)
+          else
+            rate(:,k,usr_PBZNIT_M_ndx) = 0._kind_phys
+          end if
         end if
       end if
 

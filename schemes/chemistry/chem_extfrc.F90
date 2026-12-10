@@ -434,8 +434,10 @@ contains
       end do
     end do
 
-    ! Air number density [molec cm-3]
-    xhnm(:ncol,:) = Pa_xfac * pmid(:ncol,:pver) / (boltz_cgs * t(:ncol,:pver))
+    ! Air number density [molec cm-3] (only used outside solver_mode)
+    if (.not. solver_mode) then
+      xhnm(:ncol,:) = Pa_xfac * pmid(:ncol,:pver) / (boltz_cgs * t(:ncol,:pver))
+    end if
 
     do n = 1, n_frc_species
       if (solver_mode) then

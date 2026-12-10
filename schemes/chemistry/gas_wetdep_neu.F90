@@ -11,7 +11,6 @@ module gas_wetdep_neu
 ! Neu & Prather gas-phase wet removal science core.
 !
   use ccpp_kinds,       only : kind_phys
-  use iso_fortran_env,  only : iulog => output_unit
 !
   implicit none
 !
@@ -23,7 +22,8 @@ module gas_wetdep_neu
 !
   save
 !
-  logical, parameter :: masterproc = .true.
+  logical :: masterproc = .false.
+  integer :: iulog      = -1
 !
   integer, allocatable, dimension(:) :: mapping_to_heff
   logical ,allocatable, dimension(:) :: ice_uptake
@@ -65,7 +65,7 @@ contains
 subroutine gas_wetdep_neu_init( gas_wetdep_method, gas_wetdep_cnt_in, pcnst_in, &
                                 gas_wetdep_list_in, gas_wetdep_ice_uptake_list_in, &
                                 n_species_table, species_name_table, dheff_in, &
-                                is_geoschem_mam4, errmsg, errflg )
+                                is_geoschem_mam4, amIRoot, iulog_in, errmsg, errflg )
 !
   character(len=*), intent(in)  :: gas_wetdep_method
   integer,          intent(in)  :: gas_wetdep_cnt_in
@@ -76,6 +76,8 @@ subroutine gas_wetdep_neu_init( gas_wetdep_method, gas_wetdep_cnt_in, pcnst_in, 
   character(len=*), intent(in)  :: species_name_table(:)
   real(kind_phys),         intent(in)  :: dheff_in(:,:)
   logical,          intent(in)  :: is_geoschem_mam4
+  logical,          intent(in)  :: amIRoot
+  integer,          intent(in)  :: iulog_in
   character(len=*), intent(out) :: errmsg
   integer,          intent(out) :: errflg
 !
@@ -85,6 +87,9 @@ subroutine gas_wetdep_neu_init( gas_wetdep_method, gas_wetdep_cnt_in, pcnst_in, 
 
   errmsg = ' '
   errflg = 0
+
+  masterproc = amIRoot
+  iulog      = iulog_in
 
   gas_wetdep_cnt = gas_wetdep_cnt_in
   pcnst          = pcnst_in
@@ -102,15 +107,15 @@ subroutine gas_wetdep_neu_init( gas_wetdep_method, gas_wetdep_cnt_in, pcnst_in, 
 !
 ! find mapping to heff table
 !
-  if ( debug ) then
-    print '(a,i4)','gas_wetdep_cnt=',gas_wetdep_cnt
-    print '(a,i4)','n_species_table=',n_species_table
+  if ( debug .and. masterproc ) then
+    write(iulog, '(a,i4)') 'gas_wetdep_cnt=',gas_wetdep_cnt
+    write(iulog, '(a,i4)') 'n_species_table=',n_species_table
   end if
   mapping_to_heff = -99
   do m=1,gas_wetdep_cnt
 !
     test_name = gas_wetdep_list(m)
-    if ( debug ) print '(i4,a)',m,trim(test_name)
+    if ( debug .and. masterproc ) write(iulog, '(i4,a)') m,trim(test_name)
 !
 ! mapping based on the MOZART4 wet removal subroutine;
 ! this might need to be redone (JFL: Sep 2010)
@@ -153,12 +158,12 @@ subroutine gas_wetdep_neu_init( gas_wetdep_method, gas_wetdep_cnt_in, pcnst_in, 
 !
        if( trim(test_name) == trim( species_name_table(l) ) ) then
           mapping_to_heff(m)  = l
-          if ( debug ) print '(a,a,i4)','mapping to heff of ',trim(species_name_table(l)),l
+          if ( debug .and. masterproc ) write(iulog, '(a,a,i4)') 'mapping to heff of ',trim(species_name_table(l)),l
           exit
        end if
     end do
     if ( mapping_to_heff(m) == -99 ) then
-      if (masterproc) print *,'problem with mapping_to_heff of ',trim(test_name)
+      if (masterproc) write(iulog,*) 'problem with mapping_to_heff of ',trim(test_name)
 !      call endrun()
     end if
 !

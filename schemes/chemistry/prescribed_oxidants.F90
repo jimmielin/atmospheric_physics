@@ -41,6 +41,7 @@ module prescribed_oxidants
 
   logical :: has_prescribed_oxidants = .false.
   integer, allocatable :: oxidant_field_index(:)
+  integer, allocatable :: oxidant_const_index(:)
 
 contains
 
@@ -191,10 +192,21 @@ contains
     end if
 
     ! The registered oxidants are invariant (prescribed, no tendency feedback)
-    ! members of the chemistry-aerosol VMR workspace.
+    ! members of the chemistry-aerosol VMR workspace; cache constituent indices.
+    allocate(oxidant_const_index(n_oxidants), stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) then
+      errmsg = subname // ": " // trim(errmsg)
+      return
+    end if
     do i = 1, n_oxidants
       call ccpp_constituent_index(trim(oxidant_names(i)), idx, errflg, errmsg)
       if (errflg /= 0) return
+      if (idx < 1) then
+        errflg = 1
+        errmsg = subname//': could not find constituent '//trim(oxidant_names(i))
+        return
+      end if
+      oxidant_const_index(i) = idx
       call chem_vmr_mark_slot(vmr_slot_kind, idx, CHEM_VMR_SLOT_INVARIANT, &
            subname, errmsg, errflg)
       if (errflg /= 0) return
@@ -277,7 +289,6 @@ contains
 
     use tracer_data,       only: advance_trcdata
     use cam_history,       only: history_out_field
-    use ccpp_scheme_utils, only: ccpp_constituent_index
 
     integer,            intent(in)    :: ncol
     integer,            intent(in)    :: pver
@@ -306,16 +317,7 @@ contains
                          pmid, pint, phis, zi)
 
     do i = 1, n_oxidants
-      call ccpp_constituent_index(trim(oxidant_names(i)), &
-           const_idx, errflg, errmsg)
-      if (errflg /= 0) return
-
-      if (const_idx < 0) then
-        errmsg = subname//': could not find constituent '//trim(oxidant_names(i))
-        errflg = 1
-        return
-      end if
-
+      const_idx = oxidant_const_index(i)
       field_idx = oxidant_field_index(i)
       units_str = trim(tracer_data_fields(field_idx)%units)
       prescribed_oxidant(:ncol,:pver) = tracer_data_fields(field_idx)%data(:ncol, :pver)
