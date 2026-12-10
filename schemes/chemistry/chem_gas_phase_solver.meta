@@ -113,6 +113,18 @@
 [ccpp-arg-table]
   name = chem_gas_phase_solver_init
   type = scheme
+[ ncols ]
+  standard_name = horizontal_dimension
+  units = count
+  type = integer
+  dimensions = ()
+  intent = in
+[ pver ]
+  standard_name = vertical_layer_dimension
+  units = count
+  type = integer
+  dimensions = ()
+  intent = in
 [ amIRoot ]
   standard_name = flag_for_mpi_root
   units = flag
@@ -170,6 +182,24 @@
   units = 1
   type = integer
   dimensions = ()
+  intent = in
+[ temperature ]
+  standard_name = air_temperature
+  units = K
+  type = real | kind = kind_phys
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  intent = in
+[ pmid ]
+  standard_name = air_pressure
+  units = Pa
+  type = real | kind = kind_phys
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  intent = in
+[ invariants ]
+  standard_name = invariant_number_densities_for_gas_phase_chemistry
+  units = molecules cm-3
+  type = real | kind = kind_phys
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension, number_of_gas_phase_invariants)
   intent = in
 [ rate ]
   standard_name = reaction_rate_constants_for_gas_phase_chemistry
