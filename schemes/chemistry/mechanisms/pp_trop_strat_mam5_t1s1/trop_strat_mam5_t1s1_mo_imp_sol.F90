@@ -350,7 +350,7 @@ contains
                     cls_conv_blk(i) = all( spc_conv_blk(i,:) )
                   end if
                 end do
-                convergence = all( cls_conv_blk(:) )
+                convergence = all( cls_conv_blk(1:avec_len) )
                 if( convergence ) then
                    exit iter_loop
                 end if
@@ -414,7 +414,7 @@ contains
                endif
             endif
           end do
-          convergence = all( cls_conv_blk(:) )
+          convergence = all( cls_conv_blk(1:avec_len) )
           do i = 1,avec_len
             if( cls_conv_blk(i) .and. .not. time_stp_done_blk(i) ) then
               cls_conv_blk(i) = .false.

@@ -29,7 +29,8 @@ contains
                                          specmw_amode_arr, spechygro_arr, &
                                          modeptr_pcarbon_val, modeptr_accum_val, &
                                          lmassptr_amode_arr, numptr_amode_arr, &
-                                         spec_type_amode_arr, spec_name_amode_arr
+                                         spec_type_amode_arr, spec_name_amode_arr, &
+                                         soa_bin_info
     use ccpp_scheme_utils,         only: ccpp_constituent_index
     use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
 
@@ -40,9 +41,9 @@ contains
     character(len=*),                  intent(out) :: errmsg
     integer,                           intent(out) :: errflg
 
-    integer :: ntot_amode, nspec_max, nsoa, npoa
-    integer :: l, n, jsoa, jpoa, idx
-    character(len=32) :: spec_type, spec_name, gas_name
+    integer :: ntot_amode, nspec_max, nsoa, npoa, nsoa_mode, npoa_mode
+    integer :: l, n, jsoa, jpoa, idx, gas_idx
+    character(len=32) :: spec_name, gas_name
 
     integer :: idx_h2so4, idx_nh3, idx_msa
     integer, allocatable :: idx_soag(:)
@@ -62,14 +63,20 @@ contains
 
     if (ntot_amode < 1) return
 
-    ! Count SOA and POA bins in mode 1 by spec_type ('s-organic' / 'p-organic').
+    ! Determine maximum SOA and POA bin counts across modes by spec_type.
     nsoa = 0
     npoa = 0
-    do l = 1, nspec_amode_arr(1)
-      select case (trim(spec_type_amode_arr(l, 1)))
-      case ('s-organic'); nsoa = nsoa + 1
-      case ('p-organic'); npoa = npoa + 1
-      end select
+    do n = 1, ntot_amode
+      nsoa_mode = 0
+      npoa_mode = 0
+      do l = 1, nspec_amode_arr(n)
+        select case (trim(spec_type_amode_arr(l, n)))
+        case ('s-organic'); nsoa_mode = nsoa_mode + 1
+        case ('p-organic'); npoa_mode = npoa_mode + 1
+        end select
+      end do
+      nsoa = max(nsoa, nsoa_mode)
+      npoa = max(npoa, npoa_mode)
     end do
 
     allocate(idx_soag(nsoa), &
@@ -107,40 +114,12 @@ contains
     if (errflg /= 0) return
     if (idx_msa <= 0) idx_msa = 0
 
-    ! Pair each mode-1 SOA aerosol bin with its gas-phase SOAG partner derived
-    ! from the aerosol species name (independent of constituent registration order).
-    jsoa = 0
-    do l = 1, nspec_amode_arr(1)
-      spec_type = spec_type_amode_arr(l, 1)
-      spec_name = spec_name_amode_arr(l, 1)
-      if (trim(spec_type) /= 's-organic') cycle
-      jsoa = jsoa + 1
-
-      call soa_gas_name(spec_name, gas_name, errmsg, errflg)
-      if (errflg /= 0) return
-
-      if ((nsoa > 1) .and. (trim(gas_name) == 'SOAG')) then
-        errmsg = 'modal_aero_gasaerexch_setup_init: multiple SOA bins, but aerosol species ' // &
-                 trim(spec_name) // ' carries no bin number'
-        errflg = 1
-        return
-      end if
-
-      call ccpp_constituent_index(trim(gas_name), idx, errflg, errmsg)
-      if (errflg /= 0) return
-      if (idx <= 0) then
-        errmsg = 'modal_aero_gasaerexch_setup_init: no gas-phase constituent ' // trim(gas_name) // &
-                 ' to pair with aerosol species ' // trim(spec_name)
-        errflg = 1
-        return
-      end if
-      idx_soag(jsoa) = idx
-    end do
-
-    ! Populate per-mode aerosol species constituent indices and SOA/POA molar
-    ! masses from mam_mode_metadata.
+    ! Populate per-mode aerosol species constituent indices, SOA gas-phase
+    ! partners, and SOA/POA molar masses from mam_mode_metadata. Each SOA
+    ! species is placed into its canonical volatility-bin slot jsoa derived
+    ! from its species name so that gas pairing and kernel vapor pressures
+    ! are independent of species ordering within any mode.
     do n = 1, ntot_amode
-      jsoa = 0
       jpoa = 0
       do l = 1, nspec_amode_arr(n)
         idx = lmassptr_amode_arr(l, n)
@@ -150,10 +129,34 @@ contains
         case ('ammonium')
           if (idx > 0) idx_nh4_a(n) = idx
         case ('s-organic')
-          jsoa = jsoa + 1
-          if (jsoa <= nsoa) then
-            if (idx > 0) idx_soa_a(n, jsoa) = idx
-            mw_soa_host(jsoa) = specmw_amode_arr(l, n)
+          spec_name = spec_name_amode_arr(l, n)
+          call soa_bin_info(spec_name, nsoa, jsoa, gas_name, errmsg, errflg)
+          if (errflg /= 0) return
+
+          if (idx_soa_a(n, jsoa) /= 0) then
+            errmsg = 'modal_aero_gasaerexch_setup_init: duplicate SOA bin in mode for species ' // &
+                     trim(spec_name)
+            errflg = 1
+            return
+          end if
+          if (idx > 0) idx_soa_a(n, jsoa) = idx
+          mw_soa_host(jsoa) = specmw_amode_arr(l, n)
+
+          call ccpp_constituent_index(trim(gas_name), gas_idx, errflg, errmsg)
+          if (errflg /= 0) return
+          if (gas_idx <= 0) then
+            errmsg = 'modal_aero_gasaerexch_setup_init: no gas-phase constituent ' // &
+                     trim(gas_name) // ' to pair with aerosol species ' // trim(spec_name)
+            errflg = 1
+            return
+          end if
+          if (idx_soag(jsoa) == 0) then
+            idx_soag(jsoa) = gas_idx
+          else if (idx_soag(jsoa) /= gas_idx) then
+            errmsg = 'modal_aero_gasaerexch_setup_init: conflicting gas-phase partner ' // &
+                     trim(gas_name) // ' for aerosol species ' // trim(spec_name)
+            errflg = 1
+            return
           end if
         case ('p-organic')
           jpoa = jpoa + 1
@@ -163,6 +166,15 @@ contains
           end if
         end select
       end do
+    end do
+
+    do jsoa = 1, nsoa
+      if (idx_soag(jsoa) <= 0) then
+        write(errmsg, '(a,i0,a)') 'modal_aero_gasaerexch_setup_init: SOA bin ', &
+             jsoa, ' has no paired gas-phase constituent'
+        errflg = 1
+        return
+      end if
     end do
 
     ! Primary-carbon aging (pcage) transfer pairs (active when pcarbon, accum,
@@ -216,52 +228,6 @@ contains
     if (errflg /= 0) return
 
   end subroutine modal_aero_gasaerexch_setup_init
-
-  ! Derive the SOA gas constituent name for a given SOA aerosol species:
-  !   unnumbered 'soa_a<m>'    -> 'SOAG'
-  !   VBS bin    'soa<i>_a<m>' -> 'SOAG<i-1>' (0-based gas bin index)
-  subroutine soa_gas_name(aer_name, gas_name, errmsg, errflg)
-    character(len=*), intent(in)  :: aer_name
-    character(len=*), intent(out) :: gas_name
-    character(len=*), intent(out) :: errmsg
-    integer,          intent(out) :: errflg
-
-    integer :: iund, nroot, ndig, ibin, ios
-    character(len=len(aer_name)) :: root
-
-    errmsg = ''
-    errflg = 0
-    gas_name = ''
-
-    iund = index(aer_name, '_')
-    if (iund > 1) then
-      root = aer_name(1:iund-1)
-    else
-      root = aer_name
-    end if
-    nroot = len_trim(root)
-
-    ndig = nroot
-    do while (ndig > 0)
-      if (scan(root(ndig:ndig), '0123456789') == 0) exit
-      ndig = ndig - 1
-    end do
-
-    if (ndig == nroot) then
-      gas_name = 'SOAG'
-      return
-    end if
-
-    read(root(ndig+1:nroot), *, iostat=ios) ibin
-    if ((ios /= 0) .or. (ibin < 1)) then
-      errmsg = 'soa_gas_name: cannot parse SOA bin number from aerosol species ' // &
-               trim(aer_name)
-      errflg = 1
-      return
-    end if
-    write(gas_name, '(a,i0)') 'SOAG', ibin - 1
-
-  end subroutine soa_gas_name
 
   ! Resolve primary-carbon aging (pcage) transfer pairs
   ! from the primary-carbon mode (mfrm) to the accumulation mode (mtoo)

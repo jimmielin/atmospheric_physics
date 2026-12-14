@@ -124,6 +124,7 @@ module mam_mode_metadata
 
   public :: mam_mode_metadata_init
   public :: mode_index_suffix_len
+  public :: soa_bin_info
 
   ! Maximum dimensions (set at init, read at run)
   integer, public, protected :: ntot_amode_val   = 0
@@ -608,5 +609,111 @@ contains
     end if
 
   end function mode_index_suffix_len
+
+  ! Resolve the canonical 1-based SOA volatility-bin slot `jsoa` (1..nsoa) and
+  ! gas-phase partner constituent name `gas_name` from an SOA aerosol species
+  ! name (independent of species registration or mode-definition order):
+  !   1-bin simple SOA:  'soa_a<m>'       -> jsoa = 1,       gas_name = 'SOAG'
+  !   VBS SOA:           'soa<i>_a<m>'    -> jsoa = i,       gas_name = 'SOAG<i-1>'
+  !   15-bin VBS SOA:    'soaff<i>_a<m>'  -> jsoa = i,       gas_name = 'SOAGff<i-1>'
+  !                      'soabb<i>_a<m>'  -> jsoa = 5 + i,   gas_name = 'SOAGbb<i-1>'
+  !                      'soabg<i>_a<m>'  -> jsoa = 10 + i,  gas_name = 'SOAGbg<i-1>'
+  subroutine soa_bin_info(aer_name, nsoa, jsoa, gas_name, errmsg, errflg)
+    character(len=*), intent(in)  :: aer_name
+    integer,          intent(in)  :: nsoa
+    integer,          intent(out) :: jsoa
+    character(len=*), intent(out) :: gas_name
+    character(len=*), intent(out) :: errmsg
+    integer,          intent(out) :: errflg
+
+    integer :: iund, nroot, ndig, ibin, ios
+    character(len=len(aer_name)) :: root
+
+    errmsg   = ''
+    errflg   = 0
+    jsoa     = 0
+    gas_name = ''
+
+    iund = index(aer_name, '_')
+    if (iund > 1) then
+      root = aer_name(1:iund-1)
+    else
+      root = aer_name
+    end if
+    nroot = len_trim(root)
+
+    ndig = nroot
+    do while (ndig > 0)
+      if (scan(root(ndig:ndig), '0123456789') == 0) exit
+      ndig = ndig - 1
+    end do
+
+    if (ndig == nroot) then
+      if (root(1:nroot) /= 'soa') then
+        errmsg = 'soa_bin_info: unrecognized unnumbered SOA species ' // trim(aer_name)
+        errflg = 1
+        return
+      end if
+      if (nsoa /= 1) then
+        errmsg = 'soa_bin_info: multiple SOA bins, but aerosol species ' // &
+                 trim(aer_name) // ' carries no bin number'
+        errflg = 1
+        return
+      end if
+      jsoa     = 1
+      gas_name = 'SOAG'
+      return
+    end if
+
+    read(root(ndig+1:nroot), *, iostat=ios) ibin
+    if ((ios /= 0) .or. (ibin < 1)) then
+      errmsg = 'soa_bin_info: cannot parse SOA bin number from aerosol species ' // &
+               trim(aer_name)
+      errflg = 1
+      return
+    end if
+
+    select case (root(1:ndig))
+    case ('soa')
+      jsoa = ibin
+      write(gas_name, '(a,i0)') 'SOAG', ibin - 1
+    case ('soaff')
+      if (ibin > 5) then
+        errmsg = 'soa_bin_info: fossil-fuel VBS SOA bin exceeds 5 for ' // trim(aer_name)
+        errflg = 1
+        return
+      end if
+      jsoa = ibin
+      write(gas_name, '(a,i0)') 'SOAGff', ibin - 1
+    case ('soabb')
+      if (ibin > 5) then
+        errmsg = 'soa_bin_info: biomass-burning VBS SOA bin exceeds 5 for ' // trim(aer_name)
+        errflg = 1
+        return
+      end if
+      jsoa = 5 + ibin
+      write(gas_name, '(a,i0)') 'SOAGbb', ibin - 1
+    case ('soabg')
+      if (ibin > 5) then
+        errmsg = 'soa_bin_info: biogenic VBS SOA bin exceeds 5 for ' // trim(aer_name)
+        errflg = 1
+        return
+      end if
+      jsoa = 10 + ibin
+      write(gas_name, '(a,i0)') 'SOAGbg', ibin - 1
+    case default
+      errmsg = 'soa_bin_info: unrecognized SOA species prefix in ' // trim(aer_name)
+      errflg = 1
+      return
+    end select
+
+    if ((jsoa < 1) .or. (jsoa > nsoa)) then
+      write(errmsg, '(3a,i0,a,i0)') 'soa_bin_info: aerosol species ', trim(aer_name), &
+           ' maps to SOA bin ', jsoa, ' outside 1..', nsoa
+      errflg = 1
+      return
+    end if
+
+  end subroutine soa_bin_info
 
 end module mam_mode_metadata
