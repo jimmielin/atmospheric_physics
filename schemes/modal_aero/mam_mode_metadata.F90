@@ -123,7 +123,7 @@ module mam_mode_metadata
   private
 
   public :: mam_mode_metadata_init
-  public :: mode_index_suffix_len
+  public :: mam_find_mode_partner
   public :: soa_bin_info
 
   ! Maximum dimensions (set at init, read at run)
@@ -153,6 +153,7 @@ module mam_mode_metadata
   character(len=32), allocatable, public, protected :: mode_type_amode_arr(:)   ! mode type ('accum', 'coarse', ...)
   character(len=32), allocatable, public, protected :: spec_type_amode_arr(:,:) ! species type ('sulfate', 's-organic', ...)
   character(len=32), allocatable, public, protected :: spec_name_amode_arr(:,:) ! interstitial species name ('so4_a1', ...)
+  character(len=32), allocatable                    :: spec_name_cw_amode_arr(:,:) ! cloud-borne species name ('so4_c1', ...)
 
   ! Mode type pointers
   integer, public, protected :: modeptr_accum_val    = -1
@@ -262,6 +263,7 @@ contains
              mode_type_amode_arr(nmodes), &
              spec_type_amode_arr(nspec_max_val, nmodes), &
              spec_name_amode_arr(nspec_max_val, nmodes), &
+             spec_name_cw_amode_arr(nspec_max_val, nmodes), &
              stat=errflg, errmsg=errmsg)
     if (errflg /= 0) return
 
@@ -275,6 +277,7 @@ contains
     mode_type_amode_arr(:)    = ''
     spec_type_amode_arr(:,:)  = ''
     spec_name_amode_arr(:,:)  = ''
+    spec_name_cw_amode_arr(:,:) = ''
 
     ! Populate mode metadata
     do m = 1, nmodes
@@ -337,8 +340,9 @@ contains
       do l = 1, nspec
         call rad_aer_get_info_by_mode_spec(0, m, l, &
              spec_name=spec_name, spec_name_cw=spec_name_cw, spec_type=spec_type)
-        spec_type_amode_arr(l, m) = spec_type
-        spec_name_amode_arr(l, m) = spec_name
+        spec_type_amode_arr(l, m)    = spec_type
+        spec_name_amode_arr(l, m)    = spec_name
+        spec_name_cw_amode_arr(l, m) = spec_name_cw
 
         call rad_aer_get_props(0, m, l, density_aer=density, hygro_aer=hygro)
         specdens_amode_arr(l, m) = density
@@ -440,8 +444,6 @@ contains
   ! (ixferable_a/c = 0), which also clears ixferable_all for the pair.
   ! the aitken->accum pair requires all species transferable.
   subroutine resolve_renamexf_pairs(modal_accum_coarse_exch, errmsg, errflg)
-    use radiative_aerosol, only: rad_aer_get_info_by_mode_spec
-
     logical, intent(in) :: modal_accum_coarse_exch
     character(len=*), intent(out) :: errmsg
     integer, intent(out) :: errflg
@@ -451,8 +453,6 @@ contains
     integer :: ipair, mfrm, mtoo, npair, iqfrm, iqtoo, nspec
     integer :: lsfrma, lsfrmc, lstooa, lstooc
     integer :: ixferable_all_needed(maxpair_renamexf)
-    integer :: nchfrm, nchtoo
-    character(len=32) :: name_frm, name_too, name_frm_cw, name_too_cw
 
     errmsg = ''
     errflg = 0
@@ -535,31 +535,13 @@ contains
           lsfrma = lmassptr_amode_arr(iqfrm, mfrm)
           lsfrmc = lmassptrcw_amode_arr(iqfrm, mfrm)
           lstooa = -1; lstooc = -1
-          call rad_aer_get_info_by_mode_spec(0, mfrm, iqfrm, &
-               spec_name=name_frm, spec_name_cw=name_frm_cw)
-          ! CAM (modal_aero_rename_cam acc_crs_init and no_acc_crs_init) finds
-          ! the destination species by constituent name with the trailing mode
-          ! index stripped, separately for the interstitial and cloud-borne
-          ! names. A spec_type match is ambiguous once a mode carries several
-          ! species of one type (the five SOA species of MAM5).
-          nchfrm = len_trim(name_frm) - mode_index_suffix_len(mfrm)
-          do iqtoo = 1, nspec_amode_arr(mtoo)
-            call rad_aer_get_info_by_mode_spec(0, mtoo, iqtoo, spec_name=name_too)
-            nchtoo = len_trim(name_too) - mode_index_suffix_len(mtoo)
-            if (name_frm(1:nchfrm) == name_too(1:nchtoo)) then
-              lstooa = lmassptr_amode_arr(iqtoo, mtoo)
-              exit
-            end if
-          end do
-          nchfrm = len_trim(name_frm_cw) - mode_index_suffix_len(mfrm)
-          do iqtoo = 1, nspec_amode_arr(mtoo)
-            call rad_aer_get_info_by_mode_spec(0, mtoo, iqtoo, spec_name_cw=name_too_cw)
-            nchtoo = len_trim(name_too_cw) - mode_index_suffix_len(mtoo)
-            if (name_frm_cw(1:nchfrm) == name_too_cw(1:nchtoo)) then
-              lstooc = lmassptrcw_amode_arr(iqtoo, mtoo)
-              exit
-            end if
-          end do
+          ! Match destination species by constituent name with the trailing mode
+          ! index stripped, separately for interstitial and cloud-borne names
+          ! (spec_type is ambiguous when a mode holds multiple SOA bins).
+          iqtoo = mam_find_mode_partner(mfrm, iqfrm, mtoo)
+          if (iqtoo > 0) lstooa = lmassptr_amode_arr(iqtoo, mtoo)
+          iqtoo = mam_find_mode_partner(mfrm, iqfrm, mtoo, cloud_borne=.true.)
+          if (iqtoo > 0) lstooc = lmassptrcw_amode_arr(iqtoo, mtoo)
         end if
 
         if (lstooa <= 0 .or. lstooc <= 0) then
@@ -592,10 +574,58 @@ contains
 
   end subroutine resolve_renamexf_pairs
 
+  ! Match mass-species slot `iqfrm` of mode `mfrm` to its partner slot in mode
+  ! `mtoo` by comparing constituent names with trailing mode-index digits
+  ! stripped (CAM's nchfrmskip/nchtooskip matching, shared by rename, pcage,
+  ! coagulation, and coagulation diagnostics). Returns 0 when unmatched.
+  pure function mam_find_mode_partner(mfrm, iqfrm, mtoo, cloud_borne) result(iqtoo)
+    integer,           intent(in) :: mfrm
+    integer,           intent(in) :: iqfrm
+    integer,           intent(in) :: mtoo
+    logical, optional, intent(in) :: cloud_borne
+    integer :: iqtoo
+
+    logical :: use_cw
+    integer :: l, nchfrm, nchtoo, nchfrmskip, nchtooskip
+    character(len=32) :: name_frm, name_too
+
+    iqtoo = 0
+    if (mfrm < 1 .or. mfrm > ntot_amode_val .or. &
+        mtoo < 1 .or. mtoo > ntot_amode_val) return
+    if (iqfrm < 1 .or. iqfrm > nspec_amode_arr(mfrm)) return
+
+    use_cw = .false.
+    if (present(cloud_borne)) use_cw = cloud_borne
+
+    if (use_cw) then
+      name_frm = spec_name_cw_amode_arr(iqfrm, mfrm)
+    else
+      name_frm = spec_name_amode_arr(iqfrm, mfrm)
+    end if
+
+    nchfrmskip = mode_index_suffix_len(mfrm)
+    nchtooskip = mode_index_suffix_len(mtoo)
+    nchfrm = len_trim(name_frm) - nchfrmskip
+    if (nchfrm < 1) return
+
+    do l = 1, nspec_amode_arr(mtoo)
+      if (use_cw) then
+        name_too = spec_name_cw_amode_arr(l, mtoo)
+      else
+        name_too = spec_name_amode_arr(l, mtoo)
+      end if
+      nchtoo = len_trim(name_too) - nchtooskip
+      if (nchtoo < 1) cycle
+      if (name_frm(1:nchfrm) == name_too(1:nchtoo)) then
+        iqtoo = l
+        exit
+      end if
+    end do
+
+  end function mam_find_mode_partner
+
   ! Number of trailing characters a mode index contributes to a constituent
   ! name (so4_a1 -> 1, mode 12 -> 2, ...).
-  ! Mirrors the nchfrmskip/nchtooskip logic of CAM's name matching
-  ! (also used by resolve_pcage_pairs in modal_aero_gasaerexch_ccpp).
   pure function mode_index_suffix_len(m) result(n)
     integer, intent(in) :: m
     integer :: n

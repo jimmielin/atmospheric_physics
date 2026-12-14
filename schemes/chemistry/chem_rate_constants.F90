@@ -35,7 +35,7 @@ contains
     if( .not. chem_mechanism_is_active() ) return
 
     rate(:,:,:) = 0._kind_phys
-    call mech%setrxt( ncol, pver, mech%nrxt, rate, temperature, invariants(:,:,mech%indexm) )
+    call mech%setrxt_fn( ncol, pver, mech%nrxt, rate, temperature, invariants(:,:,mech%indexm) )
 
   end subroutine chem_rate_constants_run
 
@@ -58,7 +58,7 @@ contains
 
     if( .not. chem_mechanism_is_active() ) return
 
-    call mech%adjrxt( ncol, pver, mech%nrxt, mech%ninv, rate, invariants, invariants(:,:,mech%indexm) )
+    call mech%adjrxt_fn( ncol, pver, mech%nrxt, mech%ninv, rate, invariants, invariants(:,:,mech%indexm) )
 
   end subroutine chem_rate_constants_adjust_run
 
@@ -81,8 +81,8 @@ contains
     if( .not. chem_mechanism_is_active() ) return
     if( mech%nphot < 1 ) return
 
-    call mech%phtadj( ncol, pver, mech%nphot, mech%ninv, rate(:,:,1:mech%nphot), &
-                      invariants, invariants(:,:,mech%indexm) )
+    call mech%phtadj_fn( ncol, pver, mech%nphot, mech%ninv, rate(:,:,1:mech%nphot), &
+                         invariants, invariants(:,:,mech%indexm) )
 
   end subroutine chem_photolysis_adjust_run
 

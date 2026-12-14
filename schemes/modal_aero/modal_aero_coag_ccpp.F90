@@ -37,7 +37,7 @@ contains
                                      modeptr_accum_val, modeptr_aitken_val, &
                                      modeptr_pcarbon_val, &
                                      lmassptr_amode_arr, numptr_amode_arr, &
-                                     mode_index_suffix_len, soa_bin_info, &
+                                     mam_find_mode_partner, soa_bin_info, &
                                      spec_type_amode_arr, spec_name_amode_arr
 
     logical,          intent(in)  :: amIRoot
@@ -72,7 +72,7 @@ contains
     integer :: ipair, iq, iqfrm, iqtoo, jsoa
     integer :: l, l1, l2, lsfrm, lstoo
     integer :: mait, mpca, mfrm, mtoo, mtef
-    integer :: nchfrm, nchfrmskip, nchtoo, nchtooskip, nspec
+    integer :: nspec
 
     character(len=32) :: name_frm, name_too, gas_name
 
@@ -152,25 +152,20 @@ contains
       end if
 
       mtoo = mtef   ! effective modetoo
-      nchfrmskip = mode_index_suffix_len(mfrm)
-      nchtooskip = mode_index_suffix_len(mtoo)
 
       nspec = 0
       aa_iqfrm: do iqfrm = 1, nspec_amode_arr(mfrm)
         lsfrm = lmassptr_amode_arr(iqfrm,mfrm)
         if (lsfrm < 1) cycle aa_iqfrm
         name_frm = spec_name_amode_arr(iqfrm, mfrm)
-        nchfrm = len( trim( name_frm ) ) - nchfrmskip
-        do iqtoo = 1, nspec_amode_arr(mtoo)
-          lstoo = lmassptr_amode_arr(iqtoo,mtoo)
+        iqtoo = mam_find_mode_partner(mfrm, iqfrm, mtoo)
+        if (iqtoo > 0) then
+          lstoo = lmassptr_amode_arr(iqtoo, mtoo)
           name_too = spec_name_amode_arr(iqtoo, mtoo)
-          nchtoo = len( trim( name_too ) ) - nchtooskip
-          if (name_frm(1:nchfrm) == name_too(1:nchtoo)) then
-            exit
-          else
-            lstoo = 0
-          end if
-        end do
+        else
+          lstoo = 0
+          name_too = ''
+        end if
 
         if (lstoo < 1) lstoo = 0
         nspec = nspec + 1

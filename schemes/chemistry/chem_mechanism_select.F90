@@ -95,12 +95,13 @@ contains
 !> \section arg_table_chem_mechanism_select_final Argument Table
 !! \htmlinclude chem_mechanism_select_final.html
   subroutine chem_mechanism_select_final( errmsg, errflg )
-    use chem_mechanism_mod, only: chem_mechanism_solver_final, chem_mechanism_reset
+    use chem_mechanism_mod, only: chem_mechanism_reset
 
     character(len=*), intent(out) :: errmsg
     integer,          intent(out) :: errflg
 
-    call chem_mechanism_solver_final( errmsg, errflg )
+    errmsg = ''
+    errflg = 0
     call chem_mechanism_reset()
 
   end subroutine chem_mechanism_select_final
