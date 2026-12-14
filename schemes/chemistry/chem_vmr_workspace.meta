@@ -105,30 +105,6 @@
   type = integer
   dimensions = ()
   intent = in
-[ pver ]
-  standard_name = vertical_layer_dimension
-  units = count
-  type = integer
-  dimensions = ()
-  intent = in
-[ num_q ]
-  standard_name = number_of_ccpp_constituents
-  units = count
-  type = integer
-  dimensions = ()
-  intent = in
-[ const_props ]
-  standard_name = ccpp_constituent_properties
-  units = none
-  type = ccpp_constituent_prop_ptr_t
-  dimensions = (number_of_ccpp_constituents)
-  intent = in
-[ vmr_slot_kind ]
-  standard_name = chemistry_molar_mixing_ratio_role_of_ccpp_constituents
-  units = 1
-  type = integer
-  dimensions = (number_of_ccpp_constituents)
-  intent = in
 [ q ]
   standard_name = ccpp_constituents
   units = none
@@ -217,35 +193,11 @@
   type = integer
   dimensions = ()
   intent = in
-[ pver ]
-  standard_name = vertical_layer_dimension
-  units = count
-  type = integer
-  dimensions = ()
-  intent = in
-[ num_q ]
-  standard_name = number_of_ccpp_constituents
-  units = count
-  type = integer
-  dimensions = ()
-  intent = in
 [ deltat ]
   standard_name = timestep_for_physics
   units = s
   type = real | kind = kind_phys
   dimensions = ()
-  intent = in
-[ const_props ]
-  standard_name = ccpp_constituent_properties
-  units = none
-  type = ccpp_constituent_prop_ptr_t
-  dimensions = (number_of_ccpp_constituents)
-  intent = in
-[ vmr_slot_kind ]
-  standard_name = chemistry_molar_mixing_ratio_role_of_ccpp_constituents
-  units = 1
-  type = integer
-  dimensions = (number_of_ccpp_constituents)
   intent = in
 [ mbar ]
   standard_name = mean_wet_atmospheric_mass
@@ -302,24 +254,6 @@
   units = 1
   type = integer
   dimensions = ()
-  intent = in
-[ num_q ]
-  standard_name = number_of_ccpp_constituents
-  units = count
-  type = integer
-  dimensions = ()
-  intent = in
-[ const_props ]
-  standard_name = ccpp_constituent_properties
-  units = none
-  type = ccpp_constituent_prop_ptr_t
-  dimensions = (number_of_ccpp_constituents)
-  intent = in
-[ vmr_slot_kind ]
-  standard_name = chemistry_molar_mixing_ratio_role_of_ccpp_constituents
-  units = 1
-  type = integer
-  dimensions = (number_of_ccpp_constituents)
   intent = in
 [ errmsg ]
   standard_name = ccpp_error_message

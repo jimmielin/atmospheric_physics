@@ -1,42 +1,29 @@
 module chem_mechanism_mod
 !---------------------------------------------------------------------
-! Active gas-phase chemistry mechanism descriptor and polymorphic solver
-! interface.
+! Active MOZART/chem_proc gas-phase chemistry mechanism descriptor.
 !
-! `chem_mechanism_t` is the abstract base class holding mechanism metadata
-! (species, invariants, reaction tags, photolysis aliases, external forcing
-! tables) and solver lifecycle hooks (`solver_init`, `solver_run`,
-! `solver_final`) plus optional rate-kernel hooks (`setrxt`, `adjrxt`,
-! `phtadj`, ...) that default to no-op stubs so backends like MUSICA/MICM
-! only override what they need.
-!
-! `mozart_mechanism_t` extends `chem_mechanism_t` to wrap chem_proc-generated
-! MOZART/CAM-chem kernel packages via procedure pointers.
+! `mozart_mechanism_t` holds the generated mechanism metadata (species,
+! invariants, reaction tags, photolysis aliases, external forcing tables)
+! and procedure pointers to the chem_proc-generated rate and solver
+! kernels.
 !
 ! The active mechanism is instantiated during the register phase through
 ! the `chem_mechanism_create` submodule procedure, which the host build
 ! system generates for whichever mechanisms are compiled into the binary.
-!
-! Stored as protected module state because CCPP cannot pass polymorphic
-! derived types across the argument table. Stateful solver hooks
-! (`intent(inout) :: this`) are dispatched via `chem_mechanism_solver_*`
-! inside this module so `mech` remains protected from external mutation.
+! Stored as protected module state `mech` because CCPP does not thread
+! mechanism descriptors through the argument table.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
   implicit none
   private
 
-  public :: chem_mechanism_t
   public :: mozart_mechanism_t
   public :: mozart_mechanism_define_i
   public :: mozart_mechanism_create
   public :: chem_mechanism_create
   public :: chem_mechanism_activate
   public :: chem_mechanism_is_active
-  public :: chem_mechanism_solver_init
-  public :: chem_mechanism_solver_run
-  public :: chem_mechanism_solver_final
   public :: chem_mechanism_reset
   public :: mech
 
@@ -124,7 +111,7 @@ module chem_mechanism_mod
      end subroutine exp_sol_i
   end interface
 
-  type, abstract :: chem_mechanism_t
+  type :: mozart_mechanism_t
      character(len=chem_mech_name_len) :: name = ''
      logical :: is_vector = .false.
      integer :: veclen    = 1     ! vector block length (1 for the scalar solver)
@@ -161,26 +148,6 @@ module chem_mechanism_mod
      integer,                          allocatable :: permute(:,:)        ! (nspecies,5): class member -> solver slot
      integer                                       :: clscnt(5) = 0
      integer                                       :: cls_rxt_cnt(4,5) = 0
-   contains
-     ! Name/index lookups
-     procedure :: spc_ndx        => chem_mech_spc_ndx
-     procedure :: inv_ndx        => chem_mech_inv_ndx
-     procedure :: extfrc_ndx     => chem_mech_extfrc_ndx
-     procedure :: rxt_ndx        => chem_mech_rxt_ndx
-     procedure :: is_short_lived => chem_mech_is_short_lived
-     ! Optional rate-constant hooks (default to stubs for solvers that compute thermal rates internally)
-     procedure :: setrxt         => chem_mech_setrxt_stub
-     procedure :: setrxt_hrates  => chem_mech_setrxt_hrates_stub
-     procedure :: adjrxt         => chem_mech_adjrxt_stub
-     procedure :: phtadj         => chem_mech_phtadj_stub
-     procedure :: set_rates      => chem_mech_set_rates_stub
-     ! Solver lifecycle hooks
-     procedure :: solver_init    => chem_mech_solver_init_stub
-     procedure(chem_mech_solver_run_i), deferred :: solver_run
-     procedure :: solver_final   => chem_mech_solver_final_stub
-  end type chem_mechanism_t
-
-  type, extends(chem_mechanism_t) :: mozart_mechanism_t
      procedure(setrxt_i),        pointer, nopass :: setrxt_fn        => null()
      procedure(setrxt_hrates_i), pointer, nopass :: setrxt_hrates_fn => null()
      procedure(adjrxt_i),        pointer, nopass :: adjrxt_fn        => null()
@@ -190,37 +157,15 @@ module chem_mechanism_mod
      procedure(imp_sol_i),       pointer, nopass :: imp_sol_fn       => null()
      procedure(exp_sol_i),       pointer, nopass :: exp_sol_fn       => null()
    contains
-     procedure :: setrxt        => mozart_mech_setrxt
-     procedure :: setrxt_hrates => mozart_mech_setrxt_hrates
-     procedure :: adjrxt        => mozart_mech_adjrxt
-     procedure :: phtadj        => mozart_mech_phtadj
-     procedure :: set_rates     => mozart_mech_set_rates
-     procedure :: solver_init   => mozart_mech_solver_init
-     procedure :: solver_run    => mozart_mech_solver_run
+     ! Name/index lookups
+     procedure :: spc_ndx        => chem_mech_spc_ndx
+     procedure :: inv_ndx        => chem_mech_inv_ndx
+     procedure :: extfrc_ndx     => chem_mech_extfrc_ndx
+     procedure :: rxt_ndx        => chem_mech_rxt_ndx
+     procedure :: is_short_lived => chem_mech_is_short_lived
   end type mozart_mechanism_t
 
   abstract interface
-     ! Deferred solver step implemented by every mechanism backend
-     subroutine chem_mech_solver_run_i( this, ncol, nlev, dt, temp, pmid, invariants, &
-                                        rate, extfrc, vmr, prod_out, loss_out, &
-                                        nfail_step, nfail_cell, errmsg, errflg )
-       import :: chem_mechanism_t, kind_phys
-       class(chem_mechanism_t), intent(inout) :: this
-       integer,                 intent(in)    :: ncol, nlev
-       real(kind_phys),         intent(in)    :: dt
-       real(kind_phys),         intent(in)    :: temp(:,:)
-       real(kind_phys),         intent(in)    :: pmid(:,:)
-       real(kind_phys),         intent(in)    :: invariants(:,:,:)
-       real(kind_phys),         intent(in)    :: rate(:,:,:)
-       real(kind_phys),         intent(in)    :: extfrc(:,:,:)
-       real(kind_phys),         intent(inout) :: vmr(:,:,:)
-       real(kind_phys),         intent(out)   :: prod_out(:,:,:)
-       real(kind_phys),         intent(out)   :: loss_out(:,:,:)
-       integer,                 intent(out)   :: nfail_step, nfail_cell
-       character(len=*),        intent(out)   :: errmsg
-       integer,                 intent(out)   :: errflg
-     end subroutine chem_mech_solver_run_i
-
      ! The single public routine of a chem_proc-generated <mech>_chem_mechanism module
      subroutine mozart_mechanism_define_i( mech, errmsg, errflg )
        import :: mozart_mechanism_t
@@ -234,41 +179,41 @@ module chem_mechanism_mod
   ! for the mechanisms compiled into this executable.
   interface
      module subroutine chem_mechanism_create( name, mech_out, errmsg, errflg )
-       character(len=*),                     intent(in)  :: name
-       class(chem_mechanism_t), allocatable, intent(out) :: mech_out
-       character(len=*),                     intent(out) :: errmsg
-       integer,                              intent(out) :: errflg
+       character(len=*),                      intent(in)  :: name
+       type(mozart_mechanism_t), allocatable, intent(out) :: mech_out
+       character(len=*),                      intent(out) :: errmsg
+       integer,                               intent(out) :: errflg
      end subroutine chem_mechanism_create
   end interface
 
   ! The active mechanism, instantiated at the register phase
-  class(chem_mechanism_t), allocatable, protected :: mech
+  type(mozart_mechanism_t), allocatable, protected :: mech
 
 contains
 
   ! Construct a MOZART/chem_proc mechanism instance from its generated define routine.
   ! Called by the host-generated chem_mechanism_registry_sub submodule.
   subroutine mozart_mechanism_create( name, define, mech_out, errmsg, errflg )
-    character(len=*),                     intent(in)  :: name
-    procedure(mozart_mechanism_define_i)              :: define
-    class(chem_mechanism_t), allocatable, intent(out) :: mech_out
-    character(len=*),                     intent(out) :: errmsg
-    integer,                              intent(out) :: errflg
+    character(len=*),                      intent(in)  :: name
+    procedure(mozart_mechanism_define_i)               :: define
+    type(mozart_mechanism_t), allocatable, intent(out) :: mech_out
+    character(len=*),                      intent(out) :: errmsg
+    integer,                               intent(out) :: errflg
 
     errmsg = ''
     errflg = 0
 
-    allocate( mozart_mechanism_t :: mech_out, stat=errflg, errmsg=errmsg )
+    allocate( mech_out, stat=errflg, errmsg=errmsg )
     if( errflg /= 0 ) then
        errmsg = 'mozart_mechanism_create: allocation failed for mechanism ' // trim( name ) // ': ' // trim( errmsg )
        return
     end if
 
-    select type( mech_out )
-    type is( mozart_mechanism_t )
-       call define( mech_out, errmsg, errflg )
-       if( errflg /= 0 ) return
-    end select
+    call define( mech_out, errmsg, errflg )
+    if( errflg /= 0 ) then
+       deallocate( mech_out )
+       return
+    end if
 
     if( trim( mech_out%name ) /= trim( name ) ) then
        errflg = 1
@@ -278,7 +223,51 @@ contains
        return
     end if
 
+    call validate_mechanism_kernels( mech_out, errmsg, errflg )
+    if( errflg /= 0 ) then
+       deallocate( mech_out )
+       return
+    end if
+
   end subroutine mozart_mechanism_create
+
+  ! Verify that every kernel procedure pointer required by the mechanism's
+  ! dimensions was bound by its generated define routine, so callers never
+  ! dereference a null pointer or silently skip a required step.
+  pure subroutine validate_mechanism_kernels( m, errmsg, errflg )
+    type(mozart_mechanism_t), intent(in)  :: m
+    character(len=*),         intent(out) :: errmsg
+    integer,                  intent(out) :: errflg
+
+    character(len=32) :: missing
+
+    errmsg  = ''
+    errflg  = 0
+    missing = ''
+
+    if( .not. associated( m%setrxt_fn ) ) then
+       missing = 'setrxt_fn'
+    else if( .not. associated( m%adjrxt_fn ) ) then
+       missing = 'adjrxt_fn'
+    else if( .not. associated( m%set_rates_fn ) ) then
+       missing = 'set_rates_fn'
+    else if( m%nphot > 0 .and. .not. associated( m%phtadj_fn ) ) then
+       missing = 'phtadj_fn'
+    else if( m%nimplicit > 0 .and. .not. associated( m%imp_slv_inti_fn ) ) then
+       missing = 'imp_slv_inti_fn'
+    else if( m%nimplicit > 0 .and. .not. associated( m%imp_sol_fn ) ) then
+       missing = 'imp_sol_fn'
+    else if( m%nexplicit > 0 .and. .not. associated( m%exp_sol_fn ) ) then
+       missing = 'exp_sol_fn'
+    end if
+
+    if( len_trim( missing ) > 0 ) then
+       errflg = 1
+       errmsg = 'chem_mechanism_mod: mechanism ' // trim( m%name ) // &
+            ' did not bind required kernel procedure pointer ' // trim( missing )
+    end if
+
+  end subroutine validate_mechanism_kernels
 
   ! Instantiate the named mechanism and build its CCPP constituent list.
   ! H2O maps to the host water vapor constituent rather than registering a new
@@ -354,285 +343,37 @@ contains
 
   end subroutine chem_mechanism_activate
 
-  logical function chem_mechanism_is_active()
+  pure logical function chem_mechanism_is_active()
     chem_mechanism_is_active = .false.
     if( allocated( mech ) ) then
        chem_mechanism_is_active = len_trim( mech%name ) > 0
     end if
   end function chem_mechanism_is_active
 
-  ! Dispatch solver lifecycle hooks on the protected `mech` instance.
-  subroutine chem_mechanism_solver_init( ncol, nlev, errmsg, errflg )
-    integer,          intent(in)  :: ncol, nlev
-    character(len=*), intent(out) :: errmsg
-    integer,          intent(out) :: errflg
-
-    errmsg = ''
-    errflg = 0
-    if( .not. chem_mechanism_is_active() ) return
-    call mech%solver_init( ncol, nlev, errmsg, errflg )
-  end subroutine chem_mechanism_solver_init
-
-  subroutine chem_mechanism_solver_run( ncol, nlev, dt, temp, pmid, invariants, &
-                                        rate, extfrc, vmr, prod_out, loss_out, &
-                                        nfail_step, nfail_cell, errmsg, errflg )
-    integer,          intent(in)    :: ncol, nlev
-    real(kind_phys),  intent(in)    :: dt
-    real(kind_phys),  intent(in)    :: temp(:,:)
-    real(kind_phys),  intent(in)    :: pmid(:,:)
-    real(kind_phys),  intent(in)    :: invariants(:,:,:)
-    real(kind_phys),  intent(in)    :: rate(:,:,:)
-    real(kind_phys),  intent(in)    :: extfrc(:,:,:)
-    real(kind_phys),  intent(inout) :: vmr(:,:,:)
-    real(kind_phys),  intent(out)   :: prod_out(:,:,:)
-    real(kind_phys),  intent(out)   :: loss_out(:,:,:)
-    integer,          intent(out)   :: nfail_step, nfail_cell
-    character(len=*), intent(out)   :: errmsg
-    integer,          intent(out)   :: errflg
-
-    nfail_step = 0
-    nfail_cell = 0
-    errmsg = ''
-    errflg = 0
-    if( .not. chem_mechanism_is_active() ) return
-    call mech%solver_run( ncol, nlev, dt, temp, pmid, invariants, rate, extfrc, &
-                          vmr, prod_out, loss_out, nfail_step, nfail_cell, errmsg, errflg )
-  end subroutine chem_mechanism_solver_run
-
-  subroutine chem_mechanism_solver_final( errmsg, errflg )
-    character(len=*), intent(out) :: errmsg
-    integer,          intent(out) :: errflg
-
-    errmsg = ''
-    errflg = 0
-    if( .not. allocated( mech ) ) return
-    call mech%solver_final( errmsg, errflg )
-  end subroutine chem_mechanism_solver_final
-
   ! Release the active mechanism (final phase and unit tests activating several in turn)
   subroutine chem_mechanism_reset()
     if( allocated( mech ) ) deallocate( mech )
   end subroutine chem_mechanism_reset
 
-  logical function is_water( name )
+  pure logical function is_water( name )
     character(len=*), intent(in) :: name
     is_water = trim( name ) == 'H2O'
   end function is_water
 
-  logical function is_number( name )
+  pure logical function is_number( name )
     character(len=*), intent(in) :: name
     is_number = name(1:min(5, len(name))) == 'num_a'
   end function is_number
 
   !--------------------------------------------------------------------
-  ! Default base-class stubs (overridden by backends that need them)
-  !--------------------------------------------------------------------
-
-  subroutine chem_mech_setrxt_stub( this, ncol, nlev, nrxt, rate, temp, m )
-    class(chem_mechanism_t), intent(in)    :: this
-    integer,                 intent(in)    :: ncol, nlev, nrxt
-    real(kind_phys),         intent(inout) :: rate(ncol,nlev,nrxt)
-    real(kind_phys),         intent(in)    :: temp(ncol,nlev)
-    real(kind_phys),         intent(in)    :: m(ncol,nlev)
-  end subroutine chem_mech_setrxt_stub
-
-  subroutine chem_mech_setrxt_hrates_stub( this, ncol, nlev, nrxt, kbot, rate, temp, m )
-    class(chem_mechanism_t), intent(in)    :: this
-    integer,                 intent(in)    :: ncol, nlev, nrxt, kbot
-    real(kind_phys),         intent(inout) :: rate(ncol,nlev,nrxt)
-    real(kind_phys),         intent(in)    :: temp(ncol,nlev)
-    real(kind_phys),         intent(in)    :: m(ncol,nlev)
-  end subroutine chem_mech_setrxt_hrates_stub
-
-  subroutine chem_mech_adjrxt_stub( this, ncol, nlev, nrxt, ninv, rate, inv, m )
-    class(chem_mechanism_t), intent(in)    :: this
-    integer,                 intent(in)    :: ncol, nlev, nrxt, ninv
-    real(kind_phys),         intent(inout) :: rate(ncol,nlev,nrxt)
-    real(kind_phys),         intent(in)    :: inv(ncol,nlev,ninv)
-    real(kind_phys),         intent(in)    :: m(ncol,nlev)
-  end subroutine chem_mech_adjrxt_stub
-
-  subroutine chem_mech_phtadj_stub( this, ncol, nlev, nphot, ninv, p_rate, inv, m )
-    class(chem_mechanism_t), intent(in)    :: this
-    integer,                 intent(in)    :: ncol, nlev, nphot, ninv
-    real(kind_phys),         intent(inout) :: p_rate(ncol,nlev,nphot)
-    real(kind_phys),         intent(in)    :: inv(ncol,nlev,ninv)
-    real(kind_phys),         intent(in)    :: m(ncol,nlev)
-  end subroutine chem_mech_phtadj_stub
-
-  subroutine chem_mech_set_rates_stub( this, ncol, nlev, nrxt, nspc, rxt_rates, sol )
-    class(chem_mechanism_t), intent(in)    :: this
-    integer,                 intent(in)    :: ncol, nlev, nrxt, nspc
-    real(kind_phys),         intent(inout) :: rxt_rates(ncol,nlev,nrxt)
-    real(kind_phys),         intent(in)    :: sol(ncol,nlev,nspc)
-  end subroutine chem_mech_set_rates_stub
-
-  subroutine chem_mech_solver_init_stub( this, ncol, nlev, errmsg, errflg )
-    class(chem_mechanism_t), intent(inout) :: this
-    integer,                 intent(in)    :: ncol, nlev
-    character(len=*),        intent(out)   :: errmsg
-    integer,                 intent(out)   :: errflg
-    errmsg = ''
-    errflg = 0
-  end subroutine chem_mech_solver_init_stub
-
-  subroutine chem_mech_solver_final_stub( this, errmsg, errflg )
-    class(chem_mechanism_t), intent(inout) :: this
-    character(len=*),        intent(out)   :: errmsg
-    integer,                 intent(out)   :: errflg
-    errmsg = ''
-    errflg = 0
-  end subroutine chem_mech_solver_final_stub
-
-  !--------------------------------------------------------------------
-  ! MOZART / chem_proc backend overrides
-  !--------------------------------------------------------------------
-
-  subroutine mozart_mech_setrxt( this, ncol, nlev, nrxt, rate, temp, m )
-    class(mozart_mechanism_t), intent(in)    :: this
-    integer,                   intent(in)    :: ncol, nlev, nrxt
-    real(kind_phys),           intent(inout) :: rate(ncol,nlev,nrxt)
-    real(kind_phys),           intent(in)    :: temp(ncol,nlev)
-    real(kind_phys),           intent(in)    :: m(ncol,nlev)
-    if( associated( this%setrxt_fn ) ) then
-       call this%setrxt_fn( ncol, nlev, nrxt, rate, temp, m )
-    end if
-  end subroutine mozart_mech_setrxt
-
-  subroutine mozart_mech_setrxt_hrates( this, ncol, nlev, nrxt, kbot, rate, temp, m )
-    class(mozart_mechanism_t), intent(in)    :: this
-    integer,                   intent(in)    :: ncol, nlev, nrxt, kbot
-    real(kind_phys),           intent(inout) :: rate(ncol,nlev,nrxt)
-    real(kind_phys),           intent(in)    :: temp(ncol,nlev)
-    real(kind_phys),           intent(in)    :: m(ncol,nlev)
-    if( associated( this%setrxt_hrates_fn ) ) then
-       call this%setrxt_hrates_fn( ncol, nlev, nrxt, kbot, rate, temp, m )
-    end if
-  end subroutine mozart_mech_setrxt_hrates
-
-  subroutine mozart_mech_adjrxt( this, ncol, nlev, nrxt, ninv, rate, inv, m )
-    class(mozart_mechanism_t), intent(in)    :: this
-    integer,                   intent(in)    :: ncol, nlev, nrxt, ninv
-    real(kind_phys),           intent(inout) :: rate(ncol,nlev,nrxt)
-    real(kind_phys),           intent(in)    :: inv(ncol,nlev,ninv)
-    real(kind_phys),           intent(in)    :: m(ncol,nlev)
-    if( associated( this%adjrxt_fn ) ) then
-       call this%adjrxt_fn( ncol, nlev, nrxt, ninv, rate, inv, m )
-    end if
-  end subroutine mozart_mech_adjrxt
-
-  subroutine mozart_mech_phtadj( this, ncol, nlev, nphot, ninv, p_rate, inv, m )
-    class(mozart_mechanism_t), intent(in)    :: this
-    integer,                   intent(in)    :: ncol, nlev, nphot, ninv
-    real(kind_phys),           intent(inout) :: p_rate(ncol,nlev,nphot)
-    real(kind_phys),           intent(in)    :: inv(ncol,nlev,ninv)
-    real(kind_phys),           intent(in)    :: m(ncol,nlev)
-    if( associated( this%phtadj_fn ) ) then
-       call this%phtadj_fn( ncol, nlev, nphot, ninv, p_rate, inv, m )
-    end if
-  end subroutine mozart_mech_phtadj
-
-  subroutine mozart_mech_set_rates( this, ncol, nlev, nrxt, nspc, rxt_rates, sol )
-    class(mozart_mechanism_t), intent(in)    :: this
-    integer,                   intent(in)    :: ncol, nlev, nrxt, nspc
-    real(kind_phys),           intent(inout) :: rxt_rates(ncol,nlev,nrxt)
-    real(kind_phys),           intent(in)    :: sol(ncol,nlev,nspc)
-    if( associated( this%set_rates_fn ) ) then
-       call this%set_rates_fn( ncol, nlev, nrxt, nspc, rxt_rates, sol )
-    end if
-  end subroutine mozart_mech_set_rates
-
-  subroutine mozart_mech_solver_init( this, ncol, nlev, errmsg, errflg )
-    class(mozart_mechanism_t), intent(inout) :: this
-    integer,                   intent(in)    :: ncol, nlev
-    character(len=*),          intent(out)   :: errmsg
-    integer,                   intent(out)   :: errflg
-    errmsg = ''
-    errflg = 0
-    if( associated( this%imp_slv_inti_fn ) ) then
-       call this%imp_slv_inti_fn()
-    end if
-  end subroutine mozart_mech_solver_init
-
-  ! Advance MOZART explicit-class (forward Euler) then implicit-class (Newton-Raphson) species.
-  ! In-solver washout (het_rates) is zero because NEU wet deposition runs as a separate scheme;
-  ! explicit solver runs over all levels (ltrop = 0).
-  subroutine mozart_mech_solver_run( this, ncol, nlev, dt, temp, pmid, invariants, &
-                                     rate, extfrc, vmr, prod_out, loss_out, &
-                                     nfail_step, nfail_cell, errmsg, errflg )
-    class(mozart_mechanism_t), intent(inout) :: this
-    integer,                   intent(in)    :: ncol, nlev
-    real(kind_phys),           intent(in)    :: dt
-    real(kind_phys),           intent(in)    :: temp(:,:)
-    real(kind_phys),           intent(in)    :: pmid(:,:)
-    real(kind_phys),           intent(in)    :: invariants(:,:,:)
-    real(kind_phys),           intent(in)    :: rate(:,:,:)
-    real(kind_phys),           intent(in)    :: extfrc(:,:,:)
-    real(kind_phys),           intent(inout) :: vmr(:,:,:)
-    real(kind_phys),           intent(out)   :: prod_out(:,:,:)
-    real(kind_phys),           intent(out)   :: loss_out(:,:,:)
-    integer,                   intent(out)   :: nfail_step, nfail_cell
-    character(len=*),          intent(out)   :: errmsg
-    integer,                   intent(out)   :: errflg
-
-    real(kind_phys), allocatable :: het_rates(:,:,:)
-    real(kind_phys), allocatable :: extfrc_loc(:,:,:)
-    real(kind_phys), allocatable :: prod_loc(:,:,:)
-    real(kind_phys), allocatable :: loss_loc(:,:,:)
-    real(kind_phys), allocatable :: prod_exp(:,:,:)
-    real(kind_phys), allocatable :: loss_exp(:,:,:)
-    integer :: ltrop(ncol)
-    integer :: nextfrc, ncls, nclsexp
-
-    nfail_step = 0
-    nfail_cell = 0
-    errmsg = ''
-    errflg = 0
-
-    nextfrc = max( 1, this%nextfrc )
-    ncls    = max( 1, this%nimplicit )
-    nclsexp = max( 1, this%nexplicit )
-    allocate( het_rates(ncol,nlev,this%nspecies), extfrc_loc(ncol,nlev,nextfrc), &
-              prod_loc(ncol,nlev,ncls), loss_loc(ncol,nlev,ncls), &
-              prod_exp(ncol,nlev,nclsexp), loss_exp(ncol,nlev,nclsexp), &
-              stat=errflg, errmsg=errmsg )
-    if( errflg /= 0 ) then
-       errmsg = 'mozart_mech_solver_run: allocation failed: ' // trim( errmsg )
-       return
-    end if
-    het_rates(:,:,:) = 0._kind_phys
-    extfrc_loc(:,:,:) = 0._kind_phys
-    if( this%nextfrc > 0 ) extfrc_loc(:,:,:) = extfrc(:ncol,:,:)
-    ltrop(:) = 0
-
-    if( associated( this%exp_sol_fn ) ) then
-       call this%exp_sol_fn( ncol, nlev, this%nspecies, this%nrxt, nextfrc, nclsexp, vmr, rate, &
-                             het_rates, extfrc_loc, dt, ltrop, prod_exp, loss_exp )
-    end if
-
-    if( associated( this%imp_sol_fn ) ) then
-       call this%imp_sol_fn( ncol, nlev, this%nspecies, this%nrxt, nextfrc, ncls, vmr, rate, &
-                             het_rates, extfrc_loc, dt, prod_loc, loss_loc, nfail_step, nfail_cell )
-    end if
-
-    if( this%nimplicit > 0 ) then
-       prod_out(:ncol,:,:) = prod_loc(:,:,:)
-       loss_out(:ncol,:,:) = loss_loc(:,:,:)
-    end if
-
-    deallocate( het_rates, extfrc_loc, prod_loc, loss_loc, prod_exp, loss_exp )
-
-  end subroutine mozart_mech_solver_run
-
-  !--------------------------------------------------------------------
   ! Name lookups (return 1-based index, or 0 if absent).
   !--------------------------------------------------------------------
 
-  integer function chem_mech_spc_ndx( this, spc_name, ignore_case ) result( ndx )
+  pure integer function chem_mech_spc_ndx( this, spc_name, ignore_case ) result( ndx )
     use atmos_phys_string_utils, only: to_upper
-    class(chem_mechanism_t), intent(in) :: this
-    character(len=*),        intent(in) :: spc_name
-    logical, optional,       intent(in) :: ignore_case
+    class(mozart_mechanism_t), intent(in) :: this
+    character(len=*),          intent(in) :: spc_name
+    logical, optional,         intent(in) :: ignore_case
 
     integer :: m
     logical :: fold
@@ -655,9 +396,9 @@ contains
     end do
   end function chem_mech_spc_ndx
 
-  integer function chem_mech_inv_ndx( this, inv_name ) result( ndx )
-    class(chem_mechanism_t), intent(in) :: this
-    character(len=*),        intent(in) :: inv_name
+  pure integer function chem_mech_inv_ndx( this, inv_name ) result( ndx )
+    class(mozart_mechanism_t), intent(in) :: this
+    character(len=*),          intent(in) :: inv_name
     integer :: m
     ndx = 0
     do m = 1, this%ninv
@@ -668,9 +409,9 @@ contains
     end do
   end function chem_mech_inv_ndx
 
-  integer function chem_mech_extfrc_ndx( this, frc_name ) result( ndx )
-    class(chem_mechanism_t), intent(in) :: this
-    character(len=*),        intent(in) :: frc_name
+  pure integer function chem_mech_extfrc_ndx( this, frc_name ) result( ndx )
+    class(mozart_mechanism_t), intent(in) :: this
+    character(len=*),          intent(in) :: frc_name
     integer :: m
     ndx = 0
     do m = 1, this%nextfrc
@@ -682,9 +423,9 @@ contains
   end function chem_mech_extfrc_ndx
 
   ! Reaction index of a tag, 0 when absent (rxt_tag_map resolves the slot)
-  integer function chem_mech_rxt_ndx( this, tag ) result( ndx )
-    class(chem_mechanism_t), intent(in) :: this
-    character(len=*),        intent(in) :: tag
+  pure integer function chem_mech_rxt_ndx( this, tag ) result( ndx )
+    class(mozart_mechanism_t), intent(in) :: this
+    character(len=*),          intent(in) :: tag
     integer :: m
     ndx = 0
     do m = 1, this%nrxt_tag
@@ -695,9 +436,9 @@ contains
     end do
   end function chem_mech_rxt_ndx
 
-  logical function chem_mech_is_short_lived( this, spc_name ) result( slvd )
-    class(chem_mechanism_t), intent(in) :: this
-    character(len=*),        intent(in) :: spc_name
+  pure logical function chem_mech_is_short_lived( this, spc_name ) result( slvd )
+    class(mozart_mechanism_t), intent(in) :: this
+    character(len=*),          intent(in) :: spc_name
     integer :: m
     slvd = .false.
     do m = 1, this%nslvd

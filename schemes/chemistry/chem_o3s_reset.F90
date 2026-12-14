@@ -109,7 +109,7 @@ contains
     allocate( lcl_rxt_rates(ncol,pver,mech%nrxt), stat=errflg, errmsg=errmsg )
     if( errflg /= 0 ) return
     lcl_rxt_rates(:ncol,:,:) = rate(:ncol,:,:)
-    call mech%set_rates( ncol, pver, mech%nrxt, mech%nspecies, lcl_rxt_rates, vmr(:ncol,:,:) )
+    call mech%set_rates_fn( ncol, pver, mech%nrxt, mech%nspecies, lcl_rxt_rates, vmr(:ncol,:,:) )
 
     group_rate(:,:) = 0._kind_phys
     do j = 1, n_terms

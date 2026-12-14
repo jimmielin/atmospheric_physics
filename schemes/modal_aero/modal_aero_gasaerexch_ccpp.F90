@@ -186,7 +186,6 @@ contains
       if (idx_so4_a(modeptr_accum_val) > 0) then
         call resolve_pcage_pairs(modeptr_pcarbon_val, modeptr_accum_val,       &
                                  nspec_amode_arr(modeptr_pcarbon_val),         &
-                                 nspec_amode_arr(modeptr_accum_val),           &
                                  nspecfrm_pcage, lspecfrm_pcage, lspectoo_pcage)
       end if
     end if
@@ -233,26 +232,21 @@ contains
   ! from the primary-carbon mode (mfrm) to the accumulation mode (mtoo)
   ! by matching constituent names after stripping the trailing mode-index digits
   ! (entry 1 is mode number).
-  subroutine resolve_pcage_pairs(mfrm, mtoo, nspec_mfrm, nspec_mtoo, &
+  subroutine resolve_pcage_pairs(mfrm, mtoo, nspec_mfrm, &
                                  nspecfrm, lspecfrm, lspectoo)
     use mam_mode_metadata, only: numptr_amode_arr, lmassptr_amode_arr, &
-                                 mode_index_suffix_len, spec_name_amode_arr
+                                 mam_find_mode_partner
 
-    integer, intent(in)  :: mfrm, mtoo, nspec_mfrm, nspec_mtoo
+    integer, intent(in)  :: mfrm, mtoo, nspec_mfrm
     integer, intent(out) :: nspecfrm
     integer, intent(out) :: lspecfrm(:)
     integer, intent(out) :: lspectoo(:)
 
     integer :: iqfrm, iqtoo, lsfrm, lstoo, nspec
-    integer :: nchfrm, nchtoo, nchfrmskip, nchtooskip
-    character(len=32) :: name_frm, name_too
 
     nspecfrm    = 0
     lspecfrm(:) = 0
     lspectoo(:) = 0
-
-    nchfrmskip = mode_index_suffix_len(mfrm)
-    nchtooskip = mode_index_suffix_len(mtoo)
 
     nspec = 0
     aa_iqfrm: do iqfrm = -1, nspec_mfrm
@@ -263,26 +257,16 @@ contains
       else if (iqfrm == 0) then
         cycle aa_iqfrm
       else
-        name_frm = spec_name_amode_arr(iqfrm, mfrm)
         lsfrm = lmassptr_amode_arr(iqfrm, mfrm)
-        lstoo = 0
+        iqtoo = mam_find_mode_partner(mfrm, iqfrm, mtoo)
+        if (iqtoo > 0) then
+          lstoo = lmassptr_amode_arr(iqtoo, mtoo)
+        else
+          lstoo = 0
+        end if
       end if
 
       if (lsfrm <= 0) cycle aa_iqfrm
-
-      if (iqfrm > 0) then
-        nchfrm = len(trim(name_frm)) - nchfrmskip
-        do iqtoo = 1, nspec_mtoo
-          name_too = spec_name_amode_arr(iqtoo, mtoo)
-          lstoo = lmassptr_amode_arr(iqtoo, mtoo)
-          nchtoo = len(trim(name_too)) - nchtooskip
-          if (name_frm(1:nchfrm) == name_too(1:nchtoo)) then
-            exit
-          else
-            lstoo = 0
-          end if
-        end do
-      end if
 
       if (lstoo <= 0) lstoo = 0
       nspec = nspec + 1

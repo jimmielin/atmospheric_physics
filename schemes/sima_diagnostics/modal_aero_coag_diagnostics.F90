@@ -31,8 +31,7 @@ contains
    subroutine modal_aero_coag_diagnostics_init(const_props, mwdry, gravit, errmsg, errflg)
       use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
       use mam_mode_metadata,         only: modeptr_aitken_val, modeptr_accum_val, &
-                                           modeptr_pcarbon_val, ntot_amode_val, &
-                                           nspec_max_val, nspec_amode_arr, &
+                                           modeptr_pcarbon_val, nspec_amode_arr, &
                                            numptr_amode_arr, lmassptr_amode_arr, &
                                            num_mam_constituents
 
@@ -44,11 +43,7 @@ contains
 
       ! aitken / accum / primary-carbon mode indices (CAM modeptr_*)
       integer :: mait, mpca, macc
-      integer :: l, idx, nbase, ib
-      character(len=64) :: cname, base
-      ! base names (mode-index suffix stripped) of the "from" mode mass species,
-      ! used to match the accumulation-mode partners exactly as CAM does
-      character(len=64), allocatable :: from_base(:)
+      integer :: l, idx
 
       errmsg = ''
       errflg = 0
@@ -59,48 +54,37 @@ contains
 
       allocate(fld_name(num_mam_constituents), fld_cidx(num_mam_constituents), &
                fld_factor(num_mam_constituents), &
-               from_base(max(1, nspec_max_val*ntot_amode_val)), &
                stat=errflg, errmsg=errmsg)
       if (errflg /= 0) return
-      nfld  = 0
-      nbase = 0
+      nfld = 0
 
       ! "From" modes: Aitken (always) and primary carbon (when present).
-      call add_from_mode(mait, const_props, mwdry, gravit, from_base, nbase, errmsg, errflg)
+      call add_from_mode(mait, const_props, mwdry, gravit, errmsg, errflg)
       if (errflg /= 0) return
       if (mpca > 0) then
-         call add_from_mode(mpca, const_props, mwdry, gravit, from_base, nbase, errmsg, errflg)
+         call add_from_mode(mpca, const_props, mwdry, gravit, errmsg, errflg)
          if (errflg /= 0) return
       end if
 
       ! "To" mode: accumulation. Mode number always receives coagulating particles;
-      ! mass species are included only when they match a "from"-mode species base name.
+      ! mass species are included only when they match a "from"-mode species.
       if (macc > 0) then
          call add_field(numptr_amode_arr(macc), .true., const_props, mwdry, gravit, errmsg, errflg)
          if (errflg /= 0) return
          do l = 1, nspec_amode_arr(macc)
             idx = lmassptr_amode_arr(l, macc)
             if (idx <= 0) cycle
-            call const_props(idx)%diagnostic_name(cname, errflg, errmsg)
-            if (errflg /= 0) return
-            base = strip_mode_suffix(cname, macc)
-            do ib = 1, nbase
-               if (trim(base) == trim(from_base(ib))) then
-                  call add_field(idx, .false., const_props, mwdry, gravit, errmsg, errflg)
-                  if (errflg /= 0) return
-                  exit
-               end if
-            end do
+            if (has_valid_partner(macc, l, mait) .or. has_valid_partner(macc, l, mpca)) then
+               call add_field(idx, .false., const_props, mwdry, gravit, errmsg, errflg)
+               if (errflg /= 0) return
+            end if
          end do
       end if
 
-      deallocate(from_base)
-
    end subroutine modal_aero_coag_diagnostics_init
 
-   ! Register the number field and every mass field of a "from" mode, and record
-   ! the mass-species base names so the accumulation-mode partners can be matched.
-   subroutine add_from_mode(m, const_props, mwdry, gravit, from_base, nbase, errmsg, errflg)
+   ! Register the number field and every mass field of a "from" mode.
+   subroutine add_from_mode(m, const_props, mwdry, gravit, errmsg, errflg)
       use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
       use mam_mode_metadata,         only: nspec_amode_arr, numptr_amode_arr, &
                                            lmassptr_amode_arr
@@ -109,13 +93,10 @@ contains
       type(ccpp_constituent_prop_ptr_t), intent(in)    :: const_props(:)
       real(kind_phys),                   intent(in)    :: mwdry
       real(kind_phys),                   intent(in)    :: gravit
-      character(len=64),                 intent(inout) :: from_base(:)
-      integer,                           intent(inout) :: nbase
       character(len=*),                  intent(inout) :: errmsg
       integer,                           intent(inout) :: errflg
 
       integer :: l, idx
-      character(len=64) :: cname
 
       if (m <= 0) return
 
@@ -129,10 +110,6 @@ contains
          if (idx <= 0) cycle
          call add_field(idx, .false., const_props, mwdry, gravit, errmsg, errflg)
          if (errflg /= 0) return
-         call const_props(idx)%diagnostic_name(cname, errflg, errmsg)
-         if (errflg /= 0) return
-         nbase = nbase + 1
-         from_base(nbase) = strip_mode_suffix(cname, m)
       end do
 
    end subroutine add_from_mode
@@ -182,21 +159,19 @@ contains
 
    end subroutine add_field
 
-   ! Strip the trailing mode-index digits from a constituent name (e.g., so4_a2 -> 'so4_a')
-   ! to match species across modes.
-   pure function strip_mode_suffix(name, m) result(base)
-      use mam_mode_metadata, only: mode_index_suffix_len
+   ! True when mass species `l` of mode `macc` has a valid constituent partner in mode `mfrm`.
+   pure logical function has_valid_partner(macc, l, mfrm) result(found)
+      use mam_mode_metadata, only: mam_find_mode_partner, lmassptr_amode_arr
 
-      character(len=*), intent(in) :: name
-      integer,          intent(in) :: m
-      character(len=64) :: base
-      integer :: ln
+      integer, intent(in) :: macc, l, mfrm
+      integer :: iq
 
-      ln = len_trim(name) - mode_index_suffix_len(m)
-      if (ln < 1) ln = len_trim(name)
-      base = name(1:ln)
+      found = .false.
+      if (mfrm <= 0) return
+      iq = mam_find_mode_partner(macc, l, mfrm)
+      if (iq > 0) found = (lmassptr_amode_arr(iq, mfrm) > 0)
 
-   end function strip_mode_suffix
+   end function has_valid_partner
 
 !> \section arg_table_modal_aero_coag_diagnostics_run Argument Table
 !! \htmlinclude arg_table_modal_aero_coag_diagnostics_run.html
