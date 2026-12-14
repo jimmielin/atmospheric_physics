@@ -104,12 +104,13 @@ module chem_vmr_workspace
   integer,         allocatable :: inv_slots(:)
   real(kind_phys), allocatable :: inv_mw(:)
 
+  real(kind_phys), parameter :: kg_to_g = 1.0e3_kind_phys
+
 contains
 
-  ! Claim workspace slot `idx` with role SOLVED or INVARIANT, for provider
-  ! init phases. Re-claiming with the same role is allowed (idempotent);
-  ! a differing role means two incompatible providers are listed in the
-  ! suite (e.g., sulfur_chemistry_stub alongside prescribed_oxidants).
+  ! Claim workspace slot `idx` with role (SOLVED or INVARIANT)
+  ! Called by init phases for schemes who provide chemistry/aerosol constituents.
+  ! The claim is idempotent.
   subroutine chem_vmr_mark_slot(vmr_slot_kind, idx, role, caller, errmsg, errflg)
     integer,          intent(inout) :: vmr_slot_kind(:)
     integer,          intent(in)    :: idx        ! CCPP constituent index
@@ -133,6 +134,10 @@ contains
            ' claimed an invalid constituent index ', idx
       return
     end if
+
+    ! Incompatible role: two incompatible providers are listed in the suite
+    ! This happens when a snapshot-only scheme is used alongside a
+    ! free-running-only scheme (e.g., sulfur_chemistry_stub || prescribe_oxidants)
     if (vmr_slot_kind(idx) /= CHEM_VMR_SLOT_NONE .and. &
         vmr_slot_kind(idx) /= role) then
       errflg = 1
@@ -193,8 +198,6 @@ contains
     nsolved    = count(vmr_slot_kind(:) == CHEM_VMR_SLOT_SOLVED)
     ninvariant = count(vmr_slot_kind(:) == CHEM_VMR_SLOT_INVARIANT)
 
-    ! An empty table means no provider marked any species: the providers are
-    ! missing from the suite or listed after this scheme.
     if (nsolved == 0) then
       errflg = 1
       errmsg = 'chem_vmr_metadata_init: no solved workspace species ' // &
@@ -203,7 +206,8 @@ contains
     end if
 
     ! Every workspace member needs a registered molar mass (the MMR <-> VMR
-    ! conversion property); the unset sentinel is huge().
+    ! conversion property).
+    ! The unset sentinel is huge() from the framework.
     do m = 1, num_q
       if (vmr_slot_kind(m) == CHEM_VMR_SLOT_NONE) cycle
       call const_props(m)%molar_mass(molar_mass, errflg, errmsg)
@@ -231,7 +235,7 @@ contains
         if (vmr_slot_kind(m) == CHEM_VMR_SLOT_SOLVED) then
           write(iulog,'(a,i4,2a,f12.6)') 'chem_vmr_metadata_init: slot ', m, &
                ' solved    ', trim(const_name)//' adv_mass [g mol-1] =', &
-               molar_mass * 1.0e3_kind_phys
+               molar_mass * kg_to_g
         else
           write(iulog,'(a,i4,2a)') 'chem_vmr_metadata_init: slot ', m, &
                ' invariant ', trim(const_name)
@@ -291,7 +295,7 @@ contains
                   ' has no registered molar mass'
              return
           end if
-          adv_mass = molar_mass * 1.0e3_kind_phys        ! kg mol-1 -> g mol-1
+          adv_mass = molar_mass * kg_to_g        ! kg mol-1 -> g mol-1
           vmr(:ncol, :, m) = mbar(:ncol, :) * q(:ncol, :, m) / adv_mass
        case (CHEM_VMR_SLOT_INVARIANT)
           ! Populated by chem_vmr_fill_invariants or snapshot IC read
@@ -362,7 +366,7 @@ contains
                ' has no registered molar mass'
           return
        end if
-       adv_mass = molar_mass * 1.0e3_kind_phys
+       adv_mass = molar_mass * kg_to_g
        const_tend(:ncol, :, m) = const_tend(:ncol, :, m) + &
             (adv_mass / mbar(:ncol, :)) * &
             ((vmr(:ncol, :, m) - vmr_entry(:ncol, :, m)) / deltat)
@@ -375,8 +379,8 @@ contains
   ! from MMR into their VMR workspace slots each timestep:
   !   vmr(slot) = constituents(slot) * mbar / mw
   !
-  ! Used in free-running suites only, which provides prescribed_oxidants,
-  ! run after chem_vmr_pack initializes the VMR workspace.
+  ! Used in free-running suites which provide prescribed_oxidants.
+  ! Runs after chem_vmr_pack initializes the VMR workspace.
   ! Omit in snapshot suites since snapshots read oxidants as VMRs.
 !> \section arg_table_chem_vmr_fill_invariants_init Argument Table
 !! \htmlinclude arg_table_chem_vmr_fill_invariants_init.html
@@ -399,32 +403,30 @@ contains
     errflg = 0
 
     ninv = count(vmr_slot_kind(:) == CHEM_VMR_SLOT_INVARIANT)
-    if (ninv == 0) then
-      errflg = 1
-      errmsg = 'chem_vmr_fill_invariants_init: no invariant workspace ' // &
-           'slots (list the invariant providers before this scheme)'
-      return
-    end if
     if (allocated(inv_slots)) deallocate(inv_slots)
     if (allocated(inv_mw))    deallocate(inv_mw)
     allocate(inv_slots(ninv), inv_mw(ninv), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) return
 
-    n = 0
-    do m = 1, num_q
-      if (vmr_slot_kind(m) /= CHEM_VMR_SLOT_INVARIANT) cycle
-      n = n + 1
-      inv_slots(n) = m
-      call const_props(m)%molar_mass(mw_kg, errflg, errmsg)
-      if (errflg /= 0) return
-      if (mw_kg > 1.0e30_kind_phys) then
-        errflg = 1
-        write(errmsg,'(a,i0,a)') 'chem_vmr_fill_invariants_init: invariant ' // &
-             'slot ', m, ' has no registered molar mass'
-        return
-      end if
-      inv_mw(n) = mw_kg * 1.0e3_kind_phys   ! kg/mol -> g/mol
-    end do
+    if (ninv > 0) then
+      n = 0
+      do m = 1, num_q
+        if (vmr_slot_kind(m) /= CHEM_VMR_SLOT_INVARIANT) cycle
+        n = n + 1
+        inv_slots(n) = m
+        call const_props(m)%molar_mass(mw_kg, errflg, errmsg)
+        if (errflg /= 0) return
+        if (mw_kg > 1.0e30_kind_phys) then
+          errflg = 1
+          write(errmsg,'(a,i0,a)') 'chem_vmr_fill_invariants_init: invariant ' // &
+               'slot ', m, ' has no registered molar mass'
+          return
+        end if
+        inv_mw(n) = mw_kg * kg_to_g   ! kg mol-1 -> g mol-1
+      end do
+    end if
+    ! For mechanisms whose invariants are all calculated internally
+    ! (e.g., T1S1: M, O2, N2), ninv = 0, this scheme will do nothing.
 
     if (amIRoot) then
       write(iulog,*) 'chem_vmr_fill_invariants_init: refreshing ', ninv, &

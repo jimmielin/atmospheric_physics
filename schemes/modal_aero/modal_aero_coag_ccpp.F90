@@ -37,7 +37,7 @@ contains
                                      modeptr_accum_val, modeptr_aitken_val, &
                                      modeptr_pcarbon_val, &
                                      lmassptr_amode_arr, numptr_amode_arr, &
-                                     mode_index_suffix_len, &
+                                     mode_index_suffix_len, soa_bin_info, &
                                      spec_type_amode_arr, spec_name_amode_arr
 
     logical,          intent(in)  :: amIRoot
@@ -74,7 +74,7 @@ contains
     integer :: mait, mpca, mfrm, mtoo, mtef
     integer :: nchfrm, nchfrmskip, nchtoo, nchtooskip, nspec
 
-    character(len=32) :: name_frm, name_too
+    character(len=32) :: name_frm, name_too, gas_name
 
     errmsg = ''
     errflg = 0
@@ -229,7 +229,6 @@ contains
       allocate( idx_soa_ait(nsoa), stat=errflg, errmsg=errmsg )
       if (errflg /= 0) return
       idx_soa_ait(:) = 0
-      jsoa = 0
       do l1 = 1, nspec_amode_arr(mait)
         select case (trim(spec_type_amode_arr(l1,mait)))
         case ('sulfate')
@@ -237,8 +236,15 @@ contains
         case ('ammonium')
           idx_nh4_ait = lmassptr_amode_arr(l1,mait)
         case ('s-organic')
-          jsoa = jsoa + 1
-          if (jsoa <= nsoa) idx_soa_ait(jsoa) = lmassptr_amode_arr(l1,mait)
+          call soa_bin_info(spec_name_amode_arr(l1,mait), nsoa, jsoa, gas_name, errmsg, errflg)
+          if (errflg /= 0) return
+          if (idx_soa_ait(jsoa) /= 0) then
+            errflg = 1
+            errmsg = 'modal_aero_coag_ccpp_init: duplicate Aitken SOA bin for species ' // &
+                     trim(spec_name_amode_arr(l1,mait))
+            return
+          end if
+          idx_soa_ait(jsoa) = lmassptr_amode_arr(l1,mait)
         end select
       end do
 

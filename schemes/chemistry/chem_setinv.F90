@@ -1,12 +1,11 @@
-module chem_setinv
-!---------------------------------------------------------------------
 ! Evaluate invariant number densities [molecules cm-3] for the active
-! chemistry mechanism: total density M from ideal gas law, N2 and O2
-! (fixed fractions of M, or N2 from O/O2/H when prognostic), H2O from
-! h2ovmr, and prescribed invariants from the chemistry VMR workspace.
-!---------------------------------------------------------------------
-  use ccpp_kinds, only: kind_phys
-
+! chemistry mechanism:
+! - total density M from ideal gas law,
+! - N2 and O2
+! (fixed fractions of M, or N2 from O/O2/H when prognostic)
+! - H2O from h2ovmr, and
+! - prescribed invariants from the chemistry VMR workspace.
+module chem_setinv
   implicit none
   private
 
@@ -88,6 +87,7 @@ contains
 !! \htmlinclude chem_setinv_run.html
   subroutine chem_setinv_run( ncol, pver, boltz, temperature, pmid, h2ovmr, vmr, vmr_ws, &
                               invariants, errmsg, errflg )
+    use ccpp_kinds, only: kind_phys
     use chem_mechanism_mod, only: chem_mechanism_is_active
 
     integer,          intent(in)  :: ncol
