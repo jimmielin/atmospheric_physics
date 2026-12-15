@@ -86,6 +86,7 @@
     </desc>
     <values>
       <value>${DIN_LOC_ROOT}/atm/cam/chem/trop_mozart_aero/oxid</value>
+      <value chem_mechanism="ghg_mam4">${DIN_LOC_ROOT}/atm/cam/tracer_cnst</value>
     </values>
   </entry>
 
@@ -100,6 +101,11 @@
     </desc>
     <values>
       <value>oxid_1.9x2.5_L26_1850-2005_c091123.nc</value>
+      <!-- ghg_mam4 needs the HALONS invariant, which only the CMIP6
+           halons tracer_cnst file carries (CAM's hist/2000 use cases). -->
+      <value chem_mechanism="ghg_mam4">tracer_cnst_halons_3D_L70_1849-2015_CMIP6ensAvg_c180927.nc</value>
+      <!-- Full chemistry computes its oxidants; no prescribed file. -->
+      <value chem_mechanism="trop_strat_mam5_t1s1">UNSET</value>
     </values>
   </entry>
 
@@ -117,6 +123,10 @@
     <values>
       <value>'O3','OH','NO3','HO2'</value>
       <value chem_mechanism="ghg_mam4">'O3','OH','NO3','HO2','HALONS'</value>
+      <!-- Full chemistry solves O3/OH/NO3/HO2 prognostically; prescribing
+           them here would collide with the mechanism's advected
+           constituents at registration. -->
+      <value chem_mechanism="trop_strat_mam5_t1s1">''</value>
     </values>
   </entry>
 
