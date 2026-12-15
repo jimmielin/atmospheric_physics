@@ -48,6 +48,21 @@ module chem_srf_emissions
   character(len=32), allocatable :: sf_names(:)
   integer,           allocatable :: sf_indices(:)
 
+  ! Diurnal-cycle adjustment applied to file emissions, following CAM
+  ! mo_srf_emissions set_srf_emissions: biogenic and VSL halocarbon emission
+  ! files carry daily means, and the flux is reshaped analytically from solar
+  ! geometry so these species emit with a daylight-weighted cycle.
+  integer, parameter :: DIURNAL_NONE = 0  ! no adjustment
+  integer, parameter :: DIURNAL_STEP = 1  ! day/night step, daily mean preserved
+  integer, parameter :: DIURNAL_SIN2 = 2  ! sin^2 daylight curve, zero at night
+  integer,         allocatable :: emis_diurnal_kind(:)
+  ! STEP coefficients: flux is divided by (night + dayw*dayfrac) and multiplied
+  ! by night outside daylight hours. Stored separately (not derived as 1-night)
+  ! to reproduce CAM's literal constants bitwise.
+  real(kind_phys), allocatable :: emis_diurnal_night(:)
+  real(kind_phys), allocatable :: emis_diurnal_dayw(:)
+  logical :: any_diurnal = .false.
+
   ! Conversion factor 1e4 * (kg / amu): converts [molecules cm-2 s-1] * [g mol-1] to [kg m-2 s-1]
   real(kind_phys), parameter :: amufac = 1.65979e-23_kind_phys
 
@@ -101,12 +116,6 @@ contains
     character(len=1), parameter :: filelist = ''
     character(len=1), parameter :: datapath = ''
     character(len=*), parameter :: subname = 'chem_srf_emissions_init'
-
-    ! Species requiring online diurnal-cycle adjustment or zeroing (not yet
-    ! implemented here); fail loudly if listed in srf_emis_specifier.
-    character(len=8), parameter :: diurnal_adj_species(13) = [character(len=8) :: &
-         'C10H16', 'ISOP', 'CHBR3', 'CH2BR2', 'CH2BRCL', 'CHBR2CL', 'CHBRCL2', &
-         'CH2I2', 'CH2ICL', 'CH2IBR', 'CH3I', 'I2', 'HOI']
 
     errmsg = ''
     errflg = 0
@@ -217,13 +226,39 @@ contains
       end if
     end do
 
+    ! Classify species whose file emissions carry CAM set_srf_emissions'
+    ! solar diurnal cycle. Coefficients are CAM's literals, kept bitwise.
+    ! I2 and HOI remain fail-loud: CAM zeroes their file emissions because
+    ! mo_slh_routines computes them online, and that scheme is not ported,
+    ! so accepting the entry would silently leave the species source-free.
     do n = 1, n_emis_species
-      if (any(diurnal_adj_species(:) == emis_species_names(n))) then
+      select case (trim(emis_species_names(n)))
+      case ('C10H16')
+        emis_diurnal_kind(n)  = DIURNAL_STEP
+        emis_diurnal_night(n) = 0.7_kind_phys
+        emis_diurnal_dayw(n)  = 0.3_kind_phys
+      case ('CH2I2')
+        emis_diurnal_kind(n)  = DIURNAL_STEP
+        emis_diurnal_night(n) = 0.5_kind_phys
+        emis_diurnal_dayw(n)  = 0.5_kind_phys
+      case ('ISOP', 'CHBR3', 'CH2BR2', 'CH2BRCL', 'CHBR2CL', 'CHBRCL2', &
+            'CH2ICL', 'CH2IBR', 'CH3I')
+        emis_diurnal_kind(n) = DIURNAL_SIN2
+      case ('I2', 'HOI')
         errflg = 1
         errmsg = subname//': '//trim(emis_species_names(n))// &
-             ' requires the diurnal-cycle emission adjustment of CAM set_srf_emissions,'// &
-             ' which is not ported'
+             ' surface emissions are computed online in CAM (mo_slh_routines),'// &
+             ' which is not ported; remove the srf_emis_specifier entry'
         return
+      case default
+        ! all other species emit the file flux unmodified (DIURNAL_NONE)
+      end select
+      if (emis_diurnal_kind(n) /= DIURNAL_NONE) then
+        any_diurnal = .true.
+        if (amIRoot) then
+          write(iulog,'(a)') subname//': diurnal-cycle emission adjustment enabled for '// &
+               trim(emis_species_names(n))
+        end if
       end if
     end do
 
@@ -282,12 +317,18 @@ contains
       allocate(emis_species_names(n_emis_files), &
                emis_species_indices(n_emis_files), &
                emis_species_mw(n_emis_files), &
+               emis_diurnal_kind(n_emis_files), &
+               emis_diurnal_night(n_emis_files), &
+               emis_diurnal_dayw(n_emis_files), &
                sf_names(n_emis_files + megan_n), &
                sf_indices(n_emis_files + megan_n), stat=errflg, errmsg=errmsg)
       if (errflg /= 0) then
         errmsg = subname//': failed to allocate species tables: ' // trim(errmsg)
         return
       end if
+      emis_diurnal_kind(:)  = DIURNAL_NONE
+      emis_diurnal_night(:) = 0._kind_phys
+      emis_diurnal_dayw(:)  = 0._kind_phys
 
       ! file species enter the union as they are resolved; seed with the
       ! MEGAN species here and append the file species in register_sf_fields
@@ -339,7 +380,7 @@ contains
 !> \section arg_table_chem_srf_emissions_run Argument Table
 !! \htmlinclude chem_srf_emissions_run.html
   subroutine chem_srf_emissions_run( &
-    ncol, &
+    ncol, calday, lat, lon, pi, &
     pmid, pint, phis, zi, &
     cflx, &
     errmsg, errflg)
@@ -348,6 +389,10 @@ contains
     use cam_history, only: history_out_field
 
     integer,          intent(in)    :: ncol
+    real(kind_phys),  intent(in)    :: calday     ! fractional calendar day of year
+    real(kind_phys),  intent(in)    :: lat(:)     ! latitude [rad]
+    real(kind_phys),  intent(in)    :: lon(:)     ! longitude [rad]
+    real(kind_phys),  intent(in)    :: pi         ! pi constant
     real(kind_phys),  intent(in)    :: pmid(:,:)  ! air pressure [Pa]
     real(kind_phys),  intent(in)    :: pint(:,:)  ! air pressure at interfaces [Pa]
     real(kind_phys),  intent(in)    :: phis(:)    ! surface geopotential [m2 s-2]
@@ -399,6 +444,11 @@ contains
       end if
     end do
 
+    ! Reshape biogenic/VSL-halocarbon daily-mean fluxes by solar geometry
+    if (any_diurnal) then
+      call apply_diurnal_adjustment(ncol, calday, lat, lon, pi, sflx)
+    end if
+
     ! Accumulate file emission fluxes into constituent surface flux rows (cflx)
     do n = 1, n_emis_species
       cflx(:ncol, emis_species_indices(n)) = &
@@ -413,6 +463,102 @@ contains
     end do
 
   end subroutine chem_srf_emissions_run
+
+  ! Apply the solar diurnal cycle of CAM mo_srf_emissions set_srf_emissions to
+  ! the per-species file fluxes. Solar geometry (declination, terminator
+  ! longitudes, local solar angle) is computed analytically from the calendar
+  ! day; the arithmetic matches CAM expression-for-expression for bitwise
+  ! reproducibility. STEP species keep their daily mean (reduced at night,
+  ! raised in daylight); SIN2 species emit only in daylight on a sin^2 curve.
+  subroutine apply_diurnal_adjustment(ncol, calday, lat, lon, pi, sflx)
+    integer,         intent(in)    :: ncol
+    real(kind_phys), intent(in)    :: calday   ! fractional calendar day of year
+    real(kind_phys), intent(in)    :: lat(:)   ! latitude [rad]
+    real(kind_phys), intent(in)    :: lon(:)   ! longitude [rad]
+    real(kind_phys), intent(in)    :: pi       ! pi constant
+    real(kind_phys), intent(inout) :: sflx(:,:) ! (ncol, n_emis_species) fluxes [kg m-2 s-1]
+
+    integer         :: i, n
+    logical         :: polar_day, polar_night
+    real(kind_phys) :: doy_loc, declination, tod
+    real(kind_phys) :: loc_angle, latitude
+    real(kind_phys) :: sunon, sunoff, dayfrac
+    real(kind_phys) :: iso_on, iso_off, factor
+
+    real(kind_phys), parameter :: dayspy = 365._kind_phys
+
+    ! Derived from pi at run time to keep the exact values CAM computes
+    real(kind_phys) :: twopi, pid2, dec_max
+
+    twopi   = 2.0_kind_phys * pi
+    pid2    = 0.5_kind_phys * pi
+    dec_max = 23.45_kind_phys * pi/180._kind_phys
+
+    doy_loc     = aint(calday)
+    declination = dec_max * cos((doy_loc - 172._kind_phys)*twopi/dayspy)
+    tod         = (calday - doy_loc) + .5_kind_phys
+
+    do i = 1, ncol
+      polar_day   = .false.
+      polar_night = .false.
+
+      loc_angle = tod * twopi + lon(i)
+      loc_angle = mod(loc_angle, twopi)
+      latitude  = lat(i)
+
+      ! Polar day/night test; otherwise terminator longitudes
+      if (abs(latitude) >= (pid2 - abs(declination))) then
+        if (sign(1._kind_phys, declination) == sign(1._kind_phys, latitude)) then
+          polar_day = .true.
+          sunoff = 2._kind_phys*twopi
+          sunon  = -twopi
+        else
+          polar_night = .true.
+        end if
+      else
+        sunoff = acos(-tan(declination)*tan(latitude))
+        sunon  = twopi - sunoff
+      end if
+
+      do n = 1, n_emis_species
+        select case (emis_diurnal_kind(n))
+        case (DIURNAL_STEP)
+          if (.not. polar_night .and. .not. polar_day) then
+            dayfrac = sunoff / pi
+            sflx(i,n) = sflx(i,n) / (emis_diurnal_night(n) + emis_diurnal_dayw(n)*dayfrac)
+            if (loc_angle >= sunoff .and. loc_angle <= sunon) then
+              sflx(i,n) = sflx(i,n) * emis_diurnal_night(n)
+            end if
+          end if
+        case (DIURNAL_SIN2)
+          if (.not. polar_night) then
+            if (polar_day) then
+              iso_off = .8_kind_phys * pi
+              iso_on  = 1.2_kind_phys * pi
+            else
+              iso_off = .8_kind_phys * sunoff
+              iso_on  = 2._kind_phys * pi - iso_off
+            end if
+            if (loc_angle >= iso_off .and. loc_angle <= iso_on) then
+              sflx(i,n) = 0._kind_phys
+            else
+              factor = loc_angle - iso_on
+              if (factor <= 0._kind_phys) then
+                factor = factor + 2._kind_phys*pi
+              end if
+              factor = factor / (2._kind_phys*iso_off + 1.e-6_kind_phys)
+              sflx(i,n) = sflx(i,n) * 2._kind_phys / iso_off * pi * (sin(pi*factor))**2
+            end if
+          else
+            sflx(i,n) = 0._kind_phys
+          end if
+        case default
+          ! DIURNAL_NONE: flux stays as read from file
+        end select
+      end do
+    end do
+
+  end subroutine apply_diurnal_adjustment
 
   ! Stable insertion sort of parsed specifier entries by filename (ties preserve namelist order).
   subroutine sort_by_filename(nf, species, filenames, scales)
