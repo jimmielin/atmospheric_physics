@@ -2,6 +2,7 @@
 
       use ccpp_kinds, only : r8 => kind_phys
 
+      implicit none
       private
       public :: exp_prod_loss
       public :: imp_prod_loss
@@ -11,10 +12,9 @@
       subroutine exp_prod_loss( prod, loss, y, rxt, het_rates )
 
 
-      implicit none
 
 !--------------------------------------------------------------------
-!     ... dummy args                                                                      
+!     ... dummy args
 !--------------------------------------------------------------------
       real(r8), dimension(:,:,:), intent(out) :: &
             prod, &
@@ -29,10 +29,9 @@
       subroutine imp_prod_loss( prod, loss, y, rxt, het_rates )
 
 
-      implicit none
 
 !--------------------------------------------------------------------
-!     ... dummy args                                                                      
+!     ... dummy args
 !--------------------------------------------------------------------
       real(r8), dimension(:), intent(out) :: &
             prod, &

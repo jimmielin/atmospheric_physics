@@ -1,6 +1,7 @@
 
       module trop_mam4_mo_lin_matrix
 
+      implicit none
       private
       public :: linmat
 
@@ -14,7 +15,6 @@
       use trop_mam4_chem_mods, only : gas_pcnst, rxntot, nzcnt
       use ccpp_kinds, only : r8 => kind_phys
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -91,7 +91,6 @@
       use trop_mam4_chem_mods, only : gas_pcnst, rxntot, nzcnt
       use ccpp_kinds, only : r8 => kind_phys
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments

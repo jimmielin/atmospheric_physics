@@ -7,6 +7,7 @@ module ghg_mam4_mo_exp_sol
   ! dependency; the caller scales by air density for diagnostics.
   !-----------------------------------------------------------------------
 
+  implicit none
   private
   public :: exp_sol
 
@@ -24,7 +25,6 @@ contains
     use ghg_mam4_mo_indprd,    only : indprd
     use ccpp_kinds,     only : r8 => kind_phys
 
-    implicit none
     !-----------------------------------------------------------------------
     !     	... Dummy arguments
     !-----------------------------------------------------------------------

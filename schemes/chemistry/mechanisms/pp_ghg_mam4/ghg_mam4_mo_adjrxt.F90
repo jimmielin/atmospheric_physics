@@ -1,6 +1,7 @@
 
       module ghg_mam4_mo_adjrxt
 
+      implicit none
       private
       public :: adjrxt
 
@@ -11,7 +12,6 @@
       use ccpp_kinds, only : r8 => kind_phys
       use ghg_mam4_chem_mods, only : nfs, rxntot
 
-      implicit none
 
 !--------------------------------------------------------------------
 !       ... dummy arguments

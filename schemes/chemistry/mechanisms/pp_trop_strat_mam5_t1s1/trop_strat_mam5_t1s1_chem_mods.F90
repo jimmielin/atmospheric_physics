@@ -12,9 +12,9 @@
 
       implicit none
 
-      save
+      private
 
-      integer, parameter :: phtcnt    = 123, &    ! number of photolysis reactions
+      integer, parameter, public :: phtcnt    = 123, &    ! number of photolysis reactions
                             rxntot    = 542, &    ! number of total reactions
                             gascnt    = 419, &    ! number of gas phase reactions
                             nabscol   = 2, &      ! number of absorbing column densities
@@ -35,32 +35,32 @@
                             enthalpy_cnt = 18, &
                             nslvd     = 41
 
-      integer   :: clscnt(5)            = 0
-      integer   :: cls_rxt_cnt(4,5)     = 0
-      integer   :: clsmap(gas_pcnst,5)  = 0
-      integer   :: permute(gas_pcnst,5) = 0
+      integer, public   :: clscnt(5)            = 0
+      integer, public   :: cls_rxt_cnt(4,5)     = 0
+      integer, public   :: clsmap(gas_pcnst,5)  = 0
+      integer, public   :: permute(gas_pcnst,5) = 0
 
-      integer   :: diag_map(clscnt4)    = 0
+      integer, public   :: diag_map(clscnt4)    = 0
 
-      real(r8)  :: adv_mass(gas_pcnst)  = 0._r8
-      real(r8)  :: crb_mass(gas_pcnst)  = 0._r8
-      real(r8)  :: fix_mass(max(1,nfs))
+      real(r8), public  :: adv_mass(gas_pcnst)  = 0._r8
+      real(r8), public  :: crb_mass(gas_pcnst)  = 0._r8
+      real(r8), public  :: fix_mass(max(1,nfs))
 
-      real(r8), allocatable :: cph_enthalpy(:)
-      integer,  allocatable :: cph_rid(:)
-      integer,  allocatable :: num_rnts(:)
+      real(r8), allocatable, public :: cph_enthalpy(:)
+      integer,  allocatable, public :: cph_rid(:)
+      integer,  allocatable, public :: num_rnts(:)
 
-      integer, allocatable :: rxt_tag_map(:)
-      real(r8), allocatable :: pht_alias_mult(:,:)
-      character(len=32), allocatable :: rxt_tag_lst(:)
-      character(len=16), allocatable :: pht_alias_lst(:,:)
-      character(len=16)              :: inv_lst(max(1,nfs))
-      character(len=16)              :: extfrc_lst(max(1,extcnt))
-      logical                        :: frc_from_dataset(max(1,extcnt))
-      character(len=16)              :: slvd_lst(max(1,nslvd))
-      character(len=16)              :: solsym(gas_pcnst)   ! solution species names
+      integer, allocatable, public :: rxt_tag_map(:)
+      real(r8), allocatable, public :: pht_alias_mult(:,:)
+      character(len=32), allocatable, public :: rxt_tag_lst(:)
+      character(len=16), allocatable, public :: pht_alias_lst(:,:)
+      character(len=16), public              :: inv_lst(max(1,nfs))
+      character(len=16), public              :: extfrc_lst(max(1,extcnt))
+      logical, public                        :: frc_from_dataset(max(1,extcnt))
+      character(len=16), public              :: slvd_lst(max(1,nslvd))
+      character(len=16), public              :: solsym(gas_pcnst)   ! solution species names
 
-      integer, parameter :: veclen = 32
+      integer, parameter, public :: veclen = 32
 
 
       end module trop_strat_mam5_t1s1_chem_mods

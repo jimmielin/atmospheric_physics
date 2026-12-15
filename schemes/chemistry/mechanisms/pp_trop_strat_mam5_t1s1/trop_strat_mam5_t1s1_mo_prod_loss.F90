@@ -3,6 +3,7 @@
       use ccpp_kinds, only : r8 => kind_phys
 
       use trop_strat_mam5_t1s1_chem_mods, only : veclen
+      implicit none
       private
       public :: exp_prod_loss
       public :: imp_prod_loss
@@ -14,10 +15,9 @@
 
       use trop_strat_mam5_t1s1_chem_mods,    only : gas_pcnst,rxntot,clscnt1
 
-      implicit none
 
 !--------------------------------------------------------------------
-!     ... dummy args                                                                      
+!     ... dummy args
 !--------------------------------------------------------------------
       integer, intent(in) :: ofl, ofu, chnkpnts
       real(r8), dimension(chnkpnts,max(1,clscnt1)), intent(out) :: &
@@ -29,7 +29,7 @@
 
 
 !--------------------------------------------------------------------
-!     ... local variables                                                                 
+!     ... local variables
 !--------------------------------------------------------------------
       integer :: k
 
@@ -51,10 +51,9 @@
 
       use trop_strat_mam5_t1s1_chem_mods,    only : gas_pcnst,rxntot,clscnt4
 
-      implicit none
 
 !--------------------------------------------------------------------
-!     ... dummy args                                                                      
+!     ... dummy args
 !--------------------------------------------------------------------
       integer, intent(in) :: avec_len
       real(r8), dimension(veclen,clscnt4), intent(out) :: &
@@ -66,7 +65,7 @@
 
 
 !--------------------------------------------------------------------
-!     ... local variables                                                                 
+!     ... local variables
 !--------------------------------------------------------------------
       integer :: k
 

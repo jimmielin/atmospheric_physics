@@ -1,6 +1,7 @@
 
       module trop_strat_mam5_t1s1_mo_sim_dat
 
+      implicit none
       private
       public :: set_sim_dat
 
@@ -18,7 +19,6 @@
       use trop_strat_mam5_t1s1_chem_mods,     only : frc_from_dataset
       use ccpp_kinds,    only : r8 => kind_phys
 
-      implicit none
 
 !--------------------------------------------------------------
 !      ... local variables
@@ -30,12 +30,12 @@
       errmsg = ' '
       errflg = 0
 
-      clscnt(:) = (/      2,     0,     0,   228,     0 /)
+      clscnt(:) = [       2,     0,     0,   228,     0 ]
 
-      cls_rxt_cnt(:,1) = (/      9,     0,     0,     2 /)
-      cls_rxt_cnt(:,4) = (/      2,   165,   375,   228 /)
+      cls_rxt_cnt(:,1) = [       9,     0,     0,     2 ]
+      cls_rxt_cnt(:,4) = [       2,   165,   375,   228 ]
 
-      solsym(:230) = (/ 'ALKNIT          ','ALKOOH          ','bc_a1           ','bc_a4           ','BCARY           ', &
+      solsym(:230) = [  'ALKNIT          ','ALKOOH          ','bc_a1           ','bc_a4           ','BCARY           ', &
                         'BENZENE         ','BENZOOH         ','BEPOMUC         ','BIGALD          ','BIGALD1         ', &
                         'BIGALD2         ','BIGALD3         ','BIGALD4         ','BIGALK          ','BIGENE          ', &
                         'BR              ','BRCL            ','BRO             ','BRONO2          ','BRY             ', &
@@ -80,9 +80,9 @@
                         'MALO2           ','MCO3            ','MDIALO2         ','MEKO2           ','MTERPO2VBS      ', &
                         'NTERPO2         ','O1D             ','OH              ','PHENO2          ','PO2             ', &
                         'RO2             ','TERP2O2         ','TERPO2          ','TOLO2           ','TOLUO2VBS       ', &
-                        'XO2             ','XYLENO2         ','XYLEO2VBS       ','XYLOLO2         ','H2O             ' /)
+                        'XO2             ','XYLENO2         ','XYLEO2VBS       ','XYLOLO2         ','H2O             ' ]
 
-      adv_mass(:230) = (/   133.141340_r8,   104.142600_r8,    12.011000_r8,    12.011000_r8,   204.342600_r8, &
+      adv_mass(:230) = [    133.141340_r8,   104.142600_r8,    12.011000_r8,    12.011000_r8,   204.342600_r8, &
                              78.110400_r8,   160.122200_r8,   126.108600_r8,    98.098200_r8,    84.072400_r8, &
                              98.098200_r8,    98.098200_r8,   112.124000_r8,    72.143800_r8,    56.103200_r8, &
                              79.904000_r8,   115.356700_r8,    95.903400_r8,   141.908940_r8,    99.716850_r8, &
@@ -127,9 +127,9 @@
                             115.063800_r8,   101.079200_r8,   117.078600_r8,   103.094000_r8,   185.234000_r8, &
                             230.232140_r8,    15.999400_r8,    17.006800_r8,   175.114200_r8,    91.083000_r8, &
                              89.068200_r8,   199.218600_r8,   185.234000_r8,   173.140600_r8,   173.140600_r8, &
-                            149.118600_r8,   187.166400_r8,   187.166400_r8,   203.165800_r8,    18.014200_r8 /)
+                            149.118600_r8,   187.166400_r8,   187.166400_r8,   203.165800_r8,    18.014200_r8 ]
 
-      crb_mass(:230) = (/    60.055000_r8,    60.055000_r8,    12.011000_r8,    12.011000_r8,   180.165000_r8, &
+      crb_mass(:230) = [     60.055000_r8,    60.055000_r8,    12.011000_r8,    12.011000_r8,   180.165000_r8, &
                              72.066000_r8,    72.066000_r8,    72.066000_r8,    60.055000_r8,    48.044000_r8, &
                              60.055000_r8,    60.055000_r8,    72.066000_r8,    60.055000_r8,    48.044000_r8, &
                               0.000000_r8,     0.000000_r8,     0.000000_r8,     0.000000_r8,     0.000000_r8, &
@@ -174,12 +174,12 @@
                              48.044000_r8,    48.044000_r8,    48.044000_r8,    48.044000_r8,   120.110000_r8, &
                             120.110000_r8,     0.000000_r8,     0.000000_r8,    72.066000_r8,    36.033000_r8, &
                              36.033000_r8,   120.110000_r8,   120.110000_r8,    84.077000_r8,    84.077000_r8, &
-                             60.055000_r8,    96.088000_r8,    96.088000_r8,    96.088000_r8,     0.000000_r8 /)
+                             60.055000_r8,    96.088000_r8,    96.088000_r8,    96.088000_r8,     0.000000_r8 ]
 
-      fix_mass(:  3) = (/ 0.00000000_r8, 31.9988000_r8, 28.0134800_r8 /)
+      fix_mass(:  3) = [  0.00000000_r8, 31.9988000_r8, 28.0134800_r8 ]
 
-      clsmap(:  2,1) = (/  188, 187 /)
-      clsmap(:228,4) = (/    1,   2,   3,   4,   5,   6,   7,   8,   9,  10, &
+      clsmap(:  2,1) = [   188, 187 ]
+      clsmap(:228,4) = [     1,   2,   3,   4,   5,   6,   7,   8,   9,  10, &
                             11,  12,  13,  14,  15,  16,  17,  18,  19,  20, &
                             21,  22,  23,  24,  25,  26,  27,  28,  29,  30, &
                             31,  32,  33,  34,  35,  36,  37,  38,  39,  40, &
@@ -201,9 +201,9 @@
                            193, 194, 195, 196, 197, 198, 199, 200, 201, 202, &
                            203, 204, 205, 206, 207, 208, 209, 210, 211, 212, &
                            213, 214, 215, 216, 217, 218, 219, 220, 221, 222, &
-                           223, 224, 225, 226, 227, 228, 229, 230 /)
+                           223, 224, 225, 226, 227, 228, 229, 230 ]
 
-      permute(:228,4) = (/  155, 152,   1,   2, 186,  71, 121,  72, 115, 128, &
+      permute(:228,4) = [   155, 152,   1,   2, 186,  71, 121,  72, 115, 128, &
                              97, 146, 105,  84, 111, 210,  85, 225, 142,   3, &
                              87, 108, 100, 141,  93, 109, 102, 187, 120,  58, &
                              94,  55,  67,  68,  59,  69,  60,  70,  61, 130, &
@@ -225,9 +225,9 @@
                              46, 124, 172, 167, 151, 208, 219, 164, 143,  95, &
                             159, 223, 125, 203, 204,  47,  48, 205, 160, 207, &
                             177, 156,  50, 188, 215, 216, 126, 165, 195, 193, &
-                            180, 161,  51, 198, 163,  52, 134, 228 /)
+                            180, 161,  51, 198, 163,  52, 134, 228 ]
 
-      diag_map(:228) = (/    1,   2,   3,   4,   5,   6,   7,   8,   9,  10, &
+      diag_map(:228) = [     1,   2,   3,   4,   5,   6,   7,   8,   9,  10, &
                             11,  12,  13,  14,  15,  16,  17,  18,  19,  20, &
                             21,  22,  23,  24,  25,  26,  27,  28,  29,  30, &
                             31,  32,  33,  34,  35,  36,  37,  38,  39,  40, &
@@ -249,19 +249,19 @@
                           1086,1097,1110,1124,1130,1141,1154,1174,1194,1210, &
                           1222,1233,1257,1289,1312,1333,1355,1387,1402,1416, &
                           1431,1446,1464,1486,1527,1692,1719,1777,1830,1923, &
-                          1968,2008,2116,2140,2165,2197,2259,2286 /)
+                          1968,2008,2116,2140,2165,2197,2259,2286 ]
 
-      extfrc_lst(: 13) = (/ 'num_a4          ','pom_a4          ','bc_a4           ','SVOC            ','SO2             ', &
+      extfrc_lst(: 13) = [  'num_a4          ','pom_a4          ','bc_a4           ','SVOC            ','SO2             ', &
                             'NO2             ','CO              ','num_a1          ','num_a2          ','so4_a1          ', &
-                            'so4_a2          ','H2O             ','NO              ' /)
+                            'so4_a2          ','H2O             ','NO              ' ]
 
-      frc_from_dataset(: 13) = (/ .true., .true., .true., .true., .true., &
+      frc_from_dataset(: 13) = [  .true., .true., .true., .true., .true., &
                                   .true., .true., .true., .true., .true., &
-                                  .true., .true., .false. /)
+                                  .true., .true., .false. ]
 
-      inv_lst(:  3) = (/ 'M               ', 'O2              ', 'N2              ' /)
+      inv_lst(:  3) = [  'M               ', 'O2              ', 'N2              ' ]
 
-      slvd_lst(: 41) = (/ 'ACBZO2          ', 'ALKO2           ', 'BCARYO2VBS      ', 'BENZO2          ', 'BENZO2VBS       ', &
+      slvd_lst(: 41) = [  'ACBZO2          ', 'ALKO2           ', 'BCARYO2VBS      ', 'BENZO2          ', 'BENZO2VBS       ', &
                           'BZOO            ', 'C2H5O2          ', 'C3H7O2          ', 'C6H5O2          ', 'CH3CO3          ', &
                           'CH3O2           ', 'DICARBO2        ', 'ENEO2           ', 'EO              ', 'EO2             ', &
                           'HO2             ', 'HOCH2OO         ', 'ISOPAO2         ', 'ISOPBO2         ', 'ISOPO2VBS       ', &
@@ -269,27 +269,27 @@
                           'MEKO2           ', 'MTERPO2VBS      ', 'NTERPO2         ', 'O1D             ', 'OH              ', &
                           'PHENO2          ', 'PO2             ', 'RO2             ', 'TERP2O2         ', 'TERPO2          ', &
                           'TOLO2           ', 'TOLUO2VBS       ', 'XO2             ', 'XYLENO2         ', 'XYLEO2VBS       ', &
-                          'XYLOLO2         ' /)
+                          'XYLOLO2         ' ]
 
       if( allocated( rxt_tag_lst ) ) then
          deallocate( rxt_tag_lst )
       end if
-      allocate( rxt_tag_lst(rxt_tag_cnt),stat=ios )
+      allocate( rxt_tag_lst(rxt_tag_cnt), stat=ios, errmsg=errmsg )
       if( ios /= 0 ) then
          errflg = 1
-         write(errmsg,'(a,i0)') 'set_sim_dat: failed to allocate rxt_tag_lst; error = ', ios
+         errmsg = 'set_sim_dat: failed to allocate rxt_tag_lst: ' // trim(errmsg)
          return
       end if
       if( allocated( rxt_tag_map ) ) then
          deallocate( rxt_tag_map )
       end if
-      allocate( rxt_tag_map(rxt_tag_cnt),stat=ios )
+      allocate( rxt_tag_map(rxt_tag_cnt), stat=ios, errmsg=errmsg )
       if( ios /= 0 ) then
          errflg = 1
-         write(errmsg,'(a,i0)') 'set_sim_dat: failed to allocate rxt_tag_map; error = ', ios
+         errmsg = 'set_sim_dat: failed to allocate rxt_tag_map: ' // trim(errmsg)
          return
       end if
-      rxt_tag_lst(     1:   200) = (/ 'jh2o_b                          ', 'jh2o_a                          ', &
+      rxt_tag_lst(     1:   200) = [  'jh2o_b                          ', 'jh2o_a                          ', &
                                       'jh2o_c                          ', 'jh2o2                           ', &
                                       'jo2_a                           ', 'jo2_b                           ', &
                                       'jo3_a                           ', 'jo3_b                           ', &
@@ -388,8 +388,8 @@
                                       'CLO_O                           ', 'CLO_OHa                         ', &
                                       'CLO_OHb                         ', 'HCL_O                           ', &
                                       'HCL_OH                          ', 'HOCL_CL                         ', &
-                                      'HOCL_O                          ', 'HOCL_OH                         ' /)
-      rxt_tag_lst(   201:   400) = (/ 'O1D_CCL4                        ', 'O1D_CF2CLBR                     ', &
+                                      'HOCL_O                          ', 'HOCL_OH                         ' ]
+      rxt_tag_lst(   201:   400) = [  'O1D_CCL4                        ', 'O1D_CF2CLBR                     ', &
                                       'O1D_CFC11                       ', 'O1D_CFC113                      ', &
                                       'O1D_CFC114                      ', 'O1D_CFC115                      ', &
                                       'O1D_CFC12                       ', 'O1D_HCLa                        ', &
@@ -488,8 +488,8 @@
                                       'XO2_HO2                         ', 'XO2_NO                          ', &
                                       'XO2_NO3                         ', 'XOOH_OH                         ', &
                                       'ACBZO2_HO2                      ', 'ACBZO2_NO                       ', &
-                                      'BENZENE_OH                      ', 'BENZO2_HO2                      ' /)
-      rxt_tag_lst(   401:   542) = (/ 'BENZO2_NO                       ', 'BENZOOH_OH                      ', &
+                                      'BENZENE_OH                      ', 'BENZO2_HO2                      ' ]
+      rxt_tag_lst(   401:   542) = [  'BENZO2_NO                       ', 'BENZOOH_OH                      ', &
                                       'BZALD_OH                        ', 'BZOO_HO2                        ', &
                                       'BZOOH_OH                        ', 'BZOO_NO                         ', &
                                       'C6H5O2_HO2                      ', 'C6H5O2_NO                       ', &
@@ -559,8 +559,8 @@
                                       'het5                            ', 'het6                            ', &
                                       'het7                            ', 'het8                            ', &
                                       'het9                            ', 'NH_50_tau                       ', &
-                                      'NH_5_tau                        ', 'ST80_25_tau                     ' /)
-      rxt_tag_map(:rxt_tag_cnt) = (/    1,   2,   3,   4,   5,   6,   7,   8,   9,  10, &
+                                      'NH_5_tau                        ', 'ST80_25_tau                     ' ]
+      rxt_tag_map(:rxt_tag_cnt) = [     1,   2,   3,   4,   5,   6,   7,   8,   9,  10, &
                                        11,  12,  13,  14,  15,  16,  17,  18,  19,  20, &
                                        21,  22,  23,  24,  25,  26,  27,  28,  29,  30, &
                                        31,  32,  33,  34,  35,  36,  37,  38,  39,  40, &
@@ -614,26 +614,26 @@
                                       511, 512, 513, 514, 515, 516, 517, 518, 519, 520, &
                                       521, 522, 523, 524, 525, 526, 527, 528, 529, 530, &
                                       531, 532, 533, 534, 535, 536, 537, 538, 539, 540, &
-                                      541, 542 /)
+                                      541, 542 ]
       if( allocated( pht_alias_lst ) ) then
          deallocate( pht_alias_lst )
       end if
-      allocate( pht_alias_lst(phtcnt,2),stat=ios )
+      allocate( pht_alias_lst(phtcnt,2), stat=ios, errmsg=errmsg )
       if( ios /= 0 ) then
          errflg = 1
-         write(errmsg,'(a,i0)') 'set_sim_dat: failed to allocate pht_alias_lst; error = ', ios
+         errmsg = 'set_sim_dat: failed to allocate pht_alias_lst: ' // trim(errmsg)
          return
       end if
       if( allocated( pht_alias_mult ) ) then
          deallocate( pht_alias_mult )
       end if
-      allocate( pht_alias_mult(phtcnt,2),stat=ios )
+      allocate( pht_alias_mult(phtcnt,2), stat=ios, errmsg=errmsg )
       if( ios /= 0 ) then
          errflg = 1
-         write(errmsg,'(a,i0)') 'set_sim_dat: failed to allocate pht_alias_mult; error = ', ios
+         errmsg = 'set_sim_dat: failed to allocate pht_alias_mult: ' // trim(errmsg)
          return
       end if
-      pht_alias_lst(:,1) = (/ '                ', '                ', '                ', '                ', &
+      pht_alias_lst(:,1) = [  '                ', '                ', '                ', '                ', &
                               'userdefined     ', 'userdefined     ', '                ', '                ', &
                               '                ', '                ', '                ', '                ', &
                               '                ', '                ', 'userdefined     ', '                ', &
@@ -663,8 +663,8 @@
                               '                ', '                ', '                ', '                ', &
                               '                ', '                ', '                ', '                ', &
                               '                ', '                ', '                ', '                ', &
-                              '                ', '                ', '                ' /)
-      pht_alias_lst(:,2) = (/ '                ', '                ', '                ', '                ', &
+                              '                ', '                ', '                ' ]
+      pht_alias_lst(:,2) = [  '                ', '                ', '                ', '                ', &
                               '                ', '                ', '                ', '                ', &
                               '                ', '                ', '                ', '                ', &
                               '                ', '                ', '                ', '                ', &
@@ -694,8 +694,8 @@
                               '                ', '                ', '                ', '                ', &
                               '                ', 'jno2            ', 'jno2            ', 'jno2            ', &
                               'jno2            ', 'jno2            ', 'jno2            ', 'jno2            ', &
-                              'jno2            ', 'jno2            ', 'jno2            ' /)
-      pht_alias_mult(:,1) = (/ 1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
+                              'jno2            ', 'jno2            ', 'jno2            ' ]
+      pht_alias_mult(:,1) = [  1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
                           1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
                           1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
                           1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
@@ -719,8 +719,8 @@
                           1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
                           1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
                           1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
-                          1._r8, 1._r8, 1._r8 /)
-      pht_alias_mult(:,2) = (/ 1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
+                          1._r8, 1._r8, 1._r8 ]
+      pht_alias_mult(:,2) = [  1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
                           1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
                           1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
                           1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
@@ -744,43 +744,43 @@
                           1._r8, 1._r8, 1._r8, 1._r8, 1._r8, &
                           1._r8, 1._r8, 1._r8, .0004_r8, .0004_r8, &
                           .0004_r8, .0004_r8, .0004_r8, .0004_r8, .0004_r8, &
-                          .0004_r8, .0004_r8, .0004_r8 /)
+                          .0004_r8, .0004_r8, .0004_r8 ]
       if( allocated( cph_enthalpy ) ) then
          deallocate( cph_enthalpy )
       end if
-      allocate( cph_enthalpy(enthalpy_cnt),stat=ios )
+      allocate( cph_enthalpy(enthalpy_cnt), stat=ios, errmsg=errmsg )
       if( ios /= 0 ) then
          errflg = 1
-         write(errmsg,'(a,i0)') 'set_sim_dat: failed to allocate cph_enthalpy; error = ', ios
+         errmsg = 'set_sim_dat: failed to allocate cph_enthalpy: ' // trim(errmsg)
          return
       end if
       if( allocated( cph_rid ) ) then
          deallocate( cph_rid )
       end if
-      allocate( cph_rid(enthalpy_cnt),stat=ios )
+      allocate( cph_rid(enthalpy_cnt), stat=ios, errmsg=errmsg )
       if( ios /= 0 ) then
          errflg = 1
-         write(errmsg,'(a,i0)') 'set_sim_dat: failed to allocate cph_rid; error = ', ios
+         errmsg = 'set_sim_dat: failed to allocate cph_rid: ' // trim(errmsg)
          return
       end if
-      cph_rid(:)      = (/             127,            131,            132,            133,            136, &
+      cph_rid(:)      = [              127,            131,            132,            133,            136, &
                                        139,            140,            141,            142,            145, &
                                        146,            147,            150,            152,            156, &
-                                       157,            165,            166 /)
-      cph_enthalpy(:) = (/   189.810000_r8,  392.190000_r8,  493.580000_r8,  101.390000_r8,  232.590000_r8, &
+                                       157,            165,            166 ]
+      cph_enthalpy(:) = [    189.810000_r8,  392.190000_r8,  493.580000_r8,  101.390000_r8,  232.590000_r8, &
                              203.400000_r8,  226.580000_r8,  120.100000_r8,  194.710000_r8,  293.620000_r8, &
                               67.670000_r8,  165.300000_r8,  165.510000_r8,  313.750000_r8,  133.750000_r8, &
-                             193.020000_r8,   34.470000_r8,  199.170000_r8 /)
+                             193.020000_r8,   34.470000_r8,  199.170000_r8 ]
       if( allocated( num_rnts ) ) then
          deallocate( num_rnts )
       end if
-      allocate( num_rnts(rxntot-phtcnt),stat=ios )
+      allocate( num_rnts(rxntot-phtcnt), stat=ios, errmsg=errmsg )
       if( ios /= 0 ) then
          errflg = 1
-         write(errmsg,'(a,i0)') 'set_sim_dat: failed to allocate num_rnts; error = ', ios
+         errmsg = 'set_sim_dat: failed to allocate num_rnts: ' // trim(errmsg)
          return
       end if
-      num_rnts(:) = (/      1,     2,     2,     2,     2,     2,     2,     2,     3,     3, &
+      num_rnts(:) = [       1,     2,     2,     2,     2,     2,     2,     2,     3,     3, &
                             2,     2,     2,     2,     2,     3,     2,     2,     2,     2, &
                             2,     2,     2,     2,     2,     3,     2,     2,     2,     2, &
                             2,     2,     2,     2,     2,     3,     2,     2,     2,     2, &
@@ -821,7 +821,7 @@
                             2,     2,     2,     2,     2,     2,     2,     2,     2,     2, &
                             2,     2,     2,     2,     2,     1,     2,     2,     2,     1, &
                             2,     1,     1,     1,     1,     2,     2,     2,     1,     1, &
-                            2,     2,     2,     1,     1,     2,     1,     1,     1 /)
+                            2,     2,     2,     1,     1,     2,     1,     1,     1 ]
 
       end subroutine set_sim_dat
 
