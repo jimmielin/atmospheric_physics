@@ -146,6 +146,10 @@
     </desc>
     <values>
       <value>CYCLICAL</value>
+      <!-- Transient runs read the oxidant time series directly; the oxidant
+           climatology files carry gap years, so interpolate missing months
+           (matches CAM's historical use cases). -->
+      <value sim_type="historical">INTERP_MISSING_MONTHS</value>
     </values>
   </entry>
 
@@ -157,10 +161,13 @@
     <units>1</units>
     <desc>
       Cycle year (YYYY) when prescribed_oxidants_type is 'CYCLICAL' (must be
-      non-zero for 'CYCLICAL' and 0 for all other types). Default: 0
+      non-zero for 'CYCLICAL' and 0 for all other types). Default: 2000
     </desc>
     <values>
-      <value>0</value>
+      <!-- CAM's base tracer_cnst_cycle_yr default -->
+      <value>2000</value>
+      <!-- Historical runs use INTERP_MISSING_MONTHS (no cycle year) -->
+      <value sim_type="historical">0</value>
     </values>
   </entry>
 
