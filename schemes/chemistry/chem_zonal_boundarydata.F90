@@ -59,7 +59,7 @@ contains
     integer,          intent(out) :: errflg
 
     ! local variables
-    class(abstract_netcdf_reader_t), pointer :: reader => null()
+    class(abstract_netcdf_reader_t), pointer :: reader
 
     integer,         allocatable :: dates(:), datesecs(:)
     real(kind_phys), allocatable :: file_lat(:), file_lev(:)
@@ -75,6 +75,7 @@ contains
 
     errmsg = ''
     errflg = 0
+    nullify(reader)
     file_open = .false.
     lat_wgts_built = .false.
     lev_wgts_built = .false.
@@ -465,7 +466,7 @@ contains
     integer :: mnth, mday
     ! day number of the year before the first day of each month
     integer, parameter :: jdcon(12) = &
-         (/ 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 /)
+         [ 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 ]
 
     errmsg = ''
     errflg = 0

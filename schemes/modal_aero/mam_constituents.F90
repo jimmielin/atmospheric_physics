@@ -173,7 +173,7 @@ contains
     case ('p-organic')
       mw = 12.011_kind_phys
     case ('s-organic')
-      ! mechanism-dependent mw. 
+      ! mechanism-dependent mw.
       if (is_vbs_soa_name(spec_name)) then
         ! soaK_aN is used for VBS volatility bins...
         mw = 250.445_kind_phys   ! VBS volatility-bin SOA (C15H38O2 surrogate)

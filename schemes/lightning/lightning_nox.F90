@@ -15,7 +15,6 @@ module lightning_nox
 
   implicit none
   private
-  save
 
   ! CCPP entry points
   public :: lightning_nox_init
@@ -82,18 +81,18 @@ contains
     !       ... vdist(kk,itype) = % of lightning nox between (kk-1) and (kk)
     !           km for profile itype
     !----------------------------------------------------------------------
-    vdist(:,1) = (/  3.0_kind_phys, 3.0_kind_phys, 3.0_kind_phys, 3.0_kind_phys, &   ! midlat cont
+    vdist(:,1) = [   3.0_kind_phys, 3.0_kind_phys, 3.0_kind_phys, 3.0_kind_phys, &   ! midlat cont
          3.4_kind_phys, 3.5_kind_phys, 3.6_kind_phys, 4.0_kind_phys, &
          5.0_kind_phys, 7.0_kind_phys, 9.0_kind_phys, 14.0_kind_phys, &
-         16.0_kind_phys, 14.0_kind_phys, 8.0_kind_phys, 0.5_kind_phys /)
-    vdist(:,2) = (/  2.5_kind_phys, 2.5_kind_phys, 2.5_kind_phys, 2.5_kind_phys, &   ! trop marine
+         16.0_kind_phys, 14.0_kind_phys, 8.0_kind_phys, 0.5_kind_phys ]
+    vdist(:,2) = [   2.5_kind_phys, 2.5_kind_phys, 2.5_kind_phys, 2.5_kind_phys, &   ! trop marine
          2.5_kind_phys, 2.5_kind_phys, 2.5_kind_phys, 6.1_kind_phys, &
          17.0_kind_phys, 15.4_kind_phys, 14.5_kind_phys, 13.0_kind_phys, &
-         12.5_kind_phys, 2.8_kind_phys, 0.9_kind_phys, 0.3_kind_phys /)
-    vdist(:,3) = (/  2.0_kind_phys, 2.0_kind_phys, 2.0_kind_phys, 1.5_kind_phys, &   ! trop cont
+         12.5_kind_phys, 2.8_kind_phys, 0.9_kind_phys, 0.3_kind_phys ]
+    vdist(:,3) = [   2.0_kind_phys, 2.0_kind_phys, 2.0_kind_phys, 1.5_kind_phys, &   ! trop cont
          1.5_kind_phys, 1.5_kind_phys, 3.0_kind_phys, 5.8_kind_phys, &
          7.6_kind_phys, 9.6_kind_phys, 11.0_kind_phys, 14.0_kind_phys, &
-         14.0_kind_phys, 14.0_kind_phys, 8.2_kind_phys, 2.3_kind_phys /)
+         14.0_kind_phys, 14.0_kind_phys, 8.2_kind_phys, 2.3_kind_phys ]
 
     if( amIRoot .and. calc_nox_prod ) then
        write(iulog,*) 'lightning_nox_core_init: lightning no production scaling factor = ',factor

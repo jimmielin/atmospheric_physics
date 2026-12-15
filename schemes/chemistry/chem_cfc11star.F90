@@ -20,8 +20,8 @@ module chem_cfc11star
 
   integer, parameter :: ncfcs = 14
   character(len=8), parameter :: species(ncfcs) = &
-    (/ 'CFC11   ','CFC113  ','CFC114  ','CFC115  ','CCL4    ','CH3CCL3 ','CH3CL   ','HCFC22  ',&
-       'HCFC141B','HCFC142B','CF2CLBR ','CF3BR   ','H2402   ','HALONS  ' /)
+    [  'CFC11   ','CFC113  ','CFC114  ','CFC115  ','CCL4    ','CH3CCL3 ','CH3CL   ','HCFC22  ',&
+       'HCFC141B','HCFC142B','CF2CLBR ','CF3BR   ','H2402   ','HALONS  ' ]
 
   logical :: do_cfc11star = .false.
   logical :: has_cfc11eq  = .false. ! CFC11eq is in flbc_list: rescale to its surface value
@@ -83,9 +83,9 @@ contains
 
     ! radiative forcing per species [W m-2 ppb-1], relative to CFC11's 0.25
     real(kind_phys), parameter :: cfc_rf(ncfcs) = &
-      (/  0.25_kind_phys,   0.30_kind_phys,   0.31_kind_phys,   0.18_kind_phys,   0.13_kind_phys, &
+      [   0.25_kind_phys,   0.30_kind_phys,   0.31_kind_phys,   0.18_kind_phys,   0.13_kind_phys, &
           0.06_kind_phys,   0.01_kind_phys,   0.20_kind_phys,   0.14_kind_phys,   0.20_kind_phys, &
-          0.30_kind_phys,   0.32_kind_phys,   0.33_kind_phys,   0.25_kind_phys /)
+          0.30_kind_phys,   0.32_kind_phys,   0.33_kind_phys,   0.25_kind_phys ]
 
     integer :: m
     character(len=*), parameter :: subname = 'chem_cfc11star_init: '

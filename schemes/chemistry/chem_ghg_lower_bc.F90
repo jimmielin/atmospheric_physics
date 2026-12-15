@@ -18,7 +18,7 @@ module chem_ghg_lower_bc
 
   integer, parameter :: ngas = 4
   character(len=6), parameter :: gas_names(ngas) = &
-       (/ 'N2O   ', 'CH4   ', 'CFC11 ', 'CFC12 ' /)
+       [ 'N2O   ', 'CH4   ', 'CFC11 ', 'CFC12 ' ]
 
   logical :: active = .false.
   logical :: file_claimed(ngas) = .false. ! gas is in flbc_list: pin from the applied file value
@@ -41,7 +41,7 @@ contains
     integer,          intent(out) :: errflg
 
     character(len=10), parameter :: rxt_tags(ngas) = &
-         (/ 'n2o_loss  ', 'ch4_loss  ', 'cfc11_loss', 'cfc12_loss' /)
+         [ 'n2o_loss  ', 'ch4_loss  ', 'cfc11_loss', 'cfc12_loss' ]
     integer :: ids(ngas)
     integer :: m, n, spc, handle
     character(len=*), parameter :: subname = 'chem_ghg_lower_bc_init: '

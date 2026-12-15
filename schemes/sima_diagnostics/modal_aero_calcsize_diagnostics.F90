@@ -118,13 +118,17 @@ contains
 
       select case (isrc)
       case (1)
-         suffix = '_sfcsiz1'; lname = ' calcsize number-adjust column source'
+         suffix = '_sfcsiz1'
+         lname = ' calcsize number-adjust column source'
       case (2)
-         suffix = '_sfcsiz2'; lname = ' calcsize number-adjust column sink'
+         suffix = '_sfcsiz2'
+         lname = ' calcsize number-adjust column sink'
       case (3)
-         suffix = '_sfcsiz3'; lname = ' calcsize aitken-to-accum adjust column tendency'
+         suffix = '_sfcsiz3'
+         lname = ' calcsize aitken-to-accum adjust column tendency'
       case (4)
-         suffix = '_sfcsiz4'; lname = ' calcsize accum-to-aitken adjust column tendency'
+         suffix = '_sfcsiz4'
+         lname = ' calcsize accum-to-aitken adjust column tendency'
       end select
 
       nfld = nfld + 1

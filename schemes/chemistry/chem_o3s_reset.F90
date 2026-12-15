@@ -229,10 +229,10 @@ contains
        j = scan( tmp_name, '*' )
        if( j > 0 ) then
           xchr = tmp_name(1:j-1) ! the multiplier (left of the '*')
-          read( xchr, *, iostat=ios ) xdbl
+          read( xchr, *, iostat=ios, iomsg=errmsg ) xdbl
           if( ios /= 0 ) then
              errflg = 1
-             errmsg = 'chem_o3s_reset: bad coefficient in rxn_rate_sums term ' // trim( tmp_name )
+             errmsg = 'chem_o3s_reset: bad coefficient in rxn_rate_sums term ' // trim( tmp_name ) // ': ' // trim(errmsg)
              return
           end if
           coeffs(k) = xdbl

@@ -5,7 +5,6 @@ module lightning_nox_diagnostics
 
    implicit none
    private
-   save
 
    public :: lightning_nox_diagnostics_init
    public :: lightning_nox_diagnostics_run

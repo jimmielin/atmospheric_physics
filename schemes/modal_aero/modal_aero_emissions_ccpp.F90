@@ -200,7 +200,8 @@ contains
     real(kind_phys),  intent(in)    :: zm(:,:)             ! (ncol,pver) geopotential height above surface at layer centers [m]
     real(kind_phys),  intent(in)    :: sst(:)              ! (ncol) sea surface temperature [K]
     real(kind_phys),  intent(in)    :: ocnfrac(:)          ! (ncol) ocean fraction
-    real(kind_phys),  intent(in)    :: dstflx(:,:)         ! (ncol,nbins) dust emission fluxes from the coupler [kg m-2 s-1, negative down]
+    ! (ncol,nbins) dust emission fluxes from the coupler [kg m-2 s-1, negative down]
+    real(kind_phys),  intent(in)    :: dstflx(:,:)
     real(kind_phys),  intent(in)    :: soil_erodibility(:) ! (ncol) soil erodibility factor
     real(kind_phys),  intent(in)    :: pi
     real(kind_phys),  intent(inout) :: cflx(:,:)           ! (ncol,num_const) constituent surface fluxes [kg m-2 s-1]
