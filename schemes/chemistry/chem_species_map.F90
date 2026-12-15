@@ -111,6 +111,16 @@ contains
        call ccpp_constituent_index( trim( mech%invariants(m) ), idx, errflg, errmsg )
        if( errflg /= 0 ) return
        if( idx > 0 ) then
+          ! Another parameterization may register a constituent under an
+          ! invariant's name for its own use (e.g. the prescribed radiative O2,
+          ! which carries no molar mass).
+          ! Only a constituent with a registered molar mass can back an
+          ! invariant slot: the MMR-to-VMR conversion needs the mass, and the
+          ! chemistry-facing data constituents (prescribed oxidants) always
+          ! register one. Unbacked invariants are computed by chem_setinv.
+          call const_props(idx)%molar_mass( mw_registered, errflg, errmsg )
+          if( errflg /= 0 ) return
+          if( mw_registered > 1.0e30_kind_phys ) cycle
           call chem_vmr_mark_slot( vmr_slot_kind, idx, &
                CHEM_VMR_SLOT_INVARIANT, 'chem_species_map', errmsg, errflg )
           if( errflg /= 0 ) return
