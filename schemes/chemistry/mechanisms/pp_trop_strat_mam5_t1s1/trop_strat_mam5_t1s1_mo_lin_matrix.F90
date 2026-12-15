@@ -2,6 +2,7 @@
       module trop_strat_mam5_t1s1_mo_lin_matrix
 
       use trop_strat_mam5_t1s1_chem_mods, only: veclen
+      implicit none
       private
       public :: linmat
 
@@ -15,7 +16,6 @@
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
       use ccpp_kinds, only : r8 => kind_phys
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -320,7 +320,6 @@
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
       use ccpp_kinds, only : r8 => kind_phys
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -657,7 +656,6 @@
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
       use ccpp_kinds, only : r8 => kind_phys
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -896,7 +894,6 @@
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
       use ccpp_kinds, only : r8 => kind_phys
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments

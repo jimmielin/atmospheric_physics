@@ -1,6 +1,7 @@
 
       module trop_strat_mam5_t1s1_mo_phtadj
 
+      implicit none
       private
       public :: phtadj
 
@@ -11,7 +12,6 @@
       use trop_strat_mam5_t1s1_chem_mods,    only : nfs, phtcnt
       use ccpp_kinds, only : r8 => kind_phys
 
-      implicit none
 
 !--------------------------------------------------------------------
 !       ... dummy arguments

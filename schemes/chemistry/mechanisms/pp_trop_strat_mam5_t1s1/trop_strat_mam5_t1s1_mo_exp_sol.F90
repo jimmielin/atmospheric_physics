@@ -7,6 +7,7 @@ module trop_strat_mam5_t1s1_mo_exp_sol
   ! no history dependency; the caller scales by air density for diagnostics.
   !-----------------------------------------------------------------------
 
+  implicit none
   private
   public :: exp_sol
 
@@ -24,7 +25,6 @@ contains
     use trop_strat_mam5_t1s1_mo_indprd,    only : indprd
     use ccpp_kinds,     only : r8 => kind_phys
 
-    implicit none
     !-----------------------------------------------------------------------
     !     	... Dummy arguments
     !-----------------------------------------------------------------------

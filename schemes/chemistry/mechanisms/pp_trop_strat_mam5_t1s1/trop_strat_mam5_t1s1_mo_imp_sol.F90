@@ -9,7 +9,6 @@ module trop_strat_mam5_t1s1_mo_imp_sol
   implicit none
   private
   public :: imp_slv_inti, imp_sol
-  save
   real(r8), parameter :: rel_err = 1.e-3_r8
   real(r8), parameter :: high_rel_err = 1.e-4_r8
   !-----------------------------------------------------------------------
@@ -26,7 +25,6 @@ contains
     !-----------------------------------------------------------------------
     ! ... Initialize the implict solver
     !-----------------------------------------------------------------------
-    implicit none
     !-----------------------------------------------------------------------
     ! ... Local variables
     !-----------------------------------------------------------------------
@@ -144,7 +142,6 @@ contains
     use trop_strat_mam5_t1s1_mo_lu_solve, only : lu_slv
     use trop_strat_mam5_t1s1_mo_prod_loss, only : imp_prod_loss
     use trop_strat_mam5_t1s1_mo_indprd, only : indprd
-    implicit none
     !-----------------------------------------------------------------------
     ! ... dummy args
     !-----------------------------------------------------------------------
@@ -308,7 +305,7 @@ contains
                       solution_blk(i,m) = solution_blk(i,m) + forcing_blk(i,m)
                    else
                       forcing_blk(i,m) = 0._r8
-                   endif
+                   end if
                 end do
              end do
              !-----------------------------------------------------------------------
@@ -326,8 +323,8 @@ contains
                         wrk_blk(i) = abs( forcing_blk(i,pndx)/solution_blk(i,pndx) )
                      else
                       wrk_blk(i) = 0._r8
-                     endif
-                   enddo
+                     end if
+                   end do
                    max_delta(cndx) = maxval( wrk_blk(1:avec_len) )
                    do i = 1, avec_len
                      solution_blk(i,pndx) = max( 0._r8,solution_blk(i,pndx) )
@@ -336,14 +333,14 @@ contains
                        spc_conv_blk(i,cndx) = abs(forcing_blk(i,pndx)) <= epsilon(cndx)*abs(solution_blk(i,pndx))
                      else
                        spc_conv_blk(i,cndx) = .true.
-                     endif
-                   enddo
+                     end if
+                   end do
                    where( spc_conv_blk(1:avec_len,cndx) .and. .not.diags_out(ofl:ofu,cndx) )
                       ! capture output production and loss diagnostics at converged ponits
                       prod_out(ofl:ofu,cndx) = prod_blk(1:avec_len,cndx) + ind_prd_blk(1:avec_len,cndx)
                       loss_out(ofl:ofu,cndx) = loss_blk(1:avec_len,cndx)
                       diags_out(ofl:ofu,cndx) = .true.
-                   endwhere
+                   end where
                 end do
                 do i = 1, avec_len
                   if( .not. cls_conv_blk(i) ) then
@@ -397,9 +394,9 @@ contains
                 if( .not. time_stp_done_blk(i) ) then
                   interval_done(i) = interval_done(i) + dt(i)
                   time_stp_done_blk(i) = abs( delt - interval_done(i) ) <= .0001_r8
-                endif
+                end if
               end if
-            elseif( .not. time_stp_done_blk(i) ) then
+            else if( .not. time_stp_done_blk(i) ) then
                interval_done(i) = interval_done(i) + dt(i)
                time_stp_done_blk(i) = abs( delt - interval_done(i) ) <= .0001_r8
                stp_con_cnt(i) = stp_con_cnt(i) + 1
@@ -411,18 +408,18 @@ contains
                  dt(i) = min( dt(i),delt-interval_done(i) )
                else
                  base_sol(ofl+i-1,1:gas_pcnst) = base_sol_blk(i,1:gas_pcnst)
-               endif
-            endif
+               end if
+            end if
           end do
           convergence = all( cls_conv_blk(1:avec_len) )
           do i = 1,avec_len
             if( cls_conv_blk(i) .and. .not. time_stp_done_blk(i) ) then
               cls_conv_blk(i) = .false.
-            endif
+            end if
           end do
           if( .not. convergence ) then
             cycle time_step_loop
-          endif
+          end if
           !-----------------------------------------------------------------------
           ! ... check for time step done
           !-----------------------------------------------------------------------

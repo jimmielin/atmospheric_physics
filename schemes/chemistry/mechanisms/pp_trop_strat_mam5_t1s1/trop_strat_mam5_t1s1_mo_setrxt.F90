@@ -3,6 +3,7 @@
 
       use ccpp_kinds, only : r8 => kind_phys
 
+      implicit none
       private
       public :: setrxt
       public :: setrxt_hrates
@@ -10,14 +11,13 @@
       contains
 
       subroutine setrxt( rate, temp, m, ncol, pver )
- 
+
 
 
 
       use trop_strat_mam5_t1s1_chem_mods, only : rxntot
       use mo_jpl,    only : jpl
 
-      implicit none
 
 !-------------------------------------------------------
 !       ... dummy arguments
@@ -141,7 +141,7 @@
       rate(:,540) = 2.31e-07_r8
       rate(:,541) = 2.31e-06_r8
       rate(:,542) = 4.63e-07_r8
- 
+
       do n = 1,pver
         offset = (n-1)*ncol
         itemp(offset+1:offset+ncol) = 1._r8 / temp(:ncol,n)
@@ -511,7 +511,7 @@
       rate(:,480) = 1.7e-12_r8 * exp( -710._r8 * itemp(:) )
 
       itemp(:) = 300._r8 * itemp(:)
- 
+
       n = ncol*pver
 
       ko(:) = 5.3e-32_r8 * itemp(:)**1.8_r8
@@ -614,14 +614,13 @@
 
 
       subroutine setrxt_hrates( rate, temp, m, ncol, kbot, pver )
- 
+
 
 
 
       use trop_strat_mam5_t1s1_chem_mods, only : rxntot
       use mo_jpl,    only : jpl
 
-      implicit none
 
 !-------------------------------------------------------
 !       ... dummy arguments
@@ -644,11 +643,11 @@
       real(r8)  :: ko(ncol*kbot)
       real(r8)  :: kinf(ncol*kbot)
       real(r8)  :: wrk(ncol*kbot)
- 
+
       n = ncol*kbot
 
       rate(:n,136) = 6.9e-12_r8
- 
+
       do k = 1,kbot
         offset = (k-1)*ncol
         itemp(offset+1:offset+ncol) = 1._r8 / temp(:ncol,k)

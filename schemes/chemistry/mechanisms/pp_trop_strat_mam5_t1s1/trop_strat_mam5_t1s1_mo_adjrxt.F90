@@ -1,6 +1,7 @@
 
       module trop_strat_mam5_t1s1_mo_adjrxt
 
+      implicit none
       private
       public :: adjrxt
 
@@ -11,7 +12,6 @@
       use ccpp_kinds, only : r8 => kind_phys
       use trop_strat_mam5_t1s1_chem_mods, only : nfs, rxntot
 
-      implicit none
 
 !--------------------------------------------------------------------
 !       ... dummy arguments

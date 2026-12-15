@@ -4,6 +4,7 @@
       use ccpp_kinds, only : r8 => kind_phys
 
       use trop_strat_mam5_t1s1_chem_mods, only: veclen
+      implicit none
       private
       public :: nlnmat
 
@@ -13,7 +14,6 @@
 
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -347,7 +347,6 @@
 
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -620,7 +619,6 @@
 
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -888,7 +886,6 @@
 
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -1167,7 +1164,6 @@
 
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -1435,7 +1431,6 @@
 
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -1746,7 +1741,6 @@
 
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -2031,7 +2025,6 @@
 
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -2394,7 +2387,6 @@
 
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -2771,7 +2763,6 @@
 
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -2959,7 +2950,6 @@
 
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments
@@ -4156,7 +4146,6 @@
 
       use trop_strat_mam5_t1s1_chem_mods, only : gas_pcnst, rxntot, nzcnt
 
-      implicit none
 
 !----------------------------------------------
 !       ... dummy arguments

@@ -3,6 +3,7 @@
 
       use ccpp_kinds, only : r8 => kind_phys
 
+      implicit none
       private
       public :: setrxt
       public :: setrxt_hrates
@@ -15,7 +16,6 @@
       use ghg_mam4_chem_mods, only : rxntot
       use mo_jpl,    only : jpl
 
-      implicit none
 
 !-------------------------------------------------------
 !       ... dummy arguments
@@ -57,7 +57,6 @@
       use ghg_mam4_chem_mods, only : rxntot
       use mo_jpl,    only : jpl
 
-      implicit none
 
 !-------------------------------------------------------
 !       ... dummy arguments

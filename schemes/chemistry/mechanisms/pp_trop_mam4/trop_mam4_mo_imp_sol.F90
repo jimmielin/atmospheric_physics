@@ -12,7 +12,6 @@ module trop_mam4_mo_imp_sol
   implicit none
   private
   public :: imp_slv_inti, imp_sol
-  save
 
   real(r8), parameter :: rel_err = 1.e-3_r8
   real(r8), parameter :: high_rel_err = 1.e-4_r8
@@ -34,7 +33,6 @@ contains
     !-----------------------------------------------------------------------
     ! ... Initialize the implict solver
     !-----------------------------------------------------------------------
-    implicit none
 
     !-----------------------------------------------------------------------
     ! ... Local variables
@@ -159,7 +157,6 @@ contains
     use trop_mam4_mo_prod_loss,  only : imp_prod_loss
     use trop_mam4_mo_indprd,     only : indprd
 
-    implicit none
 
     !-----------------------------------------------------------------------
     ! ... dummy args
@@ -323,7 +320,7 @@ contains
                 !-----------------------------------------------------------------------
                 where( solution(:) < 0._r8 )
                    solution(:) = 0._r8
-                endwhere
+                end where
                 !-----------------------------------------------------------------------
                 ! ... transfer latest solution back to work array
                 !-----------------------------------------------------------------------
