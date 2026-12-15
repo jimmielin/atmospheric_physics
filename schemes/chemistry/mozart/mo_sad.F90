@@ -35,7 +35,7 @@
 !----------------------------------------------------------------------
 
 !----------------------------------------------------------------------
-!	... dummy arguments
+!       ... dummy arguments
 !----------------------------------------------------------------------
       real(r8), intent(in) :: pref_mid_norm(:)   ! normalized reference midpoint pressures
       integer,  intent(in) :: pver_in
@@ -44,7 +44,7 @@
       logical,  intent(in) :: amIRoot_in
 
 !----------------------------------------------------------------------
-!	... Local variables
+!       ... Local variables
 !----------------------------------------------------------------------
       integer  ::  k
 
@@ -54,11 +54,11 @@
       four_pi = 4._r8*pi
 
 !----------------------------------------------------------------------
-!	... find level where etamids are all > 1 hPa
+!       ... find level where etamids are all > 1 hPa
 !----------------------------------------------------------------------
       sad_top = 0
       do k = pver,1,-1
-	 if( (pref_mid_norm(k)) < .001_r8 ) then
+         if( (pref_mid_norm(k)) < .001_r8 ) then
              sad_top = k
              exit
          end if
@@ -67,7 +67,7 @@
       if (amIRoot) then
          write(iulog,*) 'sad_inti: sad capped at level ',sad_top
          write(iulog,*) '          whose midpoint is ',pref_mid_norm(sad_topp)*1.e3_r8,' hPa'
-      endif
+      end if
 
       end subroutine sad_inti
 !===============================================================================
@@ -154,16 +154,16 @@
 !
 ! ARGUMENTS
 !   INPUT:
-!     hno3_gas		Nitric Acid gas   phase abundance (mole fraction)
-!     hno3_cond(2)	Nitric Acid cond. phase abundance (mole fraction)
+!     hno3_gas          Nitric Acid gas   phase abundance (mole fraction)
+!     hno3_cond(2)      Nitric Acid cond. phase abundance (mole fraction)
 !                       (1) in STS; (2) in NAT
-!     h2o_cond		Water condensed phase           (mole fraction)
+!     h2o_cond          Water condensed phase           (mole fraction)
 !     h2o_gas           Water gas-phase abundance       (mole fraction)
 !
 !     hcl_gas           HCL gas-phase abundance         (mole fraction)
 !     hcl_cond          HCl condensed phase (STS)       (mole fraction)
 !
-!     sage_sad		SAGEII surface area density     (cm2-aer cm-3 atm)
+!     sage_sad          SAGEII surface area density     (cm2-aer cm-3 atm)
 !     m                 Airdensity                      (molecules cm-3)
 !     press             Pressure                        (hPa)
 !
@@ -219,7 +219,7 @@
       implicit none
 
 !-------------------------------------------------------------------------------
-!	... dummy arguments
+!       ... dummy arguments
 !-------------------------------------------------------------------------------
       integer, intent(in)     ::  ncol                       ! columns in chunk
       real(r8), intent(in)    ::  m           (ncol,pver)    ! Air density (molecules cm-3)
@@ -237,7 +237,7 @@
       real(r8), intent(out)   ::  h2so4m      (ncol,pver)    ! chemical sulfate aerosol mass (ug m-3)
 
 !-------------------------------------------------------------------------------
-!	... local variables
+!       ... local variables
 !-------------------------------------------------------------------------------
       real(r8), parameter :: temp_floor = 0._r8
 
@@ -270,7 +270,7 @@
       logical  ::  mask_lbs(ncol,pver)           ! LBS mask T: P>300hPa; P<2hPa2hPa; SAGE<1e-15; T>200K
       logical  ::  mask_ice(ncol,pver)           ! ICE mask T: .not. mask_lbs; h2o_cond>0
       logical  ::  mask_sts(ncol,pver)           ! STS mask T: .not. mask_sts
-      logical  ::  mask_nat(ncol,pver)		 ! NAT mask T: mask_sts=T; T<Tsat_nat
+      logical  ::  mask_nat(ncol,pver)           ! NAT mask T: mask_sts=T; T<Tsat_nat
 
       real(r8), parameter :: eighty_percent = 0.8_r8
       real(r8), parameter :: twenty_percent = 0.2_r8
@@ -321,7 +321,7 @@
 !----------------------------------------------------------------------
       do k = sad_topp,pver
          hno3_total(:,k) = hno3_gas(:,k) + hno3_cond(:,k,1) + hno3_cond(:,k,2)
-	 h2o_total(:,k)  = h2o_gas(:,k)  + h2o_cond(:,k)
+         h2o_total(:,k)  = h2o_gas(:,k)  + h2o_cond(:,k)
          hcl_total (:,k) = hcl_gas(:,k)  + hcl_cond(:,k)
       end do
 
@@ -346,10 +346,10 @@ sage_sad : &
       if( any( mask_lbs(:,sad_topp:pver) ) ) then
          do k = sad_topp,pver
             where( mask_lbs(:,k) )
-	       sad_strat(:,k,1)    = sad_sage(:,k)
-	       sad_strat(:,k,2)    = 0._r8
+               sad_strat(:,k,1)    = sad_sage(:,k)
+               sad_strat(:,k,2)    = 0._r8
                sad_strat(:,k,3)    = 0._r8
-            endwhere
+            end where
          end do
 !----------------------------------------------------------------------
 !     ... Calculate Liquid Binary Sulfate Radius
@@ -358,17 +358,17 @@ sage_sad : &
          do k = sad_topp,pver
             where( mask_lbs(:,k) )
                radius_strat(:,k,1)     = radius_lbs(:,k)
-	       radius_strat(:,k,2)     = 0._r8
-	       radius_strat(:,k,3)     = 0._r8
-	       hno3_gas    (:,k)       = hno3_total(:,k)
+               radius_strat(:,k,2)     = 0._r8
+               radius_strat(:,k,3)     = 0._r8
+               hno3_gas    (:,k)       = hno3_total(:,k)
                hno3_cond   (:,k,1)     = 0._r8
-	       hno3_cond   (:,k,2)     = 0._r8
-	       hcl_gas     (:,k)       = hcl_total(:,k)
+               hno3_cond   (:,k,2)     = 0._r8
+               hcl_gas     (:,k)       = hcl_total(:,k)
                hcl_cond    (:,k)       = 0._r8
-            endwhere
+            end where
          end do
          if( all( mask_lbs(:,sad_topp:pver) ) ) then
-	    return
+            return
          end if
       end if sage_sad
 
@@ -383,12 +383,12 @@ sage_sad : &
 !======================================================================
 !======================================================================
       do k = sad_topp,pver
-	 do i = 1,ncol
-	    if( .not. mask_lbs(i,k) ) then
+         do i = 1,ncol
+            if( .not. mask_lbs(i,k) ) then
                mask_ice(i,k) = h2o_cond(i,k) > 0._r8
-	    else
-	       mask_ice(i,k) = .false.
-	    end if
+            else
+               mask_ice(i,k) = .false.
+            end if
          end do
       end do
 
@@ -396,26 +396,26 @@ all_ice : &
       if( any( mask_ice(:,sad_topp:pver) ) ) then
          do k = sad_topp,pver
             where( mask_ice(:,k) )
-	       h2o_avail(:,k) = h2o_cond(:,k)
-            endwhere
+               h2o_avail(:,k) = h2o_cond(:,k)
+            end where
          end do
 !----------------------------------------------------------------------
 !        ... ICE
 !----------------------------------------------------------------------
          call ice_sad_calc( ncol, press, temp, m, h2o_avail, &
-			    sad_ice, radius_ice, mask_ice )
+                            sad_ice, radius_ice, mask_ice )
 
          do k = sad_topp,pver
             where( mask_ice(:,k) )
                sad_strat   (:,k,3) = sad_ice       (:,k)
                radius_strat(:,k,3) = radius_ice    (:,k)
-            endwhere
+            end where
          end do
       end if all_ice
 
 !======================================================================
 !======================================================================
-!  	... LOGIC for STS and NAT
+!       ... LOGIC for STS and NAT
 !
 !           mask_lbs = false .... T > 200K or SAD_SULF <= 1e-15 or
 !                                 P < 2hPa or P >300hPa
@@ -425,16 +425,16 @@ all_ice : &
 !======================================================================
 
       do k = sad_topp,pver
-	 do i = 1,ncol
-	    if( .not. mask_lbs(i,k) ) then
+         do i = 1,ncol
+            if( .not. mask_lbs(i,k) ) then
                mask_sts(i,k) = .true.
-	    else
-	       mask_sts(i,k) = .false.
-	    end if
+            else
+               mask_sts(i,k) = .false.
+            end if
          end do
       end do
 !----------------------------------------------------------------------
-!  	... STS (80% of total HNO3 logic)
+!       ... STS (80% of total HNO3 logic)
 !----------------------------------------------------------------------
 !        NOTE: STS only sees 80% of the total HNO3 (Wegner et al., JGR, 2013a)
 sts_nat_sad : &
@@ -444,17 +444,17 @@ sts_nat_sad : &
                h2o_avail (:,k)   = h2o_gas   (:,k)
                hno3_avail(:,k)   = hno3_total(:,k)*eighty_percent
                hcl_avail (:,k)   = hcl_total  (:,k)
-            endwhere
-	    if( any(mask_sts(:,k)) ) then
-	       where( mask_sts(:,k) )
-	          z_val(:) = hno3_avail(:,k) == 0._r8
-	       elsewhere
-	          z_val(:) = .false.
-	       endwhere
-	       if( any( z_val(:) ) ) then
-	          write(iulog,*) 'sad_strat_calc: Before CHEM Sulfate_SAD_CALC_1 has zero hno3_avail at k = ',k
-	       end if
-	    end if
+            end where
+            if( any(mask_sts(:,k)) ) then
+               where( mask_sts(:,k) )
+                  z_val(:) = hno3_avail(:,k) == 0._r8
+               else where
+                  z_val(:) = .false.
+               end where
+               if( any( z_val(:) ) ) then
+                  write(iulog,*) 'sad_strat_calc: Before CHEM Sulfate_SAD_CALC_1 has zero hno3_avail at k = ',k
+               end if
+            end if
          end do
 
          call sulfate_sad_calc( ncol, press, temp, h2o_avail, hno3_avail, hcl_avail, &
@@ -469,7 +469,7 @@ sts_nat_sad : &
                hno3_cond   (:,k,1) = hno3_cond_sulf(:,k)
                hcl_gas     (:,k)   = hcl_gas_sulf  (:,k)
                hcl_cond    (:,k)   = hcl_cond_sulf (:,k)
-            endwhere
+            end where
          end do
 
 !----------------------------------------------------------------------
@@ -481,12 +481,12 @@ sts_nat_sad : &
          call nat_sat_temp( ncol, hno3_avail, h2o_avail, press, tsat_nat, mask_sts)
 
          do k = sad_topp,pver
-	   do i = 1,ncol
-	     if( .not. mask_lbs(i,k) ) then
+           do i = 1,ncol
+             if( .not. mask_lbs(i,k) ) then
                mask_nat(i,k) = temp(i,k) <= tsat_nat(i,k)
-	     else
-	       mask_nat(i,k) = .false.
-	     end if
+             else
+               mask_nat(i,k) = .false.
+             end if
            end do
          end do
 
@@ -494,21 +494,21 @@ sts_nat_sad : &
             where( mask_nat(:,k) )
                h2o_avail (:,k) = h2o_gas      (:,k)
                hno3_avail(:,k) = hno3_total   (:,k)*twenty_percent
-            endwhere
-	    if( any(mask_nat(:,k)) ) then
-	       where( mask_nat(:,k) )
-	          z_val(:) = hno3_avail(:,k) == 0._r8
-	       elsewhere
-	          z_val(:) = .false.
-	       endwhere
-	       if( any( z_val(:) ) ) then
-	          write(iulog,*) 'sad_nat_calc: After CHEM Sulf_SAD_CALC_1 has zero hno3_avail at k = ',k
-	       end if
-	    end if
+            end where
+            if( any(mask_nat(:,k)) ) then
+               where( mask_nat(:,k) )
+                  z_val(:) = hno3_avail(:,k) == 0._r8
+               else where
+                  z_val(:) = .false.
+               end where
+               if( any( z_val(:) ) ) then
+                  write(iulog,*) 'sad_nat_calc: After CHEM Sulf_SAD_CALC_1 has zero hno3_avail at k = ',k
+               end if
+            end if
          end do
 
          call nat_sad_calc( ncol, press, temp, h2o_avail, hno3_avail, m, &
-			    hno3_gas_nat, hno3_cond_nat, &
+                            hno3_gas_nat, hno3_cond_nat, &
                             sad_nat, radius_nat, mask_nat )
 
 
@@ -519,12 +519,12 @@ sts_nat_sad : &
                radius_strat(:,k,2) = radius_nat    (:,k)
                hno3_gas    (:,k)   = hno3_gas_sulf (:,k) + hno3_gas_nat  (:,k)
                hno3_cond   (:,k,2) = hno3_cond_nat (:,k)
-            endwhere
+            end where
          end do
 
 ! NOTE:  If NAT does not form (in STS region), need to add the 20% of the total HNO3 back to gas-phase
          do k = sad_topp,pver
-	   do i = 1,ncol
+           do i = 1,ncol
              if ( .not. mask_nat(i,k) ) then
                if ( mask_sts(i,k) ) then
                  hno3_gas   (i,k) = hno3_gas_sulf(i,k) + hno3_total(i,k)*twenty_percent
@@ -616,15 +616,15 @@ sts_nat_sad : &
          do k = pver, 1, -1
             if ( k < kk_tropo ) then
                mask_ice(i,k) = .false.
-            endif
-         enddo
-      enddo
+            end if
+         end do
+      end do
 
       all_ice : if( any( mask_ice(:,sad_topp:pver) ) ) then
          do k = sad_topp,pver
             where( mask_ice(:,k) )
                lcl_h2o_avail(:,k) = h2o_cond(:,k)
-            endwhere
+            end where
          end do
          !----------------------------------------------------------------------
          !        ... ICE
@@ -636,7 +636,7 @@ sts_nat_sad : &
             where( mask_ice(:,k) )
                sad_trop   (:,k) = lcl_sad_ice       (:,k)
                radius_trop(:,k) = lcl_radius_ice    (:,k)
-            endwhere
+            end where
          end do
       end if all_ice
 
@@ -647,7 +647,7 @@ sts_nat_sad : &
       implicit none
 
 !----------------------------------------------------------------------
-!	... dummy arguments
+!       ... dummy arguments
 !----------------------------------------------------------------------
       integer,  intent(in)   :: ncol
       real(r8), intent(in)   :: press(ncol,pver)
@@ -657,7 +657,7 @@ sts_nat_sad : &
       logical,  intent(in)   :: mask(ncol,pver)
 
 !----------------------------------------------------------------------
-!	... local variables
+!       ... local variables
 !----------------------------------------------------------------------
       real(r8), parameter :: ssrNAT = 10.0_r8
       real(r8), parameter :: ssrNATi = .1_r8
@@ -677,7 +677,7 @@ sts_nat_sad : &
       tsat_nat(:,:) = 0._r8
 
 !----------------------------------------------------------------------
-!     	... Derive HNO3 and H2O partial pressure (torr)
+!       ... Derive HNO3 and H2O partial pressure (torr)
 !          where: 0.7501 = 760/1013.
 !----------------------------------------------------------------------
       do k = sad_topp,pver
@@ -690,7 +690,7 @@ sts_nat_sad : &
 
                if( phno3 > 0._r8 ) then
 !----------------------------------------------------------------------
-!     	... Calculate NAT Saturation Threshold Temperature
+!       ... Calculate NAT Saturation Threshold Temperature
 !           Hanson and Mauersberger: GRL, Vol.15, 8, p855-858, 1988.
 !           Substitute m(T) and b(T) into Equation (1). Rearrange and
 !           solve quadratic eqation.
@@ -700,9 +700,9 @@ sts_nat_sad : &
                   bbb = (aa*tmp - log10( phno3*ssrNATi ) + cc) * wrk
                   ccc = dd *wrk
                   tsat_nat(i,k) = .5_r8 * (-bbb + sqrt( bbb*bbb - 4._r8*ccc ))
-               endif
-            endif
-         enddo
+               end if
+            end if
+         end do
       end do
 
       end subroutine nat_sat_temp
@@ -712,7 +712,7 @@ sts_nat_sad : &
       implicit none
 
 !----------------------------------------------------------------------
-!	... dummy arguments
+!       ... dummy arguments
 !----------------------------------------------------------------------
       integer, intent(in)   :: ncol
       real(r8), intent(in)  :: sad_sage(ncol,pver)
@@ -720,38 +720,38 @@ sts_nat_sad : &
       logical, intent(in)   :: mask(ncol,pver)
 
 !----------------------------------------------------------------------
-!	... local variables
+!       ... local variables
 !----------------------------------------------------------------------
       integer  :: k
       real(r8) :: lbs_vol_dens(ncol)       ! Vol Density (cm3 aer / cm3 air)
 
 !----------------------------------------------------------------------
-!     	... parameters
+!       ... parameters
 !----------------------------------------------------------------------
       real(r8), parameter :: lbs_part_dens = 10._r8, sigma_lbs = 1.6_r8
 
 !----------------------------------------------------------------------
-!     	... calculate the volume density (cm3 aerosol / cm3 air)
-!     	    calculate the mean radius for binary soln
+!       ... calculate the volume density (cm3 aerosol / cm3 air)
+!           calculate the mean radius for binary soln
 !----------------------------------------------------------------------
       do k = sad_topp,pver
-	 where( mask(:,k) )
+         where( mask(:,k) )
             lbs_vol_dens(:) = ((sad_sage(:,k)**1.5_r8)/3._r8)/sqrt( four_pi*lbs_part_dens ) &
                               *exp( 1.5_r8*(log( sigma_lbs ))**2 )
             radius_lbs(:,k) = (3._r8*lbs_vol_dens(:)/(four_pi*lbs_part_dens))**one_thrd &
                               *exp( -1.5_r8*(log( sigma_lbs ))**2 )
-	 endwhere
+         end where
       end do
 
       end subroutine calc_radius_lbs
 
       subroutine ice_sad_calc( ncol, press, temp, m, h2o_avail, &
-			       sad_ice, radius_ice, mask )
+                               sad_ice, radius_ice, mask )
 
       implicit none
 
 !----------------------------------------------------------------------
-!	... dummy arguments
+!       ... dummy arguments
 !----------------------------------------------------------------------
       integer, intent(in)   :: ncol
       real(r8), intent(in)  :: press     (ncol,pver)
@@ -763,7 +763,7 @@ sts_nat_sad : &
       logical, intent(in)   :: mask      (ncol,pver)
 
 !----------------------------------------------------------------------
-!	... local variables
+!       ... local variables
 !----------------------------------------------------------------------
       real(r8), parameter :: &
                  avo_num       = 6.02214e23_r8, &
@@ -781,11 +781,11 @@ sts_nat_sad : &
       real(r8) :: voldens_ice (ncol)      ! Volume Density, um3 cm-3
 
       do k = sad_topp,pver
-	 where( mask(:,k) )
+         where( mask(:,k) )
 !----------------------------------------------------------------------
 !     .... Convert condensed phase to molecules cm-3 units
 !----------------------------------------------------------------------
-	   h2o_cond_ice(:) = h2o_avail(:,k) * m(:,k)
+           h2o_cond_ice(:) = h2o_avail(:,k) * m(:,k)
 !----------------------------------------------------------------------
 !     .... ICE volume density .....
 !----------------------------------------------------------------------
@@ -802,7 +802,7 @@ sts_nat_sad : &
            radius_ice(:,k) = (3._r8*h2o_cond_ice(:) &
                               /(ice_dens_aer*four_pi*ice_part_dens))**one_thrd &
                              *exp( -1.5_r8*(log( sigma_ice ))**2 )
-         endwhere
+         end where
       end do
 
       end subroutine ice_sad_calc
@@ -814,7 +814,7 @@ sts_nat_sad : &
       implicit none
 
 !----------------------------------------------------------------------
-!	... dummy arguments
+!       ... dummy arguments
 !----------------------------------------------------------------------
       integer, intent(in)   :: ncol
       integer, intent(in)   :: flag
@@ -836,7 +836,7 @@ sts_nat_sad : &
       logical, intent(in)   :: mask       (ncol,pver)
 
 !----------------------------------------------------------------------
-!	... local variables
+!       ... local variables
 !----------------------------------------------------------------------
       real(r8), parameter :: t_limit           = 200._r8
       real(r8), parameter :: avo_num           = 6.02214e23_r8
@@ -887,13 +887,13 @@ sts_nat_sad : &
       end do
 
 !----------------------------------------------------------------------
-!  	... derive H2SO4 (micro grams / m3) from SAGEII SAD
+!       ... derive H2SO4 (micro grams / m3) from SAGEII SAD
 !----------------------------------------------------------------------
       call sad2h2so4( h2o_avail, press, sad_sage, temp, sulfate_vol_dens, &
                       h2so4_aer_dens, h2so4m, mask, ncol )
 
 !----------------------------------------------------------------------
-!  	... limit h2so4m
+!       ... limit h2so4m
 !----------------------------------------------------------------------
 
          do k = sad_topp,pver
@@ -932,7 +932,7 @@ sts_nat_sad : &
 
          do k = sad_topp,pver
 
-	   where( ( mask_lt(:ncol,k) ) .AND. ( converged(:ncol,k) ) )
+           where( ( mask_lt(:ncol,k) ) .AND. ( converged(:ncol,k) ) )
 
 !----------------------------------------------------------------------
 !     .... convert h2o, hno3 from moles cm-3 air to molecules cm-3 air
@@ -990,27 +990,27 @@ sts_nat_sad : &
 !     .... Derive parhcl (fraction of HCl in gas-phase)
                 where(phcl0(:ncol,k)>0._r8)
                   parthcl(:ncol,k) = 1.0_r8 - (phcl0(:ncol,k) - phcl(:ncol,k)) / phcl0(:ncol,k)
-                elsewhere
+                else where
                   parthcl(:ncol,k) = 0._r8
-                endwhere
+                end where
 
 !     .... Partition HCl (gas/condensed)
                 hcl_gas (:ncol,k)  = hcl_avail(:ncol,k) * parthcl(:ncol,k)
                 hcl_cond(:ncol,k)  = hcl_avail(:ncol,k) - hcl_gas(:ncol,k)
 
-            elsewhere
+            else where
                hno3_cond(:ncol,k) = 0.0_r8
                hno3_gas(:ncol,k)  = hno3_avail(:ncol,k)
                hcl_cond (:ncol,k) = 0.0_r8
                hcl_gas  (:ncol,k) = hcl_avail(:ncol,k)
 
-            endwhere
+            end where
          end do
 
       end if
 
       do k = sad_topp,pver
-	 where( mask(:,k) )
+         where( mask(:,k) )
 !----------------------------------------------------------------------
 !     .... Calculate the SAD (assuming ternary solution)
 !----------------------------------------------------------------------
@@ -1024,7 +1024,7 @@ sts_nat_sad : &
             radius_sulfate(:,k) = (3._r8*sulfate_vol_dens(:,k) &
                                    /(four_pi*sulfate_part_dens))**one_thrd &
                                   *exp( -1.5_r8*(log( sigma_sulfate ))**2 )
-	 endwhere
+         end where
 
       end do
 
@@ -1032,12 +1032,12 @@ sts_nat_sad : &
 
 
       subroutine nat_sad_calc( ncol, press, temp, h2o_avail, hno3_avail, m, &
-			       hno3_gas, hno3_cond, sad_nat, radius_nat, mask )
+                               hno3_gas, hno3_cond, sad_nat, radius_nat, mask )
 
       implicit none
 
 !----------------------------------------------------------------------
-!	... dummy arguments
+!       ... dummy arguments
 !----------------------------------------------------------------------
       integer, intent(in)   :: ncol
       real(r8), intent(in)  :: press     (ncol,pver)
@@ -1052,7 +1052,7 @@ sts_nat_sad : &
       logical, intent(in)   :: mask(ncol,pver)             ! grid mask
 
 !----------------------------------------------------------------------
-!	... local variables
+!       ... local variables
 !----------------------------------------------------------------------
       integer  :: k, i
       real(r8) :: nat_dens_condphase(ncol, pver)      ! Condensed phase NAT, molec cm-3
@@ -1074,7 +1074,7 @@ sts_nat_sad : &
 !     ... Derive HNO3 paritioning (call A. Tabazedeh routine for NAT)
 !----------------------------------------------------------------------
       call nat_cond( ncol, press, temp, h2o_avail, hno3_avail, &
-		     hno3_gas, hno3_cond_total, mask )
+                     hno3_gas, hno3_cond_total, mask )
 
       do k = sad_topp,pver
          do i = 1,ncol
@@ -1120,12 +1120,12 @@ masked :   if( mask(i,k) ) then
       end subroutine nat_sad_calc
 
       subroutine nat_cond( ncol, press, temp, h2o_avail, hno3_avail, &
-			   hno3_gas, hno3_cond, mask )
+                           hno3_gas, hno3_cond, mask )
 
       implicit none
 
 !----------------------------------------------------------------------
-! 	... dummy arguments
+!       ... dummy arguments
 !----------------------------------------------------------------------
       integer, intent(in)   :: ncol
       real(r8), intent(in)  :: press(ncol,pver)
@@ -1137,7 +1137,7 @@ masked :   if( mask(i,k) ) then
       logical, intent(in)   :: mask(ncol,pver)
 
 !----------------------------------------------------------------------
-! 	... local variables
+!       ... local variables
 !----------------------------------------------------------------------
       real(r8), parameter ::  aa = -2.7836_r8,  &
                               bb = -0.00088_r8, &
@@ -1156,12 +1156,12 @@ masked :   if( mask(i,k) ) then
       real(r8) :: wrk
 
       do k = sad_topp,pver
-	 do i = 1,ncol
+         do i = 1,ncol
 !----------------------------------------------------------------------
 !     .... Derive HNO3 and H2O partial pressure (torr)
 !          where: 0.7501 = 760/1013.
 !----------------------------------------------------------------------
-	    if( mask(i,k) ) then
+            if( mask(i,k) ) then
                wrk   = press(i,k) * .7501_r8
                phno3 = hno3_avail(i,k) * wrk
                ph2o  = h2o_avail(i,k)  * wrk
@@ -1171,22 +1171,22 @@ masked :   if( mask(i,k) ) then
 !     The coefficients are taken from Hanson and Mauersberger:
 !     GRL, Vol.15, 8, p855-858, 1988.
 !----------------------------------------------------------------------
-	       t   = temp(i,k)
+               t   = temp(i,k)
                bt  = cc + dd/t + ee*t
                mt  = aa + bb*t
 
                logphno3 = mt*log10( ph2o ) + bt
                phno3_eq = 10._r8**logphno3
 
-	       if( phno3 > phno3_eq ) then
+               if( phno3 > phno3_eq ) then
                   wrk            = 1._r8 / wrk
                   hno3_cond(i,k) = (phno3 - phno3_eq) * wrk
                   hno3_gas(i,k)  = phno3_eq * wrk
-	       else
+               else
                   hno3_cond(i,k) = 0._r8
                   hno3_gas(i,k)  = hno3_avail(i,k)
-	       end if
-	    end if
+               end if
+            end if
          end do
       end do
 
@@ -1198,7 +1198,7 @@ masked :   if( mask(i,k) ) then
       implicit none
 
 !----------------------------------------------------------------------
-!	... dummy arguments
+!       ... dummy arguments
 !----------------------------------------------------------------------
       integer, intent(in)   :: ncol                                    ! columns in chunk
       real(r8), intent(in)  :: h2o(ncol,pver)                          ! h2o mole fraction
@@ -1211,7 +1211,7 @@ masked :   if( mask(i,k) ) then
       logical, intent(in)   :: mask(ncol,pver)                         ! activation mask
 
 !----------------------------------------------------------------------
-!	... local variables
+!       ... local variables
 !----------------------------------------------------------------------
       real(r8), parameter :: lbs_part_dens = 10._r8
       real(r8), parameter :: sigma_lbs     = 1.6_r8
@@ -1224,41 +1224,41 @@ masked :   if( mask(i,k) ) then
       real(r8) :: c(6)
 
 !----------------------------------------------------------------------
-!     	... Calculate the volume density (cm3 aerosol / cm3 air)
+!       ... Calculate the volume density (cm3 aerosol / cm3 air)
 !----------------------------------------------------------------------
       do k = sad_topp,pver
-	 do i = 1,ncol
-	    if( mask(i,k) ) then
+         do i = 1,ncol
+            if( mask(i,k) ) then
                lbs_vol_dens(i,k) = ((sad_sage(i,k)**1.5_r8)/3._r8)/sqrt( four_pi*lbs_part_dens ) &
                                    *exp( 1.5_r8*(log( sigma_lbs ))**2 )
 !----------------------------------------------------------------------
-!     	... calculate Molality from Tabazadeh EQUIL routine (binary soln)
+!       ... calculate Molality from Tabazadeh EQUIL routine (binary soln)
 !----------------------------------------------------------------------
-!     	... DEK, added a minimum to temperature
+!       ... DEK, added a minimum to temperature
 !----------------------------------------------------------------------
                p   = h2o(i,k) * press(i,k) * .7501_r8
                tr  = 1._r8 / max( t_floor,temp(i,k) )
 
-	       do l = 1,6
+               do l = 1,6
                   c(l) = exp( a(1,l) + tr*(a(2,l) + tr*(a(3,l) + tr*(a(4,l) + tr*a(5,l)))) )
-	       end do
+               end do
 !----------------------------------------------------------------------
-!     	... H2SO4/H2O pure weight percent and molality (moles gram-1)
+!       ... H2SO4/H2O pure weight percent and molality (moles gram-1)
 !----------------------------------------------------------------------
                wts0 = max( 0._r8,c(1) + p*(-c(2) + p*(c(3) + p*(-c(4) + p*(c(5) - p*c(6))))) )
 !----------------------------------------------------------------------
-!     	... derive weight fraction for density routine
+!       ... derive weight fraction for density routine
 !----------------------------------------------------------------------
                wts0 = .01_r8 *wts0
 !----------------------------------------------------------------------
-!     	... calculate the binary solution density, grams / cm3-aerosol
+!       ... calculate the binary solution density, grams / cm3-aerosol
 !----------------------------------------------------------------------
                h2so4_aer_dens(i,k) = max( 0._r8,density( temp(i,k), wts0 ) )
 !----------------------------------------------------------------------
-!     	... calculate the H2SO4 micrograms m-3 abundance for binary soln
+!       ... calculate the H2SO4 micrograms m-3 abundance for binary soln
 !----------------------------------------------------------------------
                h2so4m(i,k) = lbs_vol_dens(i,k)*h2so4_aer_dens(i,k)*wts0*1.e12_r8
-	    end if
+            end if
          end do
       end do
 
@@ -1276,7 +1276,7 @@ masked :   if( mask(i,k) ) then
 !     A. Tabazadeh
 !
 ! DESCRIPTION
-!	Ternary solution routine
+!       Ternary solution routine
 !
 ! ARGUMENTS
 !
@@ -1322,50 +1322,50 @@ masked :   if( mask(i,k) ) then
 !       EQUISOLV are valid for tropospheric temperatures. The acitiv-
 !       ities listed here are valid for stratospheric temperatures only.
 !
-!	DEFINING PARAMETERS
+!       DEFINING PARAMETERS
 !
-!       *NOTE*	  Solver parameters including, F, Z, QN, QD, and deltaX
+!       *NOTE*    Solver parameters including, F, Z, QN, QD, and deltaX
 !                 are described in Jacobson et al.
 !
-!	PTOTAL	= Total atmospheric pressure in mb
-!	H2SO4m	= Total mass of H2SO4 (microgram/m**3 of air)
-!	HNO3r	= HNO3 mixing ratio
-!	H2Or	= H2O mixing ratio
-!	P	    = Partial pressure of water in units of torr
-!	pures	= molality for a pure H2SO4/H2O system
-!	puren	= molality for a pure HNO3/H2O sytem
-!	WTS0	= weight percent of H2SO4 in a pure H2SO4/H2O system
-!	WTN0	= weight percent of HNO3 in a pure HNO3/H2O system
-!	WTS	    = weight percent of H2SO4 in the ternary aerosol
-!	WTN 	= weight percent of HNO3 in the ternary aerosol
-!	PHNO3	= HNO3 vapor pressure over the ternary system in atm
-!	HNO3	= HNO3 vapor concentration over the ternary system (#/cm3)
-!	CH2SO4	= Total H2SO4 moles / cm**3 of air
-!	CHNO3	= Total HNO3 moles / cm**3 of air
-!	CHplus	= Total H+ moles / cm**3 0f air
-!	CPHNO3	= Total moles of HNO3 gas / cm**3 of air
-!	CNO3	= Total moles of NO3- / cm**3 0f air
-!	Cwater	= Total moles of liguid water / cm**3 of air
-!	KS  	= Solubility constant for dissolution of HNO3 in
-!		      water ( HNO3(gas) === H+(aq) + NO3- (aq) )
-!	nm  	= HNO3 molality at the STREN of the ternary solution
-!	sm  	= H2SO4 molality at the STREN of the ternary solution
-!	molHNO3	= Equilibrium molality of HNO3 in the ternary solution
-!	molH2SO4= Equilibrium molality of H2SO4 in the ternary solution
+!       PTOTAL  = Total atmospheric pressure in mb
+!       H2SO4m  = Total mass of H2SO4 (microgram/m**3 of air)
+!       HNO3r   = HNO3 mixing ratio
+!       H2Or    = H2O mixing ratio
+!       P           = Partial pressure of water in units of torr
+!       pures   = molality for a pure H2SO4/H2O system
+!       puren   = molality for a pure HNO3/H2O sytem
+!       WTS0    = weight percent of H2SO4 in a pure H2SO4/H2O system
+!       WTN0    = weight percent of HNO3 in a pure HNO3/H2O system
+!       WTS         = weight percent of H2SO4 in the ternary aerosol
+!       WTN     = weight percent of HNO3 in the ternary aerosol
+!       PHNO3   = HNO3 vapor pressure over the ternary system in atm
+!       HNO3    = HNO3 vapor concentration over the ternary system (#/cm3)
+!       CH2SO4  = Total H2SO4 moles / cm**3 of air
+!       CHNO3   = Total HNO3 moles / cm**3 of air
+!       CHplus  = Total H+ moles / cm**3 0f air
+!       CPHNO3  = Total moles of HNO3 gas / cm**3 of air
+!       CNO3    = Total moles of NO3- / cm**3 0f air
+!       Cwater  = Total moles of liguid water / cm**3 of air
+!       KS      = Solubility constant for dissolution of HNO3 in
+!                     water ( HNO3(gas) === H+(aq) + NO3- (aq) )
+!       nm      = HNO3 molality at the STREN of the ternary solution
+!       sm      = H2SO4 molality at the STREN of the ternary solution
+!       molHNO3 = Equilibrium molality of HNO3 in the ternary solution
+!       molH2SO4= Equilibrium molality of H2SO4 in the ternary solution
 !     STREN   = ionic strenght for the ternary solutin, which in
-!		      this case is = 3 * molH2SO4 + molHNO3
-!	acts	= Pure mean binary activity coefficient for the H2SO4/
-!		      H2O system evaluated at the STREN of the ternary system
-!	actn	= Pure mean binary activity coefficient for the HNO3/
-!		      H2O system evaluated at the STREN of the ternary system
+!                     this case is = 3 * molH2SO4 + molHNO3
+!       acts    = Pure mean binary activity coefficient for the H2SO4/
+!                     H2O system evaluated at the STREN of the ternary system
+!       actn    = Pure mean binary activity coefficient for the HNO3/
+!                     H2O system evaluated at the STREN of the ternary system
 !     ymix    = Mixed binary activity coefficient for the HNO3/H2O in
-!		      the ternary solution
+!                     the ternary solution
 !----------------------------------------------------------------------
 
       implicit none
 
 !----------------------------------------------------------------------
-!	... dummy arguments
+!       ... dummy arguments
 !----------------------------------------------------------------------
       integer, intent(in)   :: flag
       integer, intent(in)   :: ncol                         ! columns in chunk
@@ -1385,7 +1385,7 @@ masked :   if( mask(i,k) ) then
       logical, intent(in)   :: mask(ncol,pver)              ! activation mask
       logical, intent(out)  :: converged(ncol,pver)
 !----------------------------------------------------------------------
-!	... local variables
+!       ... local variables
 !----------------------------------------------------------------------
 !      integer, parameter  :: itermax = 50
       integer, parameter  :: itermax = 100
@@ -1447,10 +1447,10 @@ masked :   if( mask(i,k) ) then
             if( mask(i,k) ) then
                p = h2o_avail(i,k) * press(i,k) * .7501_r8
 !----------------------------------------------------------------------
-!	Calculating the molality for pure binary systems of H2SO4/H2O
-!	and HNO3/H2O at a given temperature and water vapor pressure
-!	profile (relative humiditiy). Water activities were used to
-!	calculate the molalities as described in Tabazadeh et al. (1994).
+!       Calculating the molality for pure binary systems of H2SO4/H2O
+!       and HNO3/H2O at a given temperature and water vapor pressure
+!       profile (relative humiditiy). Water activities were used to
+!       calculate the molalities as described in Tabazadeh et al. (1994).
 !----------------------------------------------------------------------
                t  = max( 180._r8,temper(i,k) )
                tr = 1._r8/t
@@ -1458,46 +1458,46 @@ masked :   if( mask(i,k) ) then
                   c(l) = exp( a(1,l) + tr*(a(2,l) + tr*(a(3,l) + tr*(a(4,l) + tr*a(5,l)))) )
                end do
 !----------------------------------------------------------------------
-!	... H2SO4/H2O pure weight percent and molality
+!       ... H2SO4/H2O pure weight percent and molality
 !----------------------------------------------------------------------
                wts0(i,k)  = max( 0.01_r8,c(1) + p*(-c(2) + p*(c(3) + p*(-c(4) + p*(c(5) - p*c(6))))) )
                pures = (wts0(i,k) * 1000._r8)/(100._r8 - wts0(i,k))
                pures = pures / 98._r8
 !----------------------------------------------------------------------
-!	... HNO3/H2O pure weight percent and molality
+!       ... HNO3/H2O pure weight percent and molality
 !----------------------------------------------------------------------
                puren = max( 0._r8,c(7) + p*(-c(8) + p*(c(9) + p*(-c(10) + p*(c(11) - p*c(12))))) )
 !              wtn0 = (puren * 6300._r8) /(puren * 63._r8 + 1000._r8)
 !----------------------------------------------------------------------
-!	The solving scheme is described both in Jacobson et al. and Tabazadeh
-!	et al.. Assumptions:
-!	(1) H2SO4 is present only in the aqueous-phase
-!	(2) H2SO4 and HNO3 in solution are fully dissocated into H+
-!	    SO42- and NO3-
-!	(3) PHNO3 + NO3- = constant
+!       The solving scheme is described both in Jacobson et al. and Tabazadeh
+!       et al.. Assumptions:
+!       (1) H2SO4 is present only in the aqueous-phase
+!       (2) H2SO4 and HNO3 in solution are fully dissocated into H+
+!           SO42- and NO3-
+!       (3) PHNO3 + NO3- = constant
 !----------------------------------------------------------------------
-	       ch2so4(i,k) = (h2so4m(i,k)*1.e-12_r8) / 98._r8
-	       if( pures > 0._r8 ) then
-	          wrk_h2so4 = (1000._r8*ch2so4(i,k))/(pures*18._r8)
-	       else
-	          wrk_h2so4 = 0._r8
-	       end if
-	       chno3 = 1.2029e-5_r8 * press(i,k) * tr * hno3_avail(i,k)
-	       do l = 13,22
+               ch2so4(i,k) = (h2so4m(i,k)*1.e-12_r8) / 98._r8
+               if( pures > 0._r8 ) then
+                  wrk_h2so4 = (1000._r8*ch2so4(i,k))/(pures*18._r8)
+               else
+                  wrk_h2so4 = 0._r8
+               end if
+               chno3 = 1.2029e-5_r8 * press(i,k) * tr * hno3_avail(i,k)
+               do l = 13,22
                   d(l) = b(1,l) + t*(b(2,l) + t*(b(3,l) + t*(b(4,l) + t*b(5,l))))
-	       end do
+               end do
 !----------------------------------------------------------------------
-!	Note that KS depends only on the temperature
+!       Note that KS depends only on the temperature
 !----------------------------------------------------------------------
-               t1	= (t - t0)/(t*t0)
-               t2	= t0/t - 1._r8 - log( t0/t )
+               t1       = (t - t0)/(t*t0)
+               t2       = t0/t - 1._r8 - log( t0/t )
                lnks     = lnks0 - 8792.3984_r8 * t1  - 16.8439_r8 * t2
-               ks	= exp( lnks )
+               ks       = exp( lnks )
 
-	       converged(i,k) = .false.
+               converged(i,k) = .false.
 !----------------------------------------------------------------------
-!	Setting up initial guesses for the equations above.  Note that
-!	for the initial choices the mass and the charge must be conserved.
+!       Setting up initial guesses for the equations above.  Note that
+!       for the initial choices the mass and the charge must be conserved.
 !----------------------------------------------------------------------
                delx(0)  = .5_r8
                z        = .5_r8
@@ -1507,56 +1507,56 @@ masked :   if( mask(i,k) ) then
                interval_set = .false.
 Iter_loop :    do iter = 1,itermax
 !----------------------------------------------------------------------
-!	Cwater is the water equation as described in Tabazadeh et
-!	al. and Jacobson et al.
+!       Cwater is the water equation as described in Tabazadeh et
+!       al. and Jacobson et al.
 !----------------------------------------------------------------------
                   cno3new   = chno3 * delx(iter-1)
                   cphno3new = chno3 * (1._r8 - delx(iter-1))
-		  if( puren > 0._r8 ) then
-		     t1 = (1000._r8*cno3new)/(puren*18._r8)
-		  else
-		     t1 = 0._r8
-		  end if
-	          h2o_cond(i,k) = t1 + wrk_h2so4
-		  if( h2o_cond(i,k) > 0._r8 ) then
+                  if( puren > 0._r8 ) then
+                     t1 = (1000._r8*cno3new)/(puren*18._r8)
+                  else
+                     t1 = 0._r8
+                  end if
+                  h2o_cond(i,k) = t1 + wrk_h2so4
+                  if( h2o_cond(i,k) > 0._r8 ) then
                      wrk      = 1.e3_r8 / (18._r8 * h2o_cond(i,k))
                      molhno3(i,k)  = cno3new * wrk
                      molh2so4(i,k) = ch2so4(i,k) * wrk
-		  else
+                  else
                      molhno3(i,k)  = 0._r8
                      molh2so4(i,k) = 0._r8
-		  end if
-                  stren	= molhno3(i,k) + 3._r8 * molh2so4(i,k)
+                  end if
+                  stren = molhno3(i,k) + 3._r8 * molh2so4(i,k)
 !----------------------------------------------------------------------
-!	(1) Calculate the activity of H2SO4 at a given STREN
+!       (1) Calculate the activity of H2SO4 at a given STREN
 !----------------------------------------------------------------------
-                  sm	= stren/3._r8
+                  sm    = stren/3._r8
                   acts = d(13) + sm*(d(14) + sm*(d(15) + sm*d(16)))
 !----------------------------------------------------------------------
-!	(2) Calculate the activity for HNO3 at a given STREN
+!       (2) Calculate the activity for HNO3 at a given STREN
 !----------------------------------------------------------------------
-                  nm	= stren
-                  actn 	= d(17) + nm*(d(18) + nm*(d(19) + nm*(d(20) + nm*(d(21) + nm*d(22)))))
+                  nm    = stren
+                  actn  = d(17) + nm*(d(18) + nm*(d(19) + nm*(d(20) + nm*(d(21) + nm*d(22)))))
 !----------------------------------------------------------------------
-!	(3) Calculate the mixed activity coefficient for HNO3 at STREN
-!	    as described by Tabazadeh et al.
+!       (3) Calculate the mixed activity coefficient for HNO3 at STREN
+!           as described by Tabazadeh et al.
 !----------------------------------------------------------------------
-                  f1	 = 2._r8 * (molh2so4(i,k) + molhno3(i,k)) * actn
-                  f2	 = 2.25_r8 * molh2so4(i,k) * acts
+                  f1     = 2._r8 * (molh2so4(i,k) + molhno3(i,k)) * actn
+                  f2     = 2.25_r8 * molh2so4(i,k) * acts
 
                   if (stren > 0._r8) then
                     mixyln = (f1 + f2) / (2._r8 * stren)
                   else
                     mixyln = 0._r8
                   end if
-                  ymix	 = exp( mixyln )
-                  hplus	 = 2._r8 * molh2so4(i,k) + molhno3(i,k)
+                  ymix   = exp( mixyln )
+                  hplus  = 2._r8 * molh2so4(i,k) + molhno3(i,k)
                   num = ymix**2 * hplus * molhno3(i,k)
                   den = 1000._r8 * cphno3new * .0820578_r8 * t * ks
-		  if( chno3 == 0._r8 ) then
-	             converged(i,k) = .true.
-		     exit Iter_loop
-		  end if
+                  if( chno3 == 0._r8 ) then
+                     converged(i,k) = .true.
+                     exit Iter_loop
+                  end if
 !----------------------------------------------------------------------
 !       the denominator
 !       Calculate the ratio F, check convergence
@@ -1576,10 +1576,10 @@ Iter_loop :    do iter = 1,itermax
                     f = num / den
                   end if
                   fratio(iter) = abs( f ) - 1._r8
-		  con_val      = abs( f - 1._r8 )
-		  if( con_val <= con_lim ) then
-		     converged(i,k)  = .true.
-		     exit Iter_loop
+                  con_val      = abs( f - 1._r8 )
+                  if( con_val <= con_lim ) then
+                     converged(i,k)  = .true.
+                     exit Iter_loop
                   end if
 !----------------------------------------------------------------------
 !       non-convergence; setup next iterate
@@ -1587,11 +1587,11 @@ Iter_loop :    do iter = 1,itermax
                   if( interval_set ) then
                      z = reduction_factor * z
                      delz(iter) = z
-		     if( f > 1._r8 ) then
+                     if( f > 1._r8 ) then
                         deltax = -z
-		     else
+                     else
                         deltax = z
-		     end if
+                     end if
                      delx(iter) = delx(iter-1) + deltax
                   else
                      if( iter == 1 ) then
@@ -1618,18 +1618,18 @@ Iter_loop :    do iter = 1,itermax
                            end if
                         end if
                      end if
-		  end if
+                  end if
                end do Iter_loop
 
                wtotal   = molhno3(i,k) * 63._r8 + molh2so4(i,k) * 98._r8 + 1000._r8
                wts(i,k) = (molh2so4(i,k) * 9800._r8) / wtotal
                wtn(i,k) = (molhno3(i,k) *6300._r8)/ wtotal
-	       if( cno3new /= 0._r8 .or. cphno3new /= 0._r8 ) then
-                  ratio	= max( 0._r8,min( 1._r8,cno3new/(cphno3new + cno3new) ) )
+               if( cno3new /= 0._r8 .or. cphno3new /= 0._r8 ) then
+                  ratio = max( 0._r8,min( 1._r8,cno3new/(cphno3new + cno3new) ) )
                   hno3_cond(i,k) = ratio*hno3_avail(i,k)
-	       else
+               else
                   hno3_cond(i,k) = 0._r8
-	       end if
+               end if
                if( .not. converged(i,k) ) then
                   write(iulog,*) 'equil: Failed to converge @ is_chem,flag,i,k,f = ',is_chem,flag,i,k,f
                   write(iulog,*) '       wts0,pures,puren,chno3,ch2so4 = ',wts0(i,k),pures,puren,chno3,ch2so4(i,k)
@@ -1660,7 +1660,7 @@ Iter_loop :    do iter = 1,itermax
                      write(iulog,*) '       molhno3(i,k),molh2so4(i,k),h2o_cond,hno3_cond = '
                      write(iulog,*) molhno3(i,k),molh2so4(i,k),h2o_cond(i,k),hno3_cond(i,k)
                   end if
-	       end if
+               end if
             end if
          end do Column_loop
       end do Level_loop
@@ -1697,17 +1697,17 @@ Iter_loop :    do iter = 1,itermax
       implicit none
 
 !----------------------------------------------------------------------
-!	... Dummy arguments
+!       ... Dummy arguments
 !----------------------------------------------------------------------
       real(r8), intent(in) :: temp, w
 
 !----------------------------------------------------------------------
-!	... Function declarations
+!       ... Function declarations
 !----------------------------------------------------------------------
       real(r8) :: density
 
 !----------------------------------------------------------------------
-!	... Local variables
+!       ... Local variables
 !----------------------------------------------------------------------
       real(r8), parameter :: a9 = -268.2616e4_r8, a10 = 576.4288e3_r8
 
@@ -1715,14 +1715,14 @@ Iter_loop :    do iter = 1,itermax
       real(r8) :: c1, c2, c3, c4
 
 !----------------------------------------------------------------------
-!	... Temperature variables
+!       ... Temperature variables
 !----------------------------------------------------------------------
       c1 = temp - 273.15_r8
       c2 = c1**2
       c3 = c1*c2
       c4 = c1*c3
 !----------------------------------------------------------------------
-!	Polynomial Coefficients
+!       Polynomial Coefficients
 !----------------------------------------------------------------------
       a0 = 999.8426_r8 + 334.5402e-4_r8*c1 - 569.1304e-5_r8*c2
       a1 = 547.2659_r8 - 530.0445e-2_r8*c1 + 118.7671e-4_r8*c2 + 599.0008e-6_r8*c3
@@ -1734,7 +1734,7 @@ Iter_loop :    do iter = 1,itermax
       a7 = -580.8064e4_r8 - 284.4401e1_r8*c1
       a8 = 530.1976e4_r8 + 809.1053_r8*c1
 !----------------------------------------------------------------------
-!	... Summation
+!       ... Summation
 !----------------------------------------------------------------------
       density = .001_r8*(a0 + w*(a1 + w*(a2 + w*(a3 + w*(a4 + w*(a5 + w*(a6 + w*(a7 + w*(a8 + w*(a9 + w*a10))))))))))
 

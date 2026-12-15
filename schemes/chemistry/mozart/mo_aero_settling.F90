@@ -121,7 +121,7 @@
 
       const_nat = exp( 8._r8*(log(sigma_nat))**2 )
       do k = 1,pver
-	 velnat(:,k) = 0._r8
+         velnat(:,k) = 0._r8
       end do
 
 
@@ -133,13 +133,13 @@ Level_loop : &
 !----------------------------------------------------------------------
 !     ... operate between 2.0hPa and 300hPa and only where nat exist
 !----------------------------------------------------------------------
-	 kp1 = k + 1
-	 lon_mask(:) = press(:ncol,k) >= 2.e2_r8 .and. press(:ncol,k) <= 300.e2_r8 &
+         kp1 = k + 1
+         lon_mask(:) = press(:ncol,k) >= 2.e2_r8 .and. press(:ncol,k) <= 300.e2_r8 &
                        .and. (radius_nat(:,k) > 0._r8 )
-	 if( any( lon_mask(:) ) ) then
+         if( any( lon_mask(:) ) ) then
 Column_loop : &
             do i = 1,ncol
-	       if( lon_mask(i) ) then
+               if( lon_mask(i) ) then
                   t = temp(i,k)
 !----------------------------------------------------------------------
 !     ... General Setup for NAT
@@ -154,12 +154,12 @@ Column_loop : &
 !----------------------------------------------------------------------
 !     ... dynamic Viscosity, g cm-1 sec-1
 !----------------------------------------------------------------------
-	          visc = (t*1.458e-6_r8)**1.5_r8 /(t + 110.4_r8)*10000._r8
+                  visc = (t*1.458e-6_r8)**1.5_r8 /(t + 110.4_r8)*10000._r8
 !----------------------------------------------------------------------
 !     ... mean Free Path, cm
 !----------------------------------------------------------------------
-		  atm_dens  = ad(i,k)
-		  atm_densa = 1._r8/atm_dens
+                  atm_dens  = ad(i,k)
+                  atm_densa = 1._r8/atm_dens
                   mfp = visc* avo_num / (.499_r8*atm_dens*MW_air*mean_vel)
 !----------------------------------------------------------------------
 !     ... dt / dz, sec cm-1; NOTE: zstar is in km
@@ -168,7 +168,7 @@ Column_loop : &
 !----------------------------------------------------------------------
 !     ... calculate NAT Aerosol Settling
 !----------------------------------------------------------------------
-		  rad_nat   = radius_nat(i,k)
+                  rad_nat   = radius_nat(i,k)
                   cond_hno3 = hno3_cond(i,k)*atm_dens
 !----------------------------------------------------------------------
 !     ... Cunningham Correction Factor, Unitless
@@ -177,24 +177,24 @@ Column_loop : &
 !----------------------------------------------------------------------
 !     ... terminal Velocity of Aerosol, cm sec-1
 !----------------------------------------------------------------------
-	          vel_nat = c1*rad_nat**2 * nat_dens*gravity*Cc_nat/visc*shape_fac_nat
-		  velnat(i,k) = vel_nat
+                  vel_nat = c1*rad_nat**2 * nat_dens*gravity*Cc_nat/visc*shape_fac_nat
+                  velnat(i,k) = vel_nat
 !----------------------------------------------------------------------
 !     ... aerosol Flux, Cond-phase molecules cm-2 sec-1
 !----------------------------------------------------------------------
-         	  flux_nat = cond_hno3*vel_nat* const_nat
+                  flux_nat = cond_hno3*vel_nat* const_nat
 !----------------------------------------------------------------------
 !     ... calculate NAT Aerosol Settling (i.e., HNO3 redistribution)
 !----------------------------------------------------------------------
-		  depos = min( cond_hno3,flux_nat*dt_dz )
+                  depos = min( cond_hno3,flux_nat*dt_dz )
 !----------------------------------------------------------------------
 !     ... modify the HNO3_cond in level "k"
 !----------------------------------------------------------------------
-	          hno3_cond(i,k) = (cond_hno3 - depos)*atm_densa
+                  hno3_cond(i,k) = (cond_hno3 - depos)*atm_densa
 !----------------------------------------------------------------------
 !     ... modify the HNO3_cond in level "k+1"
 !----------------------------------------------------------------------
-		  hno3_cond(i,kp1) = hno3_cond(i,kp1) + depos/ad(i,kp1)
+                  hno3_cond(i,kp1) = hno3_cond(i,kp1) + depos/ad(i,kp1)
                end if
             end do Column_loop
          end if

@@ -183,7 +183,7 @@
 
           has_strato_chem = all( ids(:) > 0 )
 
-        endsubroutine init_strato_rates
+        end subroutine init_strato_rates
 
       subroutine ratecon_sfstrat( ncol, ad, pmid, temp, rad_sulfate, sad_sulfate, &
                                   sad_nat, sad_ice, h2ovmr, vmr, rxt, &
@@ -196,7 +196,7 @@
       implicit none
 
 !-----------------------------------------------------------------------
-!	... dummy arguments
+!       ... dummy arguments
 !-----------------------------------------------------------------------
       integer, intent(in) :: ncol                                 ! columns in chunk
       real(r8), dimension(ncol,pver,mech%nspecies), intent(in) :: & ! species concentrations (mol/mol)
@@ -225,12 +225,12 @@
         wtper
 
 !-----------------------------------------------------------------------
-!  	... local variables
+!       ... local variables
 !-----------------------------------------------------------------------
         real(r8), parameter :: small_div  = 1.e-16_r8      ! for divid by excess species
-	real(r8), parameter :: av_const   = 2.117265e4_r8  ! (8*8.31448*1000 / PI)
-	real(r8), parameter :: pa2mb      = 1.e-2_r8       ! Pa to mb
-	real(r8), parameter :: m2cm       = 100._r8        ! meters to cms
+        real(r8), parameter :: av_const   = 2.117265e4_r8  ! (8*8.31448*1000 / PI)
+        real(r8), parameter :: pa2mb      = 1.e-2_r8       ! Pa to mb
+        real(r8), parameter :: m2cm       = 100._r8        ! meters to cms
 
       integer :: &
         i, &                      ! altitude loop index
@@ -238,7 +238,7 @@
         m                         ! species index
 
 !-----------------------------------------------------------------------
-!   	... variables for gamma calculations
+!       ... variables for gamma calculations
 !-----------------------------------------------------------------------
       real(r8) :: &
         brono2vmr, &                            ! BrONO2 Volume Mixing Ratio
@@ -266,7 +266,7 @@
         iono2vmr, &                             ! IONO2 Volume Mixing Ratio
         hbrdeni, &                              ! inverse of HBr density
         hideni, &                               ! inverse of HBr density        CAC 2020 RPF
-        hoideni                                 ! inverse of HOI density	CAC 20150223 implementation of HOI reaction for O3 hole study
+        hoideni                                 ! inverse of HOI density        CAC 20150223 implementation of HOI reaction for O3 hole study
 
       real(r8) :: &
         av_iono2, &                             ! IONO2Mean Velocity (cm s-1)
@@ -357,14 +357,14 @@
         f_hobr
 
       real(r8) :: &
-        pmb,&					! Pressure, mbar (hPa)
-        pH2O_atm,&				! Partial press. H2O (atm)
-        pH2O_hPa,&				! Partial press. H2O (hPa)
-        pHCl_atm,&				! Partial press. HCl (atm)
+        pmb,&                                   ! Pressure, mbar (hPa)
+        pH2O_atm,&                              ! Partial press. H2O (atm)
+        pH2O_hPa,&                              ! Partial press. H2O (hPa)
+        pHCl_atm,&                              ! Partial press. HCl (atm)
         pCNT_atm                                ! Partial press. ClONO2 (atm)
 
 !-----------------------------------------------------------------------
-!     	... Used in pzero h2o calculation
+!       ... Used in pzero h2o calculation
 !-----------------------------------------------------------------------
       real(r8), parameter :: wt_e0 = 18.452406985_r8
       real(r8), parameter :: wt_e1 = 3505.1578807_r8
@@ -379,7 +379,7 @@
       if (.not. has_strato_chem) return
 
 !-----------------------------------------------------------------------
-!     	... intialize rate constants
+!       ... intialize rate constants
 !-----------------------------------------------------------------------
       do k = 1,pver
          rxt(:,k,rid_het1) = 0._r8
@@ -438,36 +438,36 @@
       end do
 
 !-----------------------------------------------------------------------
-!     	... set rate constants
+!       ... set rate constants
 !-----------------------------------------------------------------------
 Level_loop : &
       do k = sad_top+1,pver
 column_loop : &
          do i = 1,ncol
 !-----------------------------------------------------------------------
-!	... set species, pmb, and atmos
+!       ... set species, pmb, and atmos
 !-----------------------------------------------------------------------
-	    brono2vmr    = vmr(i,k,id_brono2)
-	    clono2vmr    = vmr(i,k,id_clono2)
-	    hclvmr       = vmr(i,k,id_hcl)
-	    hoclvmr      = vmr(i,k,id_hocl)
-	    hobrvmr      = vmr(i,k,id_hobr)
-	    if( hclvmr > 0._r8 ) then
-	       hcldeni  = 1._r8/(hclvmr*ad(i,k))
-	    end if
-	    if( clono2vmr > 0._r8 ) then
-	       cntdeni  = 1._r8/(clono2vmr*ad(i,k))
-	    end if
-	    if( hoclvmr > 0._r8 ) then
-	       hocldeni  = 1._r8/(hoclvmr*ad(i,k))
-	    end if
-	    if( hobrvmr > 0._r8 ) then
-	       hobrdeni  = 1._r8/(hobrvmr*ad(i,k))
-	    end if
-	    n2o5vmr      = vmr(i,k,id_n2o5)
+            brono2vmr    = vmr(i,k,id_brono2)
+            clono2vmr    = vmr(i,k,id_clono2)
+            hclvmr       = vmr(i,k,id_hcl)
+            hoclvmr      = vmr(i,k,id_hocl)
+            hobrvmr      = vmr(i,k,id_hobr)
+            if( hclvmr > 0._r8 ) then
+               hcldeni  = 1._r8/(hclvmr*ad(i,k))
+            end if
+            if( clono2vmr > 0._r8 ) then
+               cntdeni  = 1._r8/(clono2vmr*ad(i,k))
+            end if
+            if( hoclvmr > 0._r8 ) then
+               hocldeni  = 1._r8/(hoclvmr*ad(i,k))
+            end if
+            if( hobrvmr > 0._r8 ) then
+               hobrdeni  = 1._r8/(hobrvmr*ad(i,k))
+            end if
+            n2o5vmr      = vmr(i,k,id_n2o5)
             sadsulf      = sad_sulfate(i,k)
             sadnat       = sad_nat(i,k)
-	    sadice       = sad_ice(i,k)
+            sadice       = sad_ice(i,k)
             pmb          = pa2mb*pmid(i,k)
             atmos        = pmb/1013.25_r8
 
@@ -476,25 +476,25 @@ column_loop : &
               if( hbrvmr > 0._r8 ) then
                 hbrdeni  = 1._r8/(hbrvmr*ad(i,k))
               end if
-            endif
+            end if
             if ( id_iono2>0 ) then
               iono2vmr     = vmr(i,k,id_iono2)
-            endif
+            end if
             if ( id_hi>0 ) then
               hivmr       = vmr(i,k,id_hi)
               if( hivmr > 0._r8 ) then
                 hideni  = 1._r8/(hivmr*ad(i,k))
               end if
-            endif
+            end if
             if ( id_hoi>0 ) then
               hoivmr       = vmr(i,k,id_hoi)
               if( hoivmr > 0._r8 ) then
                 hoideni  = 1._r8/(hoivmr*ad(i,k))
               end if
-            endif
+            end if
 
 !-----------------------------------------------------------------------
-!  	... setup for stratospheric aerosols
+!       ... setup for stratospheric aerosols
 !           data range set: 185K - 240K;    Tabazedeh GRL, 24, 1931, 1997
 !-----------------------------------------------------------------------
             T_limit   = max( temp(i,k),185._r8 )
@@ -506,7 +506,7 @@ column_loop : &
 !     .... Average velocity (8RT*1000/(PI*MW))**1/2 * 100.(units cm s-1)
 !     .... or (av_const*T/M2)**1/2
 !-----------------------------------------------------------------------
-	    wrk       = av_const*T_limit
+            wrk       = av_const*T_limit
             av_n2o5   = sqrt( wrk/mech%adv_mass(id_n2o5) )*m2cm
             av_clono2 = sqrt( wrk/mech%adv_mass(id_clono2) )*m2cm
             av_brono2 = sqrt( wrk/mech%adv_mass(id_brono2) )*m2cm
@@ -605,7 +605,7 @@ has_sadsulf : &
 !-----------------------------------------------------------------------
 !     ... h2so4 Solution Density (g/cm3)
 !-----------------------------------------------------------------------
-	       wrk = T_limit*T_limit
+               wrk = T_limit*T_limit
                z1 =  .12364_r8  - 5.6e-7_r8*wrk
                z2 = -.02954_r8  + 1.814e-7_r8*wrk
                z3 =  2.343e-3_r8 - T_limit*1.487e-6_r8 - 1.324e-8_r8*wrk
@@ -636,20 +636,20 @@ has_sadsulf : &
 !-----------------------------------------------------------------------
                term1 = 60.51_r8
                term2 = .095_r8*wt
-	       wrk   = wt*wt
+               wrk   = wt*wt
                term3 = .0077_r8*wrk
                term4 = 1.61e-5_r8*wt*wrk
                term5 = (1.76_r8 + 2.52e-4_r8*wrk) * T_limitsq
                term6 = -805.89_r8 + (253.05_r8*(wt**.076_r8))
                term7 = T_limitsq
                ah    = exp( term1 - term2 + term3 - term4 - term5 + term6/term7 )
-	       if( ah <= 0._r8 ) then
-	          write(iulog,*) 'ratecon: ah <= 0 at i,k, = ',i,k
-	          write(iulog,*) 'ratecon: term1,term2,term3,term4,term5,term6,term7,wt,T_limit,ah = ', &
-	                               term1,term2,term3,term4,term5,term6,term7,wt,T_limit,ah
-	       end if
+               if( ah <= 0._r8 ) then
+                  write(iulog,*) 'ratecon: ah <= 0 at i,k, = ',i,k
+                  write(iulog,*) 'ratecon: term1,term2,term3,term4,term5,term6,term7,wt,T_limit,ah = ', &
+                                       term1,term2,term3,term4,term5,term6,term7,wt,T_limit,ah
+               end if
 
-	       wrk      = .25_r8*sadsulf
+               wrk      = .25_r8*sadsulf
                rad_sulf = max( rad_sulfate(i,k),1.e-6_r8 )
 !-----------------------------------------------------------------------
 !     N2O5 + H2O(liq) =>  2.00*HNO3  Sulfate Aerosol Reaction
@@ -663,10 +663,10 @@ has_sadsulf : &
 !-----------------------------------------------------------------------
 !     ClONO2 + H2O(liq) =  HOCl + HNO3   Sulfate Aerosol Reaction
 !-----------------------------------------------------------------------
-! 	... NOTE: Aerosol radius in units of cm.
+!       ... NOTE: Aerosol radius in units of cm.
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
-!     	... Radius sulfate set (from sad module)
+!       ... Radius sulfate set (from sad module)
 !           Set min radius to 0.01 microns (1e-6 cm)
 !           Typical radius is 0.1 microns (1e-5 cm)
 !           f_cnt may go negative under if not set.
@@ -693,12 +693,12 @@ has_sadsulf : &
                      Gamma_b_hcl   = Gamma_cnt_rxn*k_hcl/(k_hcl + k_hydr)
                      term1         = exp( -1374._r8*T_limiti )
                      Gamma_s       = 66.12_r8*H_cnt*M_hcl*term1
-		     if( pHCl_atm > 0._r8 ) then
+                     if( pHCl_atm > 0._r8 ) then
                         term1      = .612_r8*(Gamma_s+Gamma_b_hcl)* pCNT_atm/pHCl_atm
                         Fhcl       = 1._r8/(1._r8 + term1)
-		     else
+                     else
                         Fhcl       = 1._r8
-		     end if
+                     end if
                      Gamma_s_prime     = Fhcl*Gamma_s
                      Gamma_b_hcl_prime = Fhcl*Gamma_b_hcl
                      term1         = Gamma_cnt_rxn*k_hydr
@@ -719,7 +719,7 @@ has_sadsulf : &
                   rxt(i,k,rid_het2) = max( 0._r8,wrk*av_clono2*gprob_cnt_h2o(i,k) )
 
 !-----------------------------------------------------------------------
-!  	... BrONO2 + H2O(liq) =  HOBr + HNO3   Sulfate Aerosol Reaction
+!       ... BrONO2 + H2O(liq) =  HOBr + HNO3   Sulfate Aerosol Reaction
 !-----------------------------------------------------------------------
                   h1    = 29.24_r8
                   h2    = -.396_r8
@@ -732,15 +732,15 @@ has_sadsulf : &
                   rxt(i,k,rid_het3) = max( 0._r8,wrk*av_brono2*gprob_bnt_h2o(i,k) )
 
 !-----------------------------------------------------------------------
-!  	... IONO2 + H2O(liq) =  HOI + HNO3   Sulfate Aerosol Reaction
+!       ... IONO2 + H2O(liq) =  HOI + HNO3   Sulfate Aerosol Reaction
 !-----------------------------------------------------------------------
 ! NOTE: gprob for IODINE species is mapped to gprob_bnt_h2o
                   if ( rid_slf_str_i_1 > 0 ) then
                      rxt(i,k,rid_slf_str_i_1) = max( 0._r8,wrk*av_iono2*gprob_bnt_h2o(i,k) )
-                  endif
+                  end if
 
 !-----------------------------------------------------------------------
-!     	... ClONO2 + HCl(liq) =  Cl2  + HNO3  Sulfate Aerosol Reaction
+!       ... ClONO2 + HCl(liq) =  Cl2  + HNO3  Sulfate Aerosol Reaction
 !-----------------------------------------------------------------------
                   if( hclvmr > small_div .and. clono2vmr > small_div ) then
                      if ( hclvmr > clono2vmr ) then
@@ -751,15 +751,15 @@ has_sadsulf : &
                   end if
 
 !-----------------------------------------------------------------------
-!     	... HOCl + HCl(liq) =  Cl2 + H2O   Sulfate Aerosol Reaction
+!       ... HOCl + HCl(liq) =  Cl2 + H2O   Sulfate Aerosol Reaction
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
-!     	... Radius sulfate set (from sad module)
+!       ... Radius sulfate set (from sad module)
 !           Set min radius to 0.01 microns (1e-6 cm)
 !           Typical radius is 0.1 microns (1e-5 cm)
 !           f_hocl may go negative under if not set.
 !-----------------------------------------------------------------------
-	          if( pCNT_atm > 0._r8 ) then
+                  if( pCNT_atm > 0._r8 ) then
                      D_hocl          = 6.4e-8_r8*T_limit/vis_h2so4
                      k_hocl_hcl      = 1.25e9_r8*ah*D_hocl*M_hcl
                      C_hocl          = 2009._r8*T_limitsq
@@ -811,13 +811,13 @@ has_sadsulf : &
                         end if
                      end if
 
-	          end if   !pCNT_atm
+                  end if   !pCNT_atm
 
 !-----------------------------------------------------------------------
-!     	... HOBr + HCl(liq) =  BrCl + H2O  Sulfate Aerosol Reaction
+!       ... HOBr + HCl(liq) =  BrCl + H2O  Sulfate Aerosol Reaction
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
-!   	... Radius sulfate set (from sad module)
+!       ... Radius sulfate set (from sad module)
 !           Set min radius to 0.01 microns (1e-6 cm)
 !           Typical radius is 0.1 microns (1e-5 cm)
 !           f_hobr may go negative under if not set.
@@ -825,21 +825,21 @@ has_sadsulf : &
                   C_hobr          = 1477._r8*T_limitsq
                   D_hobr          = 9.e-9_r8
 !-----------------------------------------------------------------------
-!     	...  Taken from Waschewsky and Abbat
+!       ...  Taken from Waschewsky and Abbat
 !            Dave Hanson (PC) suggested we divide this rc by eight to agee
 !            with his data (Hanson, 108, D8, 4239, JGR, 2003).
 !            k1=k2*Mhcl for gamma(HOBr)
 !-----------------------------------------------------------------------
                   k_wasch         = .125_r8 * exp( .542_r8*wt - 6440._r8*T_limiti + 10.3_r8)
 !-----------------------------------------------------------------------
-!     	... Taken from Hanson 2002.
+!       ... Taken from Hanson 2002.
 !-----------------------------------------------------------------------
                   H_hobr          = exp( -9.86_r8 + 5427._r8*T_limiti )
                   k_dl            = 7.5e14_r8*D_hobr*2._r8                   ! or  7.5e14*D *(2nm)
 !-----------------------------------------------------------------------
-!  	... If k_wasch is GE than the diffusion limit...
+!       ... If k_wasch is GE than the diffusion limit...
 !-----------------------------------------------------------------------
-		  if( M_hcl > 0._r8 ) then
+                  if( M_hcl > 0._r8 ) then
                      if( k_wasch >= k_dl ) then
                         k_hobr_hcl   = k_dl * M_hcl
                      else
@@ -850,11 +850,11 @@ has_sadsulf : &
                      tmp             = rad_sulf/term2
                      Gamma_hobr_rxn  = term1*term2/C_hobr
                      rdl_hobr        = sqrt( D_hobr/k_hobr_hcl )
-		     if( tmp < 1.e2_r8 ) then
+                     if( tmp < 1.e2_r8 ) then
                         term1           = 1._r8/tanh( rad_sulf/rdl_hobr )
-		     else
+                     else
                         term1           = 1._r8
-		     end if
+                     end if
                      term2           = rdl_hobr/rad_sulf
                      f_hobr          = term1 - term2
                      if( f_hobr > 0._r8 ) then
@@ -935,15 +935,15 @@ has_sadsulf : &
                         end if
                      end if
 
-		  end if   !M_hcl
+                  end if   !M_hcl
 
             end if has_sadsulf
 
 has_sadnat : &
-	    if( sadnat > 0._r8 ) then
-	       wrk = .25_r8*sadnat
+            if( sadnat > 0._r8 ) then
+               wrk = .25_r8*sadnat
 !-----------------------------------------------------------------------
-!     	... N2O5 + H2O(s) => 2HNO3  NAT Aerosol Reaction
+!       ... N2O5 + H2O(s) => 2HNO3  NAT Aerosol Reaction
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !     ... gprob based on JPL10-6 for NAT.
@@ -963,7 +963,7 @@ has_sadnat : &
                 rxt(i,k,rid_het8) = wrk*av_clono2*4.0e-3_r8
 
 !-----------------------------------------------------------------------
-!     	... ClONO2 + HCl(s) => HNO3 + Cl2, NAT Aerosol Reaction
+!       ... ClONO2 + HCl(s) => HNO3 + Cl2, NAT Aerosol Reaction
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !     ... gprob based on JPL10-6 for NAT.
@@ -979,7 +979,7 @@ has_sadnat : &
                 end if
 
 !-----------------------------------------------------------------------
-!     	... HOCl + HCl(s) => H2O + Cl2  NAT Aerosol Reaction
+!       ... HOCl + HCl(s) => H2O + Cl2  NAT Aerosol Reaction
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !     ... gprob based on JPL10-6 for NAT.
@@ -996,7 +996,7 @@ has_sadnat : &
                 end if
 
 !-----------------------------------------------------------------------
-!     	... HOCl + HBr(s) => H2O + BrCl, NAT Aerosol Reaction
+!       ... HOCl + HBr(s) => H2O + BrCl, NAT Aerosol Reaction
 !-----------------------------------------------------------------------
 ! NOTE: gprob for HBR and HI species is mapped to gprob_tot
                 if ( rid_het10_hbr > 0 ) then
@@ -1006,10 +1006,10 @@ has_sadnat : &
                       else
                          rxt(i,k,rid_het10_hbr) = wrk*av_hocl*0.1_r8*hocldeni
                       end if
-                   endif
-                endif
+                   end if
+                end if
 !-----------------------------------------------------------------------
-!     	... HOCl + HI (s) => H2O + ICl,  NAT Aerosol Reaction
+!       ... HOCl + HI (s) => H2O + ICl,  NAT Aerosol Reaction
 !-----------------------------------------------------------------------
 ! NOTE: gprob for HBR and HI species is mapped to gprob_tot
                 if ( rid_het10_hi > 0 ) then
@@ -1019,8 +1019,8 @@ has_sadnat : &
                       else
                          rxt(i,k,rid_het10_hi) = wrk*av_hocl*0.1_r8*hocldeni
                       end if
-                   endif
-                endif
+                   end if
+                end if
 
 !***********************************************************************
 ! This reaction is not included in the original strat_chem scheme from DEK
@@ -1028,7 +1028,7 @@ has_sadnat : &
 ! NOTE: gprob for HOBR [het10b] is mapped to gprob_tot for [het10]
 !***********************************************************************
 !-----------------------------------------------------------------------
-!     	... HOBr + HCl(s) => H2O + BrCl, NAT Aerosol Reaction
+!       ... HOBr + HCl(s) => H2O + BrCl, NAT Aerosol Reaction
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !     ... gprob based on JPL10-6 for NAT.
@@ -1057,8 +1057,8 @@ has_sadnat : &
                          rxt(i,k,rid_het10bhbr) = wrk*av_hobr*0.1_r8*hobrdeni
                       end if
 
-                   endif
-                endif
+                   end if
+                end if
 !-----------------------------------------------------------------------
 !     HOBr + HI (s) => H2O + IBr, ICE Aerosol Reaction
 !-----------------------------------------------------------------------
@@ -1071,11 +1071,11 @@ has_sadnat : &
                          rxt(i,k,rid_het10bhi) = wrk*av_hobr*0.1_r8*hobrdeni
                       end if
 
-                   endif
-                endif
+                   end if
+                end if
 
 !-----------------------------------------------------------------------
-!     	... BrONO2 + H2O(s) => HOBr + HNO3  NAT Aerosol Reaction
+!       ... BrONO2 + H2O(s) => HOBr + HNO3  NAT Aerosol Reaction
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !       ... Davies et al.,
@@ -1085,12 +1085,12 @@ has_sadnat : &
                 rxt(i,k,rid_het11) = wrk*av_brono2*0.006_r8
 
 !-----------------------------------------------------------------------
-!     	... IONO2 + H2O(s) => HOI + HNO3  NAT Aerosol Reaction
+!       ... IONO2 + H2O(s) => HOI + HNO3  NAT Aerosol Reaction
 !-----------------------------------------------------------------------
 ! NOTE: gprob for IODINE species is mapped to gprob_tot
                 if ( rid_nat_str_i_1 > 0 ) then
                    rxt(i,k,rid_nat_str_i_1) = wrk*av_iono2*0.006_r8
-                endif
+                end if
 
                 if ( rid_nat_str_i_2 > 0 ) then
                    if( hclvmr > small_div .and. hoivmr > small_div ) then
@@ -1104,7 +1104,7 @@ has_sadnat : &
                          else
                             rxt(i,k,rid_nat_str_i_2) = wrk*av_hoi*0.1_r8*hoideni
                          end if
-                      endif
+                      end if
                    end if
                 end if
 
@@ -1120,7 +1120,7 @@ has_sadnat : &
                          else
                             rxt(i,k,rid_nat_str_i_3) = wrk*av_hoi*0.1_r8*hoideni
                          end if
-                      endif
+                      end if
                    end if
                 end if
 
@@ -1136,15 +1136,15 @@ has_sadnat : &
                          else
                             rxt(i,k,rid_nat_str_i_4) = wrk*av_hoi*0.1_r8*hoideni
                          end if
-                      endif
+                      end if
                    end if
                 end if
 
             end if has_sadnat
 
 has_sadice : &
-	    if( sadice > 0._r8 ) then
-	         wrk = .25_r8*sadice
+            if( sadice > 0._r8 ) then
+                 wrk = .25_r8*sadice
 !-----------------------------------------------------------------------
 !     N2O5 + H2O(s) => 2HNO3  ICE Aerosol Reaction
 !-----------------------------------------------------------------------
@@ -1156,20 +1156,20 @@ has_sadice : &
                   rxt(i,k,rid_het12) = wrk*av_n2o5*0.02_r8
 
 !-----------------------------------------------------------------------
-!     	... ClONO2 + H2O(s) => HNO3 + HOCl  ICE Aerosol Reaction
+!       ... ClONO2 + H2O(s) => HNO3 + HOCl  ICE Aerosol Reaction
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
-!     	... gprob based on JPL10-6 for ICE.
-!     	    also see Hanson and Ravi, JGR, 96, 17307-17314, 1991.
+!       ... gprob based on JPL10-6 for ICE.
+!           also see Hanson and Ravi, JGR, 96, 17307-17314, 1991.
 !                 gprob_tot    = 0.3
 !-----------------------------------------------------------------------
                   rxt(i,k,rid_het13) = wrk*av_clono2*0.3_r8
 
 !-----------------------------------------------------------------------
-!     	... BrONO2 + H2O(s) => HNO3 + HOBr  ICE Aerosol Reaction
+!       ... BrONO2 + H2O(s) => HNO3 + HOBr  ICE Aerosol Reaction
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
-!     	... gprob based on JPL10-6 for ICE.
+!       ... gprob based on JPL10-6 for ICE.
 !           also see Hanson and Ravi, JPC, 97, 2802-2803, 1993.
 !           could be as high as 1.0
 !                 gprob_tot    = 0.3
@@ -1177,12 +1177,12 @@ has_sadice : &
                   rxt(i,k,rid_het14) = wrk*av_brono2*0.3_r8
 
 !-----------------------------------------------------------------------
-!     	... IONO2 + H2O(s) => HNO3 + HOBr  ICE Aerosol Reaction
+!       ... IONO2 + H2O(s) => HNO3 + HOBr  ICE Aerosol Reaction
 !-----------------------------------------------------------------------
 ! NOTE: gprob for IODINE species is mapped to gprob_tot for BRONO2
                   if ( rid_ice_str_i_1 > 0 ) then
                      rxt(i,k,rid_ice_str_i_1) = wrk*av_iono2*0.3_r8         ! CAC 20150223 in the O3 hole study
-                  endif
+                  end if
 
 !-----------------------------------------------------------------------
 !     ClONO2 + HCl(s) => HNO3 + Cl2, ICE Aerosol Reaction
@@ -1202,7 +1202,7 @@ has_sadice : &
                  end if
 !
 !-----------------------------------------------------------------------
-!     	... HOCl + HCl(s) => H2O + Cl2, ICE Aerosol Reaction
+!       ... HOCl + HCl(s) => H2O + Cl2, ICE Aerosol Reaction
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !       ... gprob based on JPL10-6 for ICE.
@@ -1219,7 +1219,7 @@ has_sadice : &
                   end if
 
 !-----------------------------------------------------------------------
-!     	... HOCl + HBr(s) => H2O + BrCl, ICE Aerosol Reaction
+!       ... HOCl + HBr(s) => H2O + BrCl, ICE Aerosol Reaction
 !-----------------------------------------------------------------------
 ! NOTE: gprob for HBR and HI species is mapped to gprob_tot
                   if ( rid_het16_hbr > 0 ) then
@@ -1229,10 +1229,10 @@ has_sadice : &
                         else
                            rxt(i,k,rid_het16_hbr) = wrk*av_hocl*0.2_r8*hocldeni
                         end if
-                     endif
-                  endif
+                     end if
+                  end if
 !-----------------------------------------------------------------------
-!     	... HOCl + HI (s) => H2O + ICl,  ICE Aerosol Reaction
+!       ... HOCl + HI (s) => H2O + ICl,  ICE Aerosol Reaction
 !-----------------------------------------------------------------------
 ! NOTE: gprob for HBR and HI species is mapped to gprob_tot
                   if ( rid_het16_hi > 0 ) then
@@ -1242,8 +1242,8 @@ has_sadice : &
                         else
                            rxt(i,k,rid_het16_hi) = wrk*av_hocl*0.2_r8*hocldeni
                         end if
-                     endif
-                  endif
+                     end if
+                  end if
 
 !-----------------------------------------------------------------------
 !     HOBr + HCl(s) => H2O + BrCl, ICE Aerosol Reaction
@@ -1273,8 +1273,8 @@ has_sadice : &
                            rxt(i,k,rid_het17_hbr) = wrk*av_hobr*0.3_r8*hobrdeni
                         end if
 
-                     endif
-                  endif
+                     end if
+                  end if
 !-----------------------------------------------------------------------
 !     HOBr + HI (s) => H2O + IBr, ICE Aerosol Reaction
 !-----------------------------------------------------------------------
@@ -1287,8 +1287,8 @@ has_sadice : &
                            rxt(i,k,rid_het17_hi) = wrk*av_hobr*0.3_r8*hobrdeni
                         end if
 
-                     endif
-                  endif
+                     end if
+                  end if
 
                   if ( rid_ice_str_i_2 > 0 ) then
                      if( hclvmr > small_div .and. hoivmr > small_div ) then
@@ -1302,7 +1302,7 @@ has_sadice : &
                            else
                               rxt(i,k,rid_ice_str_i_2) = wrk*av_hoi*0.3_r8*hoideni
                            end if
-                        endif
+                        end if
                      end if
                   end if
 
@@ -1318,7 +1318,7 @@ has_sadice : &
                            else
                               rxt(i,k,rid_ice_str_i_3) = wrk*av_hoi*0.3_r8*hoideni
                            end if
-                        endif
+                        end if
                      end if
                   end if
 
@@ -1334,7 +1334,7 @@ has_sadice : &
                            else
                               rxt(i,k,rid_ice_str_i_4) = wrk*av_hoi*0.3_r8*hoideni
                            end if
-                        endif
+                        end if
                      end if
                   end if
 

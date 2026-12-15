@@ -1,6 +1,6 @@
 module mo_photo
   !----------------------------------------------------------------------
-  !	... photolysis interp table and related arrays
+  !     ... photolysis interp table and related arrays
   !----------------------------------------------------------------------
 
   use ccpp_kinds,       only : r8 => kind_phys
@@ -74,7 +74,7 @@ contains
        ptop_ref_in, num_pr_lev, pi, rearth, amIRoot_in, iulog_in, mpicom, mpi_root_id, &
        errmsg, errflg )
     !----------------------------------------------------------------------
-    !	... initialize photolysis module
+    !   ... initialize photolysis module
     !----------------------------------------------------------------------
 
     use mo_jlong,      only : jlong_init
@@ -83,7 +83,7 @@ contains
     implicit none
 
     !----------------------------------------------------------------------
-    !	... dummy arguments
+    !   ... dummy arguments
     !----------------------------------------------------------------------
     character(len=*), intent(in) :: xs_long_file, rsf_file
     character(len=*), intent(in) :: exo_coldens_file
@@ -108,7 +108,7 @@ contains
     integer,  intent(out)         :: errflg
 
     !----------------------------------------------------------------------
-    !	... local variables
+    !   ... local variables
     !----------------------------------------------------------------------
     integer           :: astat
     integer           :: ndx
@@ -145,7 +145,7 @@ contains
     ! how to determine if shrt calc is needed ?? -- use top level pressure => waccm = true ? false
 
     !----------------------------------------------------------------------
-    !	... allocate indexers
+    !   ... allocate indexers
     !----------------------------------------------------------------------
     allocate( lng_indexer(mech%nphot),stat=astat )
     if( astat /= 0 ) then
@@ -239,7 +239,7 @@ contains
     do_jshort = o_ndx>0 .and. o2_ndx>0 .and. (o3_ndx>0.or.o3_inv_ndx>0) .and. n2_ndx>0 .and. no_ndx>0
 
     !----------------------------------------------------------------------
-    !	... call module initializers
+    !   ... call module initializers
     !----------------------------------------------------------------------
     call jlong_init( xs_long_file, rsf_file, wl_edges, nbins_solar, &
                      lng_indexer, amIRoot, iulog, mpicom, mpi_root_id, &
@@ -250,7 +250,7 @@ contains
                          pver, pi, rearth, amIRoot, iulog, mpicom, mpi_root_id, &
                          errmsg, errflg )
        if( errflg /= 0 ) return
-    endif
+    end if
     jho2no2_ndx = mech%rxt_ndx( 'jho2no2_b' )
 
     !----------------------------------------------------------------------
@@ -312,10 +312,10 @@ contains
        write(iulog,'(10i6)') lng_indexer(:)
        write(iulog,*) '*********************************************'
        write(iulog,*) ' '
-    endif
+    end if
 
     !----------------------------------------------------------------------
-    !	... check for o2, o3 absorber columns
+    !   ... check for o2, o3 absorber columns
     !----------------------------------------------------------------------
     if( mech%nabscol > 0 ) then
        spc_ndx = ox_ndx
@@ -344,18 +344,18 @@ contains
     if ( len_trim(exo_coldens_file) == 0 ) then
        has_o2_col = .false.
        has_o3_col = .false.
-    endif
+    end if
 
     has_abs_columns : if( has_o2_col .or. has_o3_col ) then
        !-----------------------------------------------------------------------
-       !	... read the exo coldens file and interpolate to the columns
+       !        ... read the exo coldens file and interpolate to the columns
        !-----------------------------------------------------------------------
        call read_exo_coldens( exo_coldens_file, ncols, lats, mpicom, mpi_root_id, &
                               errmsg, errflg )
        if( errflg /= 0 ) return
        has_fixed_press = (num_pr_lev .ne. 0)
        !-----------------------------------------------------------------------
-       !	... setup the pressure interpolation
+       !        ... setup the pressure interpolation
        !-----------------------------------------------------------------------
        if( has_fixed_press ) then
           pinterp =  ptop_ref
@@ -381,7 +381,7 @@ contains
                 write(iulog,*) 'pinterp,levs(ki) = ',pinterp,levs(ki)
              end if
              write(iulog,*) '-----------------------------------'
-          endif
+          end if
 #endif
        end if
     end if has_abs_columns
@@ -390,7 +390,7 @@ contains
 
   subroutine read_exo_coldens( filename, ncols, lats, mpicom, mpi_root_id, errmsg, errflg )
     !-----------------------------------------------------------------------
-    !	... read monthly zonal-mean exo column densities on root, broadcast,
+    !   ... read monthly zonal-mean exo column densities on root, broadcast,
     !           and interpolate in latitude to this task's columns
     !-----------------------------------------------------------------------
     use netcdf, only : nf90_open, nf90_nowrite, nf90_noerr, nf90_inq_dimid, &
@@ -424,7 +424,7 @@ contains
     errflg = 0
 
     !-----------------------------------------------------------------------
-    !	... initialize the monthly day of year times
+    !   ... initialize the monthly day of year times
     !-----------------------------------------------------------------------
     allocate( days(ntimes), stat=ierr )
     if( ierr /= 0 ) then
@@ -533,7 +533,7 @@ contains
 
   real(r8) function calday_noleap( mmdd )
     !-----------------------------------------------------------------------
-    !	... day of year of a mmdd date at 0Z on a 365-day calendar
+    !   ... day of year of a mmdd date at 0Z on a 365-day calendar
     !           (1.0 = Jan 1 0Z). Assumes a no-leap calendar.
     !-----------------------------------------------------------------------
     integer, intent(in) :: mmdd
@@ -552,7 +552,7 @@ contains
                           col_dens, zen_angle, srf_alb, lwc, clouds, &
                           esfact, vmr, invariants, ncol, errmsg, errflg )
 !-----------------------------------------------------------------
-!   	... table photorates for wavelengths > 200nm
+!       ... table photorates for wavelengths > 200nm
 !-----------------------------------------------------------------
 
     use mo_jshort,   only : nsht => nj, jshort
@@ -561,7 +561,7 @@ contains
     implicit none
 
 !-----------------------------------------------------------------
-!   	... dummy arguments
+!       ... dummy arguments
 !-----------------------------------------------------------------
     integer,  intent(in)    :: ncol
     real(r8), intent(in)    :: esfact                       ! earth sun distance factor
@@ -582,7 +582,7 @@ contains
     integer,  intent(out)         :: errflg
 
 !-----------------------------------------------------------------
-!    	... local variables
+!       ... local variables
 !-----------------------------------------------------------------
     real(r8), parameter :: Pa2mb         = 1.e-2_r8       ! pascals to mb
 
@@ -630,7 +630,7 @@ contains
        n_jshrt_levs = pver+1
        p1 = 2
        p2 = pver+1
-    endif
+    end if
 
     allocate( zarg(n_jshrt_levs) )
     allocate( tline(n_jshrt_levs) )
@@ -642,10 +642,10 @@ contains
        allocate( n2_den(n_jshrt_levs) )
        allocate( jno_sht(n_jshrt_levs) )
        allocate( jo2_sht(n_jshrt_levs,2) )
-    endif
+    end if
 
 !-----------------------------------------------------------------
-!	... allocate short, long temp arrays
+!       ... allocate short, long temp arrays
 !-----------------------------------------------------------------
 
     if (nsht>0) then
@@ -656,7 +656,7 @@ contains
           errflg = 1
           return
        end if
-    endif
+    end if
 
     if (nlng>0) then
        allocate( lng_prates(nlng,pver),stat=astat )
@@ -666,10 +666,10 @@ contains
           errflg = 1
           return
        end if
-    endif
+    end if
 
 !-----------------------------------------------------------------
-!	... zero all photorates
+!       ... zero all photorates
 !-----------------------------------------------------------------
     do m = 1,max(1,mech%nphot)
        do k = 1,pver
@@ -684,29 +684,29 @@ contains
              o_den(p1:p2) = invariants(i,:pver,o_ndx)
           else
              o_den(p1:p2) = vmr(i,:pver,o_ndx) * invariants(i,:pver,mech%indexm)
-          endif
+          end if
           if ( o2_is_inv ) then
              o2_den(p1:p2) = invariants(i,:pver,o2_ndx)
           else
              o2_den(p1:p2) = vmr(i,:pver,o2_ndx) * invariants(i,:pver,mech%indexm)
-          endif
+          end if
           if ( o3_is_inv ) then
              o3_den(p1:p2) = invariants(i,:pver,o3_inv_ndx)
           else
              o3_den(p1:p2) = vmr(i,:,o3_ndx) * invariants(i,:pver,mech%indexm)
-          endif
+          end if
           if ( n2_is_inv ) then
              n2_den(p1:p2) = invariants(i,:,n2_ndx)
           else
              n2_den(p1:p2) = vmr(i,:pver,n2_ndx) * invariants(i,:pver,mech%indexm)
-          endif
+          end if
           if ( no_is_inv ) then
              no_den(p1:p2) = invariants(i,:pver,no_ndx)
           else
              no_den(p1:p2) = vmr(i,:pver,no_ndx) * invariants(i,:pver,mech%indexm)
-          endif
+          end if
 
-       endif
+       end if
        sza = zen_angle(i)*r2d
        daylight : if( sza >= 0._r8 .and. sza < max_zen_angle ) then
           parg(:)     = Pa2mb*pmid(i,:)
@@ -734,7 +734,7 @@ contains
             if (jpni4_ndx > 0 ) photos(i,:,jpni4_ndx) = photos(i,:,jpni4_ndx) + esfact * 6.2e-3_r8
             ! added to v02
             if (jpni5_ndx > 0 ) photos(i,:,jpni5_ndx) = photos(i,:,jpni5_ndx) + esfact * 1.0_r8
-        endif
+        end if
           if (do_jshort) then
              if ( ptop_ref > 10._r8 ) then
                 !-----------------------------------------------------------------
@@ -762,10 +762,10 @@ contains
 
                 zarg(1)          = zarg(2) + (zint(i,1) - zint(i,2))
 
-             endif
+             end if
 
              !-----------------------------------------------------------------
-             !	... short wave length component
+             !  ... short wave length component
              !-----------------------------------------------------------------
              call jshort( n_jshrt_levs, sza, n2_den, o2_den, o3_den, &
                   no_den, tline, zarg, jo2_sht, jno_sht, sht_prates, errmsg, errflg )
@@ -785,7 +785,7 @@ contains
              if( jno_ndx > 0 )   photos(i,pver:1:-1,jno_ndx)   = jno_sht(1:pver)
              if( jo2_a_ndx > 0 ) photos(i,pver:1:-1,jo2_a_ndx) = jo2_sht(1:pver,2)
              if( jo2_b_ndx > 0 ) photos(i,pver:1:-1,jo2_b_ndx) = jo2_sht(1:pver,1)
-          endif
+          end if
 
           !-----------------------------------------------------------------
           !     ... compute eff_alb and cld_mult -- needs to be before jlong
@@ -795,7 +795,7 @@ contains
           cld_mult(:) = esfact * cld_mult(:)
 
           !-----------------------------------------------------------------
-          !	... long wave length component
+          !     ... long wave length component
           !-----------------------------------------------------------------
           call jlong( pver, sza, eff_alb, parg, tline, colo3, lng_prates, errmsg, errflg )
           if( errflg /= 0 ) return
@@ -811,7 +811,7 @@ contains
           end do
 
           !-----------------------------------------------------------------
-          !	... calculate j(no) from formula
+          !     ... calculate j(no) from formula
           !-----------------------------------------------------------------
           if( (jno_ndx > 0) .and. (.not.do_jshort)) then
              if( has_o2_col .and. has_o3_col ) then
@@ -822,11 +822,11 @@ contains
           end if
 
           !-----------------------------------------------------------------
-          ! 	... add near IR correction to ho2no2
+          !     ... add near IR correction to ho2no2
           !-----------------------------------------------------------------
           if( jho2no2_ndx > 0 ) then
              photos(i,:,jho2no2_ndx) = photos(i,:,jho2no2_ndx) + 1.e-5_r8*cld_mult(:)
-          endif
+          end if
 
        end if daylight
 
@@ -852,13 +852,13 @@ contains
   subroutine cloud_mod( zen_angle, clouds, lwc, delp, srf_alb, &
                         eff_alb, cld_mult )
     !-----------------------------------------------------------------------
-    ! 	... cloud alteration factors for photorates and albedo
+    !   ... cloud alteration factors for photorates and albedo
     !-----------------------------------------------------------------------
 
     implicit none
 
     !-----------------------------------------------------------------------
-    ! 	... dummy arguments
+    !   ... dummy arguments
     !-----------------------------------------------------------------------
     real(r8), intent(in)    ::  zen_angle         ! zenith angle
     real(r8), intent(in)    ::  srf_alb           ! surface albedo
@@ -869,7 +869,7 @@ contains
     real(r8), intent(out)   ::  cld_mult(pver)     ! photolysis mult factor
 
     !-----------------------------------------------------------------------
-    ! 	... local variables
+    !   ... local variables
     !-----------------------------------------------------------------------
     integer :: k
     real(r8)    :: coschi
@@ -887,38 +887,38 @@ contains
     real(r8), parameter :: rgrav = 1._r8/9.80616_r8
 
     !---------------------------------------------------------
-    !	... modify lwc for cloud fraction and form
-    !	    liquid water path for each layer
+    !   ... modify lwc for cloud fraction and form
+    !       liquid water path for each layer
     !---------------------------------------------------------
     where( clouds(:) /= 0._r8 )
        del_lwp(:) = rgrav * lwc(:) * delp(:) * 1.e3_r8 / clouds(:)
-    elsewhere
+    else where
        del_lwp(:) = 0._r8
-    endwhere
+    end where
     !---------------------------------------------------------
-    !    	... form tau for each model layer
+    !           ... form tau for each model layer
     !---------------------------------------------------------
     where( clouds(:) /= 0._r8 )
        del_tau(:) = del_lwp(:) *.155_r8 * clouds(:)**1.5_r8
-    elsewhere
+    else where
        del_tau(:) = 0._r8
     end where
     !---------------------------------------------------------
-    !    	... form integrated tau from top down
+    !           ... form integrated tau from top down
     !---------------------------------------------------------
     above_tau(1) = 0._r8
     do k = 1,pverm
        above_tau(k+1) = del_tau(k) + above_tau(k)
     end do
     !---------------------------------------------------------
-    !    	... form integrated tau from bottom up
+    !           ... form integrated tau from bottom up
     !---------------------------------------------------------
     below_tau(pver) = 0._r8
     do k = pverm,1,-1
        below_tau(k) = del_tau(k+1) + below_tau(k+1)
     end do
     !---------------------------------------------------------
-    !	... form vertically averaged cloud cover above and below
+    !   ... form vertically averaged cloud cover above and below
     !---------------------------------------------------------
     above_cld(1) = 0._r8
     do k = 1,pverm
@@ -943,7 +943,7 @@ contains
        end if
     end do
     !---------------------------------------------------------
-    !	... modify above_tau and below_tau via jfm
+    !   ... modify above_tau and below_tau via jfm
     !---------------------------------------------------------
     where( above_cld(2:pver) /= 0._r8 )
        above_tau(2:pver) = above_tau(2:pver) / above_cld(2:pver)
@@ -958,23 +958,23 @@ contains
        below_cld(:pverm) = 0._r8
     end where
     !---------------------------------------------------------
-    !	... form transmission factors
+    !   ... form transmission factors
     !---------------------------------------------------------
     above_tra(:) = 11.905_r8 / (9.524_r8 + above_tau(:))
     below_tra(:) = 11.905_r8 / (9.524_r8 + below_tau(:))
     !---------------------------------------------------------
-    !	... form effective albedo
+    !   ... form effective albedo
     !---------------------------------------------------------
     where( below_cld(:) /= 0._r8 )
        eff_alb(:) = srf_alb + below_cld(:) * (1._r8 - below_tra(:)) &
                   * (1._r8 - srf_alb)
-    elsewhere
+    else where
        eff_alb(:) = srf_alb
     end where
     coschi = max( cos( zen_angle ),.5_r8 )
     where( del_lwp(:)*.155_r8 < 5._r8 )
        fac1(:) = 0._r8
-    elsewhere
+    else where
        fac1(:) = 1.4_r8 * coschi - 1._r8
     end where
     fac2(:)     = min( 0._r8,1.6_r8*coschi*above_tra(:) - 1._r8 )
@@ -1021,7 +1021,7 @@ contains
     !            add 10 du o3 column above top of model.
     !---------------------------------------------------------------
     !---------------------------------------------------------------
-    !	... set exo absorber columns
+    !   ... set exo absorber columns
     !---------------------------------------------------------------
     has_abs_cols : if( has_o2_col .and. has_o3_col ) then
        if( has_fixed_press ) then
@@ -1038,7 +1038,7 @@ contains
                 else
                    tint_vals(1) = o2_exo_coldens( 1,i,last)
                    tint_vals(2) = o2_exo_coldens( 1,i,next)
-                endif
+                end if
                 o2_exo_col(i) = tint_vals(1) + dels * (tint_vals(2) - tint_vals(1))
              end do
           else
@@ -1056,7 +1056,7 @@ contains
                 else
                    tint_vals(1) = o3_exo_coldens( 1,i,last)
                    tint_vals(2) = o3_exo_coldens( 1,i,next)
-                endif
+                end if
                 o3_exo_col(i) = tint_vals(1) + dels * (tint_vals(2) - tint_vals(1))
              end do
           else
@@ -1070,11 +1070,11 @@ contains
              write(iulog,*) 'o3_exo_col'
              write(iulog,'(1p,5g15.7)') o3_exo_col(:)
              write(iulog,*) '-----------------------------------'
-          endif
+          end if
 #endif
        else
           !---------------------------------------------------------------
-          !	... do pressure interpolation
+          !     ... do pressure interpolation
           !---------------------------------------------------------------
           call p_interp( ncol, ptop, o2_exo_col, o3_exo_col )
        end if
@@ -1115,7 +1115,7 @@ contains
              do k = 1,pver
                 col_delta(:ncol,k,2) = xfactor * pdel(:ncol,k) * vmr(:ncol,k,o2_ndx)
              end do
-          endif
+          end if
        else
           col_delta(:,:,2) = 0._r8
        end if
@@ -1125,13 +1125,13 @@ contains
 
   subroutine p_interp( ncol, ptop, o2_exo_col, o3_exo_col )
     !---------------------------------------------------------------
-    !     	... pressure interpolation for exo col density
+    !           ... pressure interpolation for exo col density
     !---------------------------------------------------------------
 
     implicit none
 
     !---------------------------------------------------------------
-    !     	... dummy arguments
+    !           ... dummy arguments
     !---------------------------------------------------------------
     integer, intent(in)     :: ncol                      ! no. of columns
     real(r8), intent(out)   :: o2_exo_col(ncol)          ! exo model o2 column density (molecules/cm^2)
@@ -1139,7 +1139,7 @@ contains
     real(r8)                :: ptop(ncol)                ! top pressure (Pa)
 
     !---------------------------------------------------------------
-    !     	... local variables
+    !           ... local variables
     !---------------------------------------------------------------
     integer  :: i, ki, kl
     real(r8) :: pinterp
@@ -1188,13 +1188,13 @@ contains
 
   subroutine setcol( col_delta, col_dens )
     !---------------------------------------------------------------
-    !     	... set the column densities
+    !           ... set the column densities
     !---------------------------------------------------------------
 
     implicit none
 
     !---------------------------------------------------------------
-    !     	... dummy arguments
+    !           ... dummy arguments
     !---------------------------------------------------------------
     real(r8), intent(in)    :: col_delta(:,0:,:)                 ! layer column densities (molecules/cm^2)
     real(r8), intent(out)   :: col_dens(:,:,:)                   ! column densities ( /cm**2 )
@@ -1212,7 +1212,7 @@ contains
     real(r8), parameter :: xfactor = 2.8704e21_r8/(9.80616_r8*1.38044_r8)
 
     !---------------------------------------------------------------
-    !   	... compute column densities down to the
+    !           ... compute column densities down to the
     !           current eta index in the calling routine.
     !           the first column is o3 and the second is o2.
     !---------------------------------------------------------------
@@ -1222,7 +1222,7 @@ contains
           km1 = k - 1
           col_dens(:,k,m) = col_dens(:,km1,m) + .5_r8 * (col_delta(:,km1,m) + col_delta(:,k,m))
        end do
-    enddo
+    end do
 
   end subroutine setcol
 
@@ -1231,20 +1231,20 @@ contains
     use mo_jlong,       only : jlong_timestep_init
 
     !-----------------------------------------------------------------------------
-    !	... setup the time interpolation
+    !   ... setup the time interpolation
     !-----------------------------------------------------------------------------
 
     implicit none
 
     !-----------------------------------------------------------------------------
-    !	... dummy arguments
+    !   ... dummy arguments
     !-----------------------------------------------------------------------------
     real(r8), intent(in)    ::  calday                                   ! day of year at end of present time step
     integer,  intent(in)    ::  nbins_solar      ! number of solar spectrum bins
     real(r8), intent(in)    ::  wl_edges(:)      ! solar spectrum bin edges (nm)
 
     !-----------------------------------------------------------------------------
-    !	... local variables
+    !   ... local variables
     !-----------------------------------------------------------------------------
     integer :: m
 
@@ -1273,7 +1273,7 @@ contains
           write(iulog,*) 'photo_timestep_init: diagnostics'
           write(iulog,*) 'calday, last, next, dels = ',calday,last,next,dels
           write(iulog,*) '-----------------------------------'
-       endif
+       end if
 #endif
     end if
 
@@ -1287,7 +1287,7 @@ contains
        ! Set jshort etf
        !-----------------------------------------------------------------------
        call jshort_timestep_init( nbins_solar, wl_edges )
-    endif
+    end if
 
   end subroutine photo_timestep_init
 
@@ -1333,6 +1333,6 @@ contains
        photos(:,:,jo3pa_ndx) = photos(:,:,jo3p_ndx)
     end if
 
-  endsubroutine set_xnox_photo
+  end subroutine set_xnox_photo
 
 end module mo_photo
