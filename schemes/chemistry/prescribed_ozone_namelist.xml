@@ -104,6 +104,11 @@
       <value sim_type="historical">ozone_1.9x2.5_L26_1850-2005_c091112.nc</value>
       <!-- aquaplanet uses the zonally symmetric APE ozone file -->
       <value aquaplanet="1">apeozone_cam3_5_54.nc</value>
+      <!-- Full chemistry solves O3 prognostically; UNSET short-circuits the
+           scheme at register so its non-advected O3 constituent does not
+           collide with the mechanism's advected O3. Radiation then reads
+           the prognostic O3 (an A: entry in rad_aer_climate). -->
+      <value chem_mechanism="trop_strat_mam5_t1s1">UNSET</value>
     </values>
   </entry>
 
