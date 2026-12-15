@@ -103,7 +103,7 @@
   </entry>
 
   <entry id="flbc_list">
-    <type>char*16(100)</type>
+    <type>char*16(1000)</type>
     <category>chemistry</category>
     <group>chem_lbc</group>
     <standard_name>list_of_species_for_lower_boundary_conditions</standard_name>
