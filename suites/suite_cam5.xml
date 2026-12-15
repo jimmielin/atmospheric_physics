@@ -58,6 +58,10 @@
     <!-- Check that energy and water change matches the boundary fluxes -->
     <scheme>check_energy_scaling</scheme>
     <scheme>check_energy_chng</scheme>
+    <!-- Global energy fixer diagnostics (must run after check_energy_chng which
+         updates global energies, but before zero_fluxes zeroes out boundary
+         fluxes from energy fixer) -->
+    <scheme>check_energy_fix_diagnostics</scheme>
 
     <!-- Dry Adiabatic Adjustment -->
     <scheme>dadadj</scheme>
@@ -161,6 +165,9 @@
     <scheme>convective_cloud_cover_diagnostics</scheme>
     <scheme>compute_cloud_fraction</scheme>
     <scheme>compute_cloud_fraction_diagnostics</scheme>
+    <!-- Vertically-resolved CLOUD and the CLDTOT/CLDLOW/CLDMED/CLDHGH
+         cloud-cover summary from the final cloud fraction -->
+    <scheme>cloud_cover_diagnostics</scheme>
     <scheme>cloud_fraction_fice</scheme>
 
     <!-- Park macro 2: stratiform liquid/ice macrophysics (mmacro_pcond) -->
@@ -361,6 +368,8 @@
     <scheme>pumas_surface_coupling_compat</scheme>
     <scheme>calc_dry_air_ideal_gas_density</scheme>
     <scheme>set_surface_coupling_vars</scheme>
+    <!-- PRECC/PRECL/PRECT, SHFLX/LHFLX/QFLX, TAUX/TAUY from the coupling vars -->
+    <scheme>surface_coupling_diagnostics</scheme>
 
   </group>
 
@@ -457,12 +466,19 @@
     <scheme>mam_vmr_checkpoint_presetsox</scheme>
     <scheme>modal_aero_setsox_ccpp</scheme><!-- dropsonde:portable=setsox_sub -->
     <scheme>mam_setsox_tendency</scheme>
+    <scheme>modal_aero_setsox_diagnostics</scheme>
     <scheme>modal_aero_gasaerexch_ccpp</scheme>
+    <scheme>modal_aero_gasaerexch_diagnostics</scheme>
     <scheme>modal_aero_rename_ccpp</scheme><!-- dropsonde:portable=modal_aero_rename_run -->
+    <scheme>modal_aero_rename_diagnostics</scheme>
     <scheme>mam_vmr_apply</scheme>
     <scheme>modal_aero_newnuc_ccpp</scheme><!-- dropsonde:portable=modal_aero_newnuc_run -->
+    <scheme>modal_aero_newnuc_diagnostics</scheme>
     <scheme>modal_aero_coag_ccpp</scheme><!-- dropsonde:portable=modal_aero_coag_run -->
+    <scheme>modal_aero_coag_diagnostics</scheme>
     <scheme>mam_nh4_from_nh3</scheme>
+    <!-- Chemistry/MAM vmr snapshot at the end of the aerosol microphysics cluster -->
+    <scheme>mam_vmr_diagnostics</scheme>
 
     <!-- Gas-phase dry deposition: Wesely over ocean and sea ice merged
          with coupler-imported land deposition velocities; the deposition
