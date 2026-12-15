@@ -211,7 +211,8 @@ contains
 
         term1(:) = (kinf(:) * ko(:)*m(:,k)) / (kinf(:) + ko(:)*m(:,k)) * (0.6_kind_phys)**term2(:)
 
-        rate(:ncol,k,usr_CO_OH_ndx) = term1(:) + 1.85e-13_kind_phys * exp(-65._kind_phys/temperature(:ncol,k)) * (1._kind_phys - term1(:)/kinf(:))
+        rate(:ncol,k,usr_CO_OH_ndx) = term1(:) + 1.85e-13_kind_phys * exp(-65._kind_phys/temperature(:ncol,k)) &
+                                    * (1._kind_phys - term1(:)/kinf(:))
       end if
 
       ! co + oh --> co2 + h (second branch JPL15-10, pre-Dec 2022 mechanisms)
@@ -301,7 +302,8 @@ contains
       if( usr_SO2_OH_ndx > 0 ) then
         fc(:) = 3.0e-31_kind_phys *(300._kind_phys*tinv(:))**3.3_kind_phys
         ko(:) = fc(:)*m(:,k)/(1._kind_phys + fc(:)*m(:,k)/1.5e-12_kind_phys)
-        rate(:,k,usr_SO2_OH_ndx) = ko(:)*.6_kind_phys**(1._kind_phys + (log10(fc(:)*m(:,k)/1.5e-12_kind_phys))**2._kind_phys)**(-1._kind_phys)
+        rate(:,k,usr_SO2_OH_ndx) = ko(:)*.6_kind_phys**(1._kind_phys &
+                                   + (log10(fc(:)*m(:,k)/1.5e-12_kind_phys))**2._kind_phys)**(-1._kind_phys)
       end if
 
     end do level_loop

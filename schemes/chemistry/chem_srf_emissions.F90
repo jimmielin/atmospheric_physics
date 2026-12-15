@@ -126,9 +126,9 @@ contains
       j = scan(tmp_string, '*')
       if (j > 0) then
         xchr = tmp_string(1:j-1)   ! the multiplier (left of the '*')
-        read(xchr, *, iostat=errflg) xdbl
+        read(xchr, *, iostat=errflg, iomsg=errmsg) xdbl
         if (errflg /= 0) then
-          errmsg = subname//': failed to parse scale factor for '//trim(spc_name)
+          errmsg = subname//': failed to parse scale factor for '//trim(spc_name) // ': ' // trim(errmsg)
           return
         end if
         tmp_string = adjustl(tmp_string(j+1:))
@@ -179,9 +179,9 @@ contains
       return
     end if
 
-    allocate(emissions(n_emis_files), stat=errflg)
+    allocate(emissions(n_emis_files), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname//': failed to allocate emissions array'
+      errmsg = subname//': failed to allocate emissions array: ' // trim(errmsg)
       return
     end if
 
@@ -283,9 +283,9 @@ contains
                emis_species_indices(n_emis_files), &
                emis_species_mw(n_emis_files), &
                sf_names(n_emis_files + megan_n), &
-               sf_indices(n_emis_files + megan_n), stat=errflg)
+               sf_indices(n_emis_files + megan_n), stat=errflg, errmsg=errmsg)
       if (errflg /= 0) then
-        errmsg = subname//': failed to allocate species tables'
+        errmsg = subname//': failed to allocate species tables: ' // trim(errmsg)
         return
       end if
 
@@ -364,10 +364,10 @@ contains
     character(len=32) :: units
 
     ! Sector unit strings already in MKS [kg m-2 s-1] (tracer_data lowercases units on read)
-    character(len=12), parameter :: mks_units(4) = (/ "kg/m2/s     ", &
+    character(len=12), parameter :: mks_units(4) = [  "kg/m2/s     ", &
                                                       "kg/m2/sec   ", &
                                                       "kg/m^2/s    ", &
-                                                      "kg/m^2/sec  " /)
+                                                      "kg/m^2/sec  " ]
 
     errmsg = ''
     errflg = 0
@@ -488,9 +488,9 @@ contains
     unstructured = (ierr == PIO_NOERR)
     call pio_seterrorhandling(ncid, err_handling)
 
-    allocate(is_sector(nvars), stat=errflg)
+    allocate(is_sector(nvars), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname//': failed to allocate is_sector array'
+      errmsg = subname//': failed to allocate is_sector array: ' // trim(errmsg)
       call cam_pio_closefile(ncid)
       return
     end if
@@ -517,9 +517,9 @@ contains
 
       if (unstructured) then
         ! a sector variable must be dimensioned (ncol, time)
-        allocate(dimids(vndims), stat=errflg)
+        allocate(dimids(vndims), stat=errflg, errmsg=errmsg)
         if (errflg /= 0) then
-          errmsg = subname//': failed to allocate dimids array'
+          errmsg = subname//': failed to allocate dimids array: ' // trim(errmsg)
           call cam_pio_closefile(ncid)
           return
         end if
@@ -535,9 +535,9 @@ contains
       end if
     end do
 
-    allocate(sectors(nsectors), stat=errflg)
+    allocate(sectors(nsectors), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname//': failed to allocate sectors array'
+      errmsg = subname//': failed to allocate sectors array: ' // trim(errmsg)
       deallocate(is_sector)
       call cam_pio_closefile(ncid)
       return

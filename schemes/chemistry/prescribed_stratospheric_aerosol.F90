@@ -52,7 +52,7 @@ module prescribed_stratospheric_aerosol
   ! Data modes carried by the file: modes 1,2,3 (+5 for five_mode files);
   ! the legacy single-field files count as one unsuffixed "mode".
   integer, parameter :: max_data_modes = 4
-  character(len=1), parameter :: mode_suffix(max_data_modes) = (/'1','2','3','5'/)
+  character(len=1), parameter :: mode_suffix(max_data_modes) = ['1','2','3','5']
   integer :: n_data_modes = 0
 
   ! Constituent names active for this file structure, resolved at register
@@ -493,7 +493,8 @@ contains
     end do
 
     ! Determine radius unit conversion factor
-    select case ( to_lower(trim(tracer_data_fields(rad_fld_no)%units(:get_last_significant_char(tracer_data_fields(rad_fld_no)%units)))) )
+    select case ( to_lower(trim(tracer_data_fields(rad_fld_no)%units( &
+                  :get_last_significant_char(tracer_data_fields(rad_fld_no)%units)))) )
     case ("m", "meters")
       radius_fact = 1.0_kind_phys
     case ("cm", "centimeters")

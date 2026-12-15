@@ -35,6 +35,7 @@ module chem_mechanism_mod
      ! Temperature and density dependent rate constants (mo_setrxt)
      subroutine setrxt_i( ncol, nlev, nrxt, rate, temp, m )
        import :: kind_phys
+       implicit none
        integer,         intent(in)    :: ncol, nlev, nrxt
        real(kind_phys), intent(inout) :: rate(ncol,nlev,nrxt)
        real(kind_phys), intent(in)    :: temp(ncol,nlev)
@@ -44,6 +45,7 @@ module chem_mechanism_mod
      ! Rate constants restricted to levels 1:kbot (WACCM heating rates)
      subroutine setrxt_hrates_i( ncol, nlev, nrxt, kbot, rate, temp, m )
        import :: kind_phys
+       implicit none
        integer,         intent(in)    :: ncol, nlev, nrxt, kbot
        real(kind_phys), intent(inout) :: rate(ncol,nlev,nrxt)
        real(kind_phys), intent(in)    :: temp(ncol,nlev)
@@ -53,6 +55,7 @@ module chem_mechanism_mod
      ! Fold invariant densities into the rate constants (mo_adjrxt)
      subroutine adjrxt_i( ncol, nlev, nrxt, ninv, rate, inv, m )
        import :: kind_phys
+       implicit none
        integer,         intent(in)    :: ncol, nlev, nrxt, ninv
        real(kind_phys), intent(inout) :: rate(ncol,nlev,nrxt)
        real(kind_phys), intent(in)    :: inv(ncol,nlev,ninv)
@@ -62,6 +65,7 @@ module chem_mechanism_mod
      ! Fold invariant densities into the photolysis rates (mo_phtadj)
      subroutine phtadj_i( ncol, nlev, nphot, ninv, p_rate, inv, m )
        import :: kind_phys
+       implicit none
        integer,         intent(in)    :: ncol, nlev, nphot, ninv
        real(kind_phys), intent(inout) :: p_rate(ncol,nlev,nphot)
        real(kind_phys), intent(in)    :: inv(ncol,nlev,ninv)
@@ -71,6 +75,7 @@ module chem_mechanism_mod
      ! Reaction rates from rate constants and concentrations (mo_rxt_rates_conv)
      subroutine set_rates_i( ncol, nlev, nrxt, nspc, rxt_rates, sol )
        import :: kind_phys
+       implicit none
        integer,         intent(in)    :: ncol, nlev, nrxt, nspc
        real(kind_phys), intent(inout) :: rxt_rates(ncol,nlev,nrxt)
        real(kind_phys), intent(in)    :: sol(ncol,nlev,nspc)
@@ -78,12 +83,14 @@ module chem_mechanism_mod
 
      ! Implicit solver tolerances; call once after the descriptor is filled
      subroutine imp_slv_inti_i()
+       implicit none
      end subroutine imp_slv_inti_i
 
      ! Implicit (Newton-Raphson backward Euler) solver (mo_imp_sol)
      subroutine imp_sol_i( ncol, nlev, nspc, nrxt, nextfrc, ncls, base_sol, reaction_rates, &
                            het_rates, extfrc, delt, prod_out, loss_out, nfail_step, nfail_cell )
        import :: kind_phys
+       implicit none
        integer,         intent(in)    :: ncol, nlev, nspc, nrxt, nextfrc, ncls
        real(kind_phys), intent(inout) :: base_sol(ncol,nlev,nspc)
        real(kind_phys), intent(in)    :: reaction_rates(ncol,nlev,nrxt)
@@ -99,6 +106,7 @@ module chem_mechanism_mod
      subroutine exp_sol_i( ncol, nlev, nspc, nrxt, nextfrc, ncls, base_sol, reaction_rates, &
                            het_rates, extfrc, delt, ltrop, prod_out, loss_out )
        import :: kind_phys
+       implicit none
        integer,         intent(in)    :: ncol, nlev, nspc, nrxt, nextfrc, ncls
        real(kind_phys), intent(inout) :: base_sol(ncol,nlev,nspc)
        real(kind_phys), intent(in)    :: reaction_rates(ncol,nlev,nrxt)
@@ -169,6 +177,7 @@ module chem_mechanism_mod
      ! The single public routine of a chem_proc-generated <mech>_chem_mechanism module
      subroutine mozart_mechanism_define_i( mech, errmsg, errflg )
        import :: mozart_mechanism_t
+       implicit none
        type(mozart_mechanism_t), intent(inout) :: mech
        character(len=*),         intent(out)   :: errmsg
        integer,                  intent(out)   :: errflg
@@ -179,6 +188,7 @@ module chem_mechanism_mod
   ! for the mechanisms compiled into this executable.
   interface
      module subroutine chem_mechanism_create( name, mech_out, errmsg, errflg )
+       implicit none
        character(len=*),                      intent(in)  :: name
        type(mozart_mechanism_t), allocatable, intent(out) :: mech_out
        character(len=*),                      intent(out) :: errmsg

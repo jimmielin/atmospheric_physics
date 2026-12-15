@@ -144,9 +144,9 @@ contains
       j = scan(tmp_string, '*')
       if (j > 0) then
         xchr = tmp_string(1:j-1)   ! the multiplier (left of the '*')
-        read(xchr, *, iostat=errflg) xdbl
+        read(xchr, *, iostat=errflg, iomsg=errmsg) xdbl
         if (errflg /= 0) then
-          errmsg = subname//': failed to parse scale factor for '//trim(spc_name)
+          errmsg = subname//': failed to parse scale factor for '//trim(spc_name) // ': ' // trim(errmsg)
           return
         end if
         tmp_string = adjustl(tmp_string(j+1:))
@@ -196,9 +196,9 @@ contains
 
     if (amIRoot) write(iulog,*) subname//': n_frc_files = ', n_frc_files
 
-    allocate(forcings(n_frc_files), stat=errflg)
+    allocate(forcings(n_frc_files), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname//': failed to allocate forcings array'
+      errmsg = subname//': failed to allocate forcings array: ' // trim(errmsg)
       return
     end if
 
@@ -209,9 +209,9 @@ contains
     allocate(frc_species_names(n_frc_files), &
              frc_species_indices(n_frc_files), &
              frc_species_mw(n_frc_files), &
-             frc_species_slot(n_frc_files), stat=errflg)
+             frc_species_slot(n_frc_files), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname//': failed to allocate species tables'
+      errmsg = subname//': failed to allocate species tables: ' // trim(errmsg)
       return
     end if
 
@@ -419,9 +419,9 @@ contains
 
     if (n_frc_files < 1) return
 
-    allocate(frcing(ncol, pver, n_frc_species), stat=errflg)
+    allocate(frcing(ncol, pver, n_frc_species), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = 'chem_extfrc_run: failed to allocate frcing'
+      errmsg = 'chem_extfrc_run: failed to allocate frcing: ' // trim(errmsg)
       return
     end if
     frcing(:,:,:) = 0._kind_phys
@@ -569,9 +569,9 @@ contains
       num_dims_xfrc = 4
     end if
 
-    allocate(is_sector(nvars), stat=errflg)
+    allocate(is_sector(nvars), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname//': failed to allocate is_sector array'
+      errmsg = subname//': failed to allocate is_sector array: ' // trim(errmsg)
       call cam_pio_closefile(ncid)
       return
     end if
@@ -591,9 +591,9 @@ contains
 
       if (unstructured) then
         ! a forcing sector variable must be dimensioned (ncol, lev, time)
-        allocate(dimids(vndims), stat=errflg)
+        allocate(dimids(vndims), stat=errflg, errmsg=errmsg)
         if (errflg /= 0) then
-          errmsg = subname//': failed to allocate dimids array'
+          errmsg = subname//': failed to allocate dimids array: ' // trim(errmsg)
           call cam_pio_closefile(ncid)
           return
         end if
@@ -609,9 +609,9 @@ contains
       end if
     end do
 
-    allocate(sectors(nsectors), stat=errflg)
+    allocate(sectors(nsectors), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname//': failed to allocate sectors array'
+      errmsg = subname//': failed to allocate sectors array: ' // trim(errmsg)
       deallocate(is_sector)
       call cam_pio_closefile(ncid)
       return

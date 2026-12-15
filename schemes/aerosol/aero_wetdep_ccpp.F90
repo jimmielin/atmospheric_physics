@@ -161,7 +161,8 @@ contains
     real(kind_phys),  intent(in)    :: const(:,:,:)       ! (ncol,pver,num_const) constituent mmr
     real(kind_phys),  intent(inout) :: const_tend(:,:,:)  ! (ncol,pver,num_const) constituent tendencies [kg kg-1 s-1]
     real(kind_phys),  intent(inout), target :: fracis(:,:,:) ! (ncol,pver,num_const) insoluble fraction of transported species
-    real(kind_phys),  intent(inout) :: aerdepwet(:,:)     ! (ncol,num_const) surface wet deposition flux [kg m-2 s-1] (accumulates onto convproc)
+    ! (ncol,num_const) surface wet deposition flux [kg m-2 s-1] (accumulates onto convproc)
+    real(kind_phys),  intent(inout) :: aerdepwet(:,:)
     ! Diagnostic-only exports, consumed by aero_wetdep_diagnostics. Each row sits at
     ! the constituent index of the species it belongs to (interstitial or cloud-borne).
     real(kind_phys),  intent(out)   :: dqdt_wetdep(:,:,:)   ! (ncol,pver,num_const) wet deposition tendency [kg kg-1 s-1]
@@ -177,7 +178,8 @@ contains
     real(kind_phys),  intent(out)   :: sfses(:,:)         ! (ncol,num_const) column integral of rsscavt [kg m-2 s-1]
     real(kind_phys),  intent(out)   :: sol_factb_diag(:,:,:) ! (ncol,pver,nmodes) below-cloud solubility factor
     real(kind_phys),  intent(in)    :: sol_facti_cloud_borne     ! stratiform in-cloud solubility factor, cloud-borne
-    real(kind_phys),  intent(in)    :: sol_factb_interstitial    ! below-cloud solubility factor (NOTSET selects the aero_state method)
+    ! below-cloud solubility factor (NOTSET selects the aero_state method)
+    real(kind_phys),  intent(in)    :: sol_factb_interstitial
     real(kind_phys),  intent(in)    :: sol_factic_interstitial   ! convective in-cloud solubility factor, interstitial
     logical,          intent(in)    :: cldfrc_weighted_conicw    ! cloud-fraction-weighted convective in-cloud water
     logical,          intent(in)    :: convproc_do_aer
@@ -318,7 +320,7 @@ contains
     do k=1,pver
        where (prec(:ncol) >= 1.e-7_kind_phys)
           isprx(:ncol,k) = .true.
-       elsewhere
+       else where
           isprx(:ncol,k) = .false.
        end where
        prec(:ncol) = prec(:ncol) + (prain(:ncol,k) + cmfdqr(:ncol,k) - evapr(:ncol,k)) &
@@ -349,7 +351,8 @@ contains
 
              sol_factb  = 0.0_kind_phys   ! all below-cloud scav OFF (anything cloud-borne is located "in-cloud")
              sol_facti  = sol_facti_cloud_borne   ! strat in-cloud scav cloud-borne tuning factor
-             sol_factic = 0.0_kind_phys   ! conv   in-cloud scav OFF (having this on would mean that conv precip collects strat droplets)
+             ! conv   in-cloud scav OFF (having this on would mean that conv precip collects strat droplets)
+             sol_factic = 0.0_kind_phys
              f_act_conv = 0.0_kind_phys   ! conv   in-cloud scav OFF
 
           end if

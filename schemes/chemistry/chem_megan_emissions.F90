@@ -57,9 +57,9 @@ contains
     end if
 
     allocate(megan_names(megan_n), megan_indices(megan_n), &
-             megan_mw_kgmol(megan_n), stat=errflg)
+             megan_mw_kgmol(megan_n), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname//': allocation of MEGAN mapping tables failed'
+      errmsg = subname//': allocation of MEGAN mapping tables failed: ' // trim(errmsg)
       return
     end if
 

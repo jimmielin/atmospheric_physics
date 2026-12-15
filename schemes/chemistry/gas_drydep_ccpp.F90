@@ -57,79 +57,114 @@ module gas_drydep_ccpp
   real(kind_phys), dimension(NSeas,NLUse) :: ri, rlu, rac, rgss, rgso, rcls, rclo
 
   data ri  (1,1:NLUse) &
-       /1.e36_kind_phys,  60._kind_phys, 120._kind_phys,  70._kind_phys, 130._kind_phys, 100._kind_phys,1.e36_kind_phys,1.e36_kind_phys,  80._kind_phys, 100._kind_phys, 150._kind_phys/
+       /1.e36_kind_phys,  60._kind_phys, 120._kind_phys,  70._kind_phys, 130._kind_phys, 100._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,  80._kind_phys, 100._kind_phys, 150._kind_phys/
   data rlu (1,1:NLUse) &
-       /1.e36_kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys,1.e36_kind_phys,1.e36_kind_phys,2500._kind_phys,2000._kind_phys,4000._kind_phys/
+       /1.e36_kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,2500._kind_phys,2000._kind_phys,4000._kind_phys/
   data rac (1,1:NLUse) &
-       / 100._kind_phys, 200._kind_phys, 100._kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys,   0._kind_phys,   0._kind_phys, 300._kind_phys, 150._kind_phys, 200._kind_phys/
+       / 100._kind_phys, 200._kind_phys, 100._kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys, &
+           0._kind_phys,   0._kind_phys, 300._kind_phys, 150._kind_phys, 200._kind_phys/
   data rgss(1,1:NLUse) &
-       / 400._kind_phys, 150._kind_phys, 350._kind_phys, 500._kind_phys, 500._kind_phys, 100._kind_phys,   0._kind_phys,1000._kind_phys,  0._kind_phys, 220._kind_phys, 400._kind_phys/
+       / 400._kind_phys, 150._kind_phys, 350._kind_phys, 500._kind_phys, 500._kind_phys, 100._kind_phys, &
+           0._kind_phys,1000._kind_phys,  0._kind_phys, 220._kind_phys, 400._kind_phys/
   data rgso(1,1:NLUse) &
-       / 300._kind_phys, 150._kind_phys, 200._kind_phys, 200._kind_phys, 200._kind_phys, 300._kind_phys,2000._kind_phys, 400._kind_phys,1000._kind_phys, 180._kind_phys, 200._kind_phys/
+       / 300._kind_phys, 150._kind_phys, 200._kind_phys, 200._kind_phys, 200._kind_phys, 300._kind_phys, &
+        2000._kind_phys, 400._kind_phys,1000._kind_phys, 180._kind_phys, 200._kind_phys/
   data rcls(1,1:NLUse) &
-       /1.e36_kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys,1.e36_kind_phys,1.e36_kind_phys,2500._kind_phys,2000._kind_phys,4000._kind_phys/
+       /1.e36_kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys,2000._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,2500._kind_phys,2000._kind_phys,4000._kind_phys/
   data rclo(1,1:NLUse) &
-       /1.e36_kind_phys,1000._kind_phys,1000._kind_phys,1000._kind_phys,1000._kind_phys,1000._kind_phys,1.e36_kind_phys,1.e36_kind_phys,1000._kind_phys,1000._kind_phys,1000._kind_phys/
+       /1.e36_kind_phys,1000._kind_phys,1000._kind_phys,1000._kind_phys,1000._kind_phys,1000._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,1000._kind_phys,1000._kind_phys,1000._kind_phys/
 
   data ri  (2,1:NLUse) &
-       /1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys, 250._kind_phys, 500._kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys/
+       /1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys, 250._kind_phys, 500._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys/
   data rlu (2,1:NLUse) &
-       /1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys,4000._kind_phys,8000._kind_phys,1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys/
+       /1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys,4000._kind_phys,8000._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys/
   data rac (2,1:NLUse) &
-       / 100._kind_phys, 150._kind_phys, 100._kind_phys,1500._kind_phys,2000._kind_phys,1700._kind_phys,   0._kind_phys,   0._kind_phys, 200._kind_phys, 120._kind_phys, 140._kind_phys/
+       / 100._kind_phys, 150._kind_phys, 100._kind_phys,1500._kind_phys,2000._kind_phys,1700._kind_phys, &
+           0._kind_phys,   0._kind_phys, 200._kind_phys, 120._kind_phys, 140._kind_phys/
   data rgss(2,1:NLUse) &
-       / 400._kind_phys, 200._kind_phys, 350._kind_phys, 500._kind_phys, 500._kind_phys, 100._kind_phys,   0._kind_phys,1000._kind_phys,   0._kind_phys, 300._kind_phys, 400._kind_phys/
+       / 400._kind_phys, 200._kind_phys, 350._kind_phys, 500._kind_phys, 500._kind_phys, 100._kind_phys, &
+           0._kind_phys,1000._kind_phys,   0._kind_phys, 300._kind_phys, 400._kind_phys/
   data rgso(2,1:NLUse) &
-       / 300._kind_phys, 150._kind_phys, 200._kind_phys, 200._kind_phys, 200._kind_phys, 300._kind_phys,2000._kind_phys, 400._kind_phys, 800._kind_phys, 180._kind_phys, 200._kind_phys/
+       / 300._kind_phys, 150._kind_phys, 200._kind_phys, 200._kind_phys, 200._kind_phys, 300._kind_phys, &
+        2000._kind_phys, 400._kind_phys, 800._kind_phys, 180._kind_phys, 200._kind_phys/
   data rcls(2,1:NLUse) &
-       /1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys,2000._kind_phys,4000._kind_phys,1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys/
+       /1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys,2000._kind_phys,4000._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys/
   data rclo(2,1:NLUse) &
-       /1.e36_kind_phys, 400._kind_phys, 400._kind_phys, 400._kind_phys,1000._kind_phys, 600._kind_phys,1.e36_kind_phys,1.e36_kind_phys, 400._kind_phys, 400._kind_phys, 400._kind_phys/
+       /1.e36_kind_phys, 400._kind_phys, 400._kind_phys, 400._kind_phys,1000._kind_phys, 600._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys, 400._kind_phys, 400._kind_phys, 400._kind_phys/
 
   data ri  (3,1:NLUse) &
-       /1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys, 250._kind_phys, 500._kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys/
+       /1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys, 250._kind_phys, 500._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys/
   data rlu (3,1:NLUse) &
-       /1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,4000._kind_phys,8000._kind_phys,1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys/
+       /1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,4000._kind_phys,8000._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys/
   data rac (3,1:NLUse) &
-       / 100._kind_phys,  10._kind_phys, 100._kind_phys,1000._kind_phys,2000._kind_phys,1500._kind_phys,   0._kind_phys,   0._kind_phys, 100._kind_phys, 50._kind_phys, 120._kind_phys/
+       / 100._kind_phys,  10._kind_phys, 100._kind_phys,1000._kind_phys,2000._kind_phys,1500._kind_phys, &
+           0._kind_phys,   0._kind_phys, 100._kind_phys, 50._kind_phys, 120._kind_phys/
   data rgss(3,1:NLUse) &
-       / 400._kind_phys, 150._kind_phys, 350._kind_phys, 500._kind_phys, 500._kind_phys, 200._kind_phys,   0._kind_phys,1000._kind_phys,   0._kind_phys, 200._kind_phys, 400._kind_phys/
+       / 400._kind_phys, 150._kind_phys, 350._kind_phys, 500._kind_phys, 500._kind_phys, 200._kind_phys, &
+           0._kind_phys,1000._kind_phys,   0._kind_phys, 200._kind_phys, 400._kind_phys/
   data rgso(3,1:NLUse) &
-       / 300._kind_phys, 150._kind_phys, 200._kind_phys, 200._kind_phys, 200._kind_phys, 300._kind_phys,2000._kind_phys, 400._kind_phys,1000._kind_phys, 180._kind_phys, 200._kind_phys/
+       / 300._kind_phys, 150._kind_phys, 200._kind_phys, 200._kind_phys, 200._kind_phys, 300._kind_phys, &
+        2000._kind_phys, 400._kind_phys,1000._kind_phys, 180._kind_phys, 200._kind_phys/
   data rcls(3,1:NLUse) &
-       /1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,3000._kind_phys,6000._kind_phys,1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys/
+       /1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,3000._kind_phys,6000._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys/
   data rclo(3,1:NLUse) &
-       /1.e36_kind_phys,1000._kind_phys, 400._kind_phys, 400._kind_phys,1000._kind_phys, 600._kind_phys,1.e36_kind_phys,1.e36_kind_phys, 800._kind_phys, 600._kind_phys, 600._kind_phys/
+       /1.e36_kind_phys,1000._kind_phys, 400._kind_phys, 400._kind_phys,1000._kind_phys, 600._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys, 800._kind_phys, 600._kind_phys, 600._kind_phys/
 
   data ri  (4,1:NLUse) &
-       /1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys, 400._kind_phys, 800._kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys/
+       /1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys, 400._kind_phys, 800._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys/
   data rlu (4,1:NLUse) &
-       /1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,6000._kind_phys,9000._kind_phys,1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys/
+       /1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,6000._kind_phys,9000._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,9000._kind_phys,9000._kind_phys/
   data rac (4,1:NLUse) &
-       / 100._kind_phys,  10._kind_phys,  10._kind_phys,1000._kind_phys,2000._kind_phys,1500._kind_phys,   0._kind_phys,   0._kind_phys,  50._kind_phys,  10._kind_phys,  50._kind_phys/
+       / 100._kind_phys,  10._kind_phys,  10._kind_phys,1000._kind_phys,2000._kind_phys,1500._kind_phys, &
+           0._kind_phys,   0._kind_phys,  50._kind_phys,  10._kind_phys,  50._kind_phys/
   data rgss(4,1:NLUse) &
-       / 100._kind_phys, 100._kind_phys, 100._kind_phys, 100._kind_phys, 100._kind_phys, 100._kind_phys,   0._kind_phys,1000._kind_phys, 100._kind_phys, 100._kind_phys,  50._kind_phys/
+       / 100._kind_phys, 100._kind_phys, 100._kind_phys, 100._kind_phys, 100._kind_phys, 100._kind_phys, &
+           0._kind_phys,1000._kind_phys, 100._kind_phys, 100._kind_phys,  50._kind_phys/
   data rgso(4,1:NLUse) &
-       / 600._kind_phys,3500._kind_phys,3500._kind_phys,3500._kind_phys,3500._kind_phys,3500._kind_phys,2000._kind_phys, 400._kind_phys,3500._kind_phys,3500._kind_phys,3500._kind_phys/
+       / 600._kind_phys,3500._kind_phys,3500._kind_phys,3500._kind_phys,3500._kind_phys,3500._kind_phys, &
+        2000._kind_phys, 400._kind_phys,3500._kind_phys,3500._kind_phys,3500._kind_phys/
   data rcls(4,1:NLUse) &
-       /1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys, 200._kind_phys, 400._kind_phys,1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,1.e36_kind_phys,9000._kind_phys/
+       /1.e36_kind_phys,1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys, 200._kind_phys, 400._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,9000._kind_phys,1.e36_kind_phys,9000._kind_phys/
   data rclo(4,1:NLUse) &
-       /1.e36_kind_phys,1000._kind_phys,1000._kind_phys, 400._kind_phys,1500._kind_phys, 600._kind_phys,1.e36_kind_phys,1.e36_kind_phys, 800._kind_phys,1000._kind_phys, 800._kind_phys/
+       /1.e36_kind_phys,1000._kind_phys,1000._kind_phys, 400._kind_phys,1500._kind_phys, 600._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys, 800._kind_phys,1000._kind_phys, 800._kind_phys/
 
   data ri  (5,1:NLUse) &
-       /1.e36_kind_phys, 120._kind_phys, 240._kind_phys, 140._kind_phys, 250._kind_phys, 190._kind_phys,1.e36_kind_phys,1.e36_kind_phys, 160._kind_phys, 200._kind_phys, 300._kind_phys/
+       /1.e36_kind_phys, 120._kind_phys, 240._kind_phys, 140._kind_phys, 250._kind_phys, 190._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys, 160._kind_phys, 200._kind_phys, 300._kind_phys/
   data rlu (5,1:NLUse) &
-       /1.e36_kind_phys,4000._kind_phys,4000._kind_phys,4000._kind_phys,2000._kind_phys,3000._kind_phys,1.e36_kind_phys,1.e36_kind_phys,4000._kind_phys,4000._kind_phys,8000._kind_phys/
+       /1.e36_kind_phys,4000._kind_phys,4000._kind_phys,4000._kind_phys,2000._kind_phys,3000._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,4000._kind_phys,4000._kind_phys,8000._kind_phys/
   data rac (5,1:NLUse) &
-       / 100._kind_phys,  50._kind_phys,  80._kind_phys,1200._kind_phys,2000._kind_phys,1500._kind_phys,   0._kind_phys,   0._kind_phys, 200._kind_phys, 60._kind_phys, 120._kind_phys/
+       / 100._kind_phys,  50._kind_phys,  80._kind_phys,1200._kind_phys,2000._kind_phys,1500._kind_phys, &
+           0._kind_phys,   0._kind_phys, 200._kind_phys, 60._kind_phys, 120._kind_phys/
   data rgss(5,1:NLUse) &
-       / 500._kind_phys, 150._kind_phys, 350._kind_phys, 500._kind_phys, 500._kind_phys, 200._kind_phys,   0._kind_phys,1000._kind_phys,   0._kind_phys, 250._kind_phys, 400._kind_phys/
+       / 500._kind_phys, 150._kind_phys, 350._kind_phys, 500._kind_phys, 500._kind_phys, 200._kind_phys, &
+           0._kind_phys,1000._kind_phys,   0._kind_phys, 250._kind_phys, 400._kind_phys/
   data rgso(5,1:NLUse) &
-       / 300._kind_phys, 150._kind_phys, 200._kind_phys, 200._kind_phys, 200._kind_phys, 300._kind_phys,2000._kind_phys, 400._kind_phys,1000._kind_phys, 180._kind_phys, 200._kind_phys/
+       / 300._kind_phys, 150._kind_phys, 200._kind_phys, 200._kind_phys, 200._kind_phys, 300._kind_phys, &
+        2000._kind_phys, 400._kind_phys,1000._kind_phys, 180._kind_phys, 200._kind_phys/
   data rcls(5,1:NLUse) &
-       /1.e36_kind_phys,4000._kind_phys,4000._kind_phys,4000._kind_phys,2000._kind_phys,3000._kind_phys,1.e36_kind_phys,1.e36_kind_phys,4000._kind_phys,4000._kind_phys,8000._kind_phys/
+       /1.e36_kind_phys,4000._kind_phys,4000._kind_phys,4000._kind_phys,2000._kind_phys,3000._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys,4000._kind_phys,4000._kind_phys,8000._kind_phys/
   data rclo(5,1:NLUse) &
-       /1.e36_kind_phys,1000._kind_phys, 500._kind_phys, 500._kind_phys,1500._kind_phys, 700._kind_phys,1.e36_kind_phys,1.e36_kind_phys, 600._kind_phys, 800._kind_phys, 800._kind_phys/
+       /1.e36_kind_phys,1000._kind_phys, 500._kind_phys, 500._kind_phys,1500._kind_phys, 700._kind_phys, &
+        1.e36_kind_phys,1.e36_kind_phys, 600._kind_phys, 800._kind_phys, 800._kind_phys/
 
   !---------------------------------------------------------------------------
   !         ... roughness length
@@ -137,15 +172,20 @@ module gas_drydep_ccpp
   real(kind_phys), dimension(NSeas,NLUse) :: z0
 
   data z0  (1,1:NLUse) &
-       /1.000_kind_phys,0.250_kind_phys,0.050_kind_phys,1.000_kind_phys,1.000_kind_phys,1.000_kind_phys,0.0006_kind_phys,0.002_kind_phys,0.150_kind_phys,0.100_kind_phys,0.100_kind_phys/
+       /1.000_kind_phys,0.250_kind_phys,0.050_kind_phys,1.000_kind_phys,1.000_kind_phys,1.000_kind_phys, &
+        0.0006_kind_phys,0.002_kind_phys,0.150_kind_phys,0.100_kind_phys,0.100_kind_phys/
   data z0  (2,1:NLUse) &
-       /1.000_kind_phys,0.100_kind_phys,0.050_kind_phys,1.000_kind_phys,1.000_kind_phys,1.000_kind_phys,0.0006_kind_phys,0.002_kind_phys,0.100_kind_phys,0.080_kind_phys,0.080_kind_phys/
+       /1.000_kind_phys,0.100_kind_phys,0.050_kind_phys,1.000_kind_phys,1.000_kind_phys,1.000_kind_phys, &
+        0.0006_kind_phys,0.002_kind_phys,0.100_kind_phys,0.080_kind_phys,0.080_kind_phys/
   data z0  (3,1:NLUse) &
-       /1.000_kind_phys,0.005_kind_phys,0.050_kind_phys,1.000_kind_phys,1.000_kind_phys,1.000_kind_phys,0.0006_kind_phys,0.002_kind_phys,0.100_kind_phys,0.020_kind_phys,0.060_kind_phys/
+       /1.000_kind_phys,0.005_kind_phys,0.050_kind_phys,1.000_kind_phys,1.000_kind_phys,1.000_kind_phys, &
+        0.0006_kind_phys,0.002_kind_phys,0.100_kind_phys,0.020_kind_phys,0.060_kind_phys/
   data z0  (4,1:NLUse) &
-       /1.000_kind_phys,0.001_kind_phys,0.001_kind_phys,1.000_kind_phys,1.000_kind_phys,1.000_kind_phys,0.0006_kind_phys,0.002_kind_phys,0.001_kind_phys,0.001_kind_phys,0.040_kind_phys/
+       /1.000_kind_phys,0.001_kind_phys,0.001_kind_phys,1.000_kind_phys,1.000_kind_phys,1.000_kind_phys, &
+        0.0006_kind_phys,0.002_kind_phys,0.001_kind_phys,0.001_kind_phys,0.040_kind_phys/
   data z0  (5,1:NLUse) &
-       /1.000_kind_phys,0.030_kind_phys,0.020_kind_phys,1.000_kind_phys,1.000_kind_phys,1.000_kind_phys,0.0006_kind_phys,0.002_kind_phys,0.010_kind_phys,0.030_kind_phys,0.060_kind_phys/
+       /1.000_kind_phys,0.030_kind_phys,0.020_kind_phys,1.000_kind_phys,1.000_kind_phys,1.000_kind_phys, &
+        0.0006_kind_phys,0.002_kind_phys,0.010_kind_phys,0.030_kind_phys,0.060_kind_phys/
 
   real(kind_phys), parameter :: small_value = 1.e-36_kind_phys
 
@@ -245,11 +285,11 @@ contains
     ! Apply minimum resistance floors to the Wesely lookup tables
     where( rgss < 1._kind_phys )
        rgss = 1._kind_phys
-    endwhere
+    end where
 
     where( rac < small_value)
        rac = small_value
-    endwhere
+    end where
 
     ! Initialize the portable core with the active dry-deposited species list
     ! (1:nddvels) as its internal species dimension and the bottom layer of the atmosphere:
@@ -411,9 +451,9 @@ contains
           dk1s(:) = e298*exp( dhr*wrk(:) )
           where( heff(:ncol,m) /= 0._kind_phys )
              heff(:ncol,m) = heff(:ncol,m)*(1._kind_phys + dk1s(:)*ph_inv)
-          elsewhere
+          else where
              heff(:ncol,m) = dk1s(:)*ph_inv
-          endwhere
+          end where
        end if
        !--- For coefficients that are non-zero AND CO2 or NH3 handle things this way ---
        if( dheff(5,l) /= 0._kind_phys ) then

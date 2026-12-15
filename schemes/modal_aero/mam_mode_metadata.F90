@@ -67,7 +67,7 @@
 ! The "rename" (mode merging) scheme computes how much to transfer at each timestep.
 ! resolve_renamexf_pairs builds the tables during initialization.
 !
-! Each ipair identifies a directed transfer 
+! Each ipair identifies a directed transfer
 ! from modefrm_renamexf_arr(ipair)
 ! to   modetoo_renamexf_arr(ipair):
 !   ipair    source -> destination     igrow_shrink    strat_only
@@ -75,7 +75,7 @@
 !     2      accum  -> coarse               +1          true
 !     3      coarse -> accum                -1          true
 ! Here +1 selects growing-particle renaming; -1 selects shrinking-particle
-! renaming. 
+! renaming.
 !  * strat_only restricts renaming to levels above troplev.
 !
 ! Pair 1 is built when both aitken and accum modes exist; otherwise there
@@ -103,9 +103,9 @@
 !
 ! The ixferable_a/c_renamexf_arr(l,ipair) flags instead use the original
 ! source-mode MASS-species slot l, as in lmassptr_amode_arr(l,mfrm):
-! 1 means a destination partner exists; 0 means it does not. 
-! There is no number entry in these flags. 
-! Rename uses them to calculate transferable dry volume when only 
+! 1 means a destination partner exists; 0 means it does not.
+! There is no number entry in these flags.
+! Rename uses them to calculate transferable dry volume when only
 ! some source species can transfer.
 ! ixferable_all_renamexf_arr(ipair)=1 means all source species have partners.
 ! Pair 1 requires this. Missing partners are fatal at initialization.
@@ -288,11 +288,16 @@ contains
 
       ! Mode type pointers
       select case (trim(mode_type))
-      case ('accum');          modeptr_accum_val   = m
-      case ('aitken');         modeptr_aitken_val  = m
-      case ('coarse');         modeptr_coarse_val  = m
-      case ('primary_carbon'); modeptr_pcarbon_val = m
-      case ('coarse_strat');   modeptr_stracoar_val = m
+      case ('accum')
+        modeptr_accum_val   = m
+      case ('aitken')
+        modeptr_aitken_val  = m
+      case ('coarse')
+        modeptr_coarse_val  = m
+      case ('primary_carbon')
+        modeptr_pcarbon_val = m
+      case ('coarse_strat')
+        modeptr_stracoar_val = m
       end select
 
       ! Mode geometry from physprop
@@ -482,24 +487,34 @@ contains
       itmpa = ipair_select(ipair)
       select case (itmpa)
       case (2001)   ! aitken -> accum
-        mfrm = modeptr_aitken_val;   mtoo = modeptr_accum_val
-        igrow_shrink_renamexf_arr(ipair) =  1; ixferable_all_needed(ipair) = 1
+        mfrm = modeptr_aitken_val
+        mtoo = modeptr_accum_val
+        igrow_shrink_renamexf_arr(ipair) =  1
+        ixferable_all_needed(ipair) = 1
         strat_only_renamexf_arr(ipair)   = .false.
       case (1003)   ! accum -> coarse
-        mfrm = modeptr_accum_val;    mtoo = modeptr_coarse_val
-        igrow_shrink_renamexf_arr(ipair) =  1; ixferable_all_needed(ipair) = 0
+        mfrm = modeptr_accum_val
+        mtoo = modeptr_coarse_val
+        igrow_shrink_renamexf_arr(ipair) =  1
+        ixferable_all_needed(ipair) = 0
         strat_only_renamexf_arr(ipair)   = .true.
       case (1005)   ! accum -> stratospheric coarse
-        mfrm = modeptr_accum_val;    mtoo = modeptr_stracoar_val
-        igrow_shrink_renamexf_arr(ipair) =  1; ixferable_all_needed(ipair) = 0
+        mfrm = modeptr_accum_val
+        mtoo = modeptr_stracoar_val
+        igrow_shrink_renamexf_arr(ipair) =  1
+        ixferable_all_needed(ipair) = 0
         strat_only_renamexf_arr(ipair)   = .true.
       case (3001)   ! coarse -> accum
-        mfrm = modeptr_coarse_val;   mtoo = modeptr_accum_val
-        igrow_shrink_renamexf_arr(ipair) = -1; ixferable_all_needed(ipair) = 0
+        mfrm = modeptr_coarse_val
+        mtoo = modeptr_accum_val
+        igrow_shrink_renamexf_arr(ipair) = -1
+        ixferable_all_needed(ipair) = 0
         strat_only_renamexf_arr(ipair)   = .true.
       case (5001)   ! stratospheric coarse -> accum
-        mfrm = modeptr_stracoar_val; mtoo = modeptr_accum_val
-        igrow_shrink_renamexf_arr(ipair) = -1; ixferable_all_needed(ipair) = 0
+        mfrm = modeptr_stracoar_val
+        mtoo = modeptr_accum_val
+        igrow_shrink_renamexf_arr(ipair) = -1
+        ixferable_all_needed(ipair) = 0
         strat_only_renamexf_arr(ipair)   = .true.
       case default
         cycle
@@ -529,12 +544,15 @@ contains
         if (iqfrm == 0) cycle    ! bypass aerosol water
         if (iqfrm == -1) then
           ! number species: partner is directly the destination-mode number
-          lsfrma = numptr_amode_arr(mfrm);   lstooa = numptr_amode_arr(mtoo)
-          lsfrmc = numptrcw_amode_arr(mfrm); lstooc = numptrcw_amode_arr(mtoo)
+          lsfrma = numptr_amode_arr(mfrm)
+          lstooa = numptr_amode_arr(mtoo)
+          lsfrmc = numptrcw_amode_arr(mfrm)
+          lstooc = numptrcw_amode_arr(mtoo)
         else
           lsfrma = lmassptr_amode_arr(iqfrm, mfrm)
           lsfrmc = lmassptrcw_amode_arr(iqfrm, mfrm)
-          lstooa = -1; lstooc = -1
+          lstooa = -1
+          lstooc = -1
           ! Match destination species by constituent name with the trailing mode
           ! index stripped, separately for interstitial and cloud-borne names
           ! (spec_type is ambiguous when a mode holds multiple SOA bins).
@@ -695,7 +713,7 @@ contains
       return
     end if
 
-    read(root(ndig+1:nroot), *, iostat=ios) ibin
+    read(root(ndig+1:nroot), *, iostat=ios, iomsg=errmsg) ibin
     if ((ios /= 0) .or. (ibin < 1)) then
       errmsg = 'soa_bin_info: cannot parse SOA bin number from aerosol species ' // &
                trim(aer_name)

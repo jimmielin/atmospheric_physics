@@ -33,7 +33,8 @@ module chem_trop_aerosol_uptake
   real(kind_phys), parameter :: dg = 0.1_kind_phys            ! mole diffusion =0.1 cm2/s (Dentener, 1993)
   real(kind_phys), parameter :: gamma_n2o5 = 0.02_kind_phys         ! JPL19
   real(kind_phys), parameter :: gamma_ho2  = 0.10_kind_phys         ! Gaubert et al., https://doi.org/10.5194/acp-20-14617-2020
-  real(kind_phys), parameter :: gamma_no2  = 8.0e-6_kind_phys       ! Liu et al., Environ.Sci.&Tech, 53, 3517, 2019 doi:10.1021/acs.est.8b06367
+  ! Liu et al., Environ.Sci.&Tech, 53, 3517, 2019 doi:10.1021/acs.est.8b06367
+  real(kind_phys), parameter :: gamma_no2  = 8.0e-6_kind_phys
   real(kind_phys), parameter :: gamma_no3  = 0.002_kind_phys        ! JPL19
   real(kind_phys), parameter :: gamma_glyoxal  = 2.0e-4_kind_phys   !  Washenfelder et al, JGR, 2011
   real(kind_phys), parameter :: gamma_isopnita  = 0.005_kind_phys        ! from Fisher et al., ACP, 2016

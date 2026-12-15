@@ -57,7 +57,7 @@ contains
     integer,          intent(out) :: errflg
 
     character(len=6), parameter :: nc_names(4) = &
-         (/ 'TN2O  ', 'TCH4  ', 'TCFC11', 'TCFC12' /)
+         [ 'TN2O  ', 'TCH4  ', 'TCFC11', 'TCFC12' ]
     integer :: ids(4)
     character(len=*), parameter :: subname = 'chem_ghg_rates_init: '
 
@@ -74,7 +74,7 @@ contains
     cfc12_rxt       = mech%rxt_ndx( 'cfc12_loss' )
     lyman_alpha_rxt = mech%rxt_ndx( 'lyman_alpha' )
 
-    ids = (/ n2o_rxt, ch4_rxt, cfc11_rxt, cfc12_rxt /)
+    ids = [ n2o_rxt, ch4_rxt, cfc11_rxt, cfc12_rxt ]
     if( all( ids < 1 ) ) return
     if( any( ids < 1 ) ) then
       errmsg = subname // 'mechanism "' // trim( mech%name ) // &
@@ -98,7 +98,7 @@ contains
 
     if( len_trim( h2orates ) > 0 .and. trim( h2orates ) /= 'UNSET' .and. &
         lyman_alpha_rxt > 0 ) then
-      call zonal_boundarydata_init( h2orate_data, trim( h2orates ), (/ 'jh2o' /), &
+      call zonal_boundarydata_init( h2orate_data, trim( h2orates ), [ 'jh2o' ], &
            ncol, lat, pi, pref_mid, amIRoot, iulog, errmsg, errflg )
       if( errflg /= 0 ) return
       lyman_alpha = .true.

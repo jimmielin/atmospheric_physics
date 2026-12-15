@@ -71,8 +71,10 @@ contains
       npoa_mode = 0
       do l = 1, nspec_amode_arr(n)
         select case (trim(spec_type_amode_arr(l, n)))
-        case ('s-organic'); nsoa_mode = nsoa_mode + 1
-        case ('p-organic'); npoa_mode = npoa_mode + 1
+        case ('s-organic')
+          nsoa_mode = nsoa_mode + 1
+        case ('p-organic')
+          npoa_mode = npoa_mode + 1
         end select
       end do
       nsoa = max(nsoa, nsoa_mode)
@@ -309,7 +311,8 @@ contains
     real(kind_phys),  intent(in)  :: q(:,:,:)           ! (ncol,pver,num_q) molar mixing ratio
     real(kind_phys),  intent(out) :: dqdt(:,:,:)        ! (ncol,pver,num_q) d(vmr)/dt [s-1]
     logical,          intent(out) :: dotend(:)          ! (num_q) species that receive a tendency
-    real(kind_phys),  intent(out) :: qsrflx_gaexch(:,:) ! (ncol,num_q) column-integrated gas-aerosol exchange (for the _sfgaex1 diagnostic)
+    ! (ncol,num_q) column-integrated gas-aerosol exchange (for the _sfgaex1 diagnostic)
+    real(kind_phys),  intent(out) :: qsrflx_gaexch(:,:)
     character(len=*), intent(out) :: errmsg
     integer,          intent(out) :: errflg
 
