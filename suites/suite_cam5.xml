@@ -239,8 +239,17 @@
     <scheme>cloud_water_paths</scheme>
     <scheme>cloud_water_paths_diagnostics</scheme>
 
-    <!-- Radiation (RRTMGP) -->
+    <!-- Run rrtmgp pre-interstitial first to get night column information
+         for aerosol_optics_diagnostics. -->
     <scheme>rrtmgp_pre</scheme>
+
+    <!-- Calculate aerosol optical properties for radiation.
+         This has to be after the cloud fraction parameterization for the
+         relative humidity field to be available. -->
+    <scheme>aerosol_optics</scheme>
+    <scheme>aerosol_optics_diagnostics</scheme>
+
+    <!-- Radiation (RRTMGP) -->
     <scheme>rrtmgp_cloud_optics_setup</scheme>
     <scheme>tropopause_find</scheme>
     <scheme>rrtmgp_variables</scheme>
@@ -297,6 +306,9 @@
     <!-- Calculate surface variables -->
     <!-- This must be done at the end
          of the "before_coupler" group. -->
+    <!-- Map the PUMAS surface snowfall rate to the stratiform snow + cloud
+         ice flux name consumed by surface coupling (identical for PUMAS). -->
+    <scheme>pumas_surface_coupling_compat</scheme>
     <scheme>calc_dry_air_ideal_gas_density</scheme>
     <scheme>set_surface_coupling_vars</scheme>
 
