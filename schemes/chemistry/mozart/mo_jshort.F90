@@ -471,7 +471,7 @@
 
       subroutine xs_init( xs_coef_file, mpicom, mpi_root_id, errmsg, errflg )
 !-------------------------------------------------------------
-!    	... Loads XS_COEFFS containing the Chebyshev
+!       ... Loads XS_COEFFS containing the Chebyshev
 !           polynomial coeffs necessary to calculate O2 effective
 !           cross-sections
 !-------------------------------------------------------------
@@ -490,8 +490,8 @@
 !-------------------------------------------------------------
 !     ... Local variables
 !-------------------------------------------------------------
-      integer :: unit	! file unit number
-      integer :: istat	! i/o status
+      integer :: unit   ! file unit number
+      integer :: istat  ! i/o status
       integer :: i, j
       integer :: ierr
 
@@ -500,7 +500,7 @@
 
       root_read : if( amIRoot ) then
 !----------------------------------------------------------------------
-!	... open file
+!       ... open file
 !----------------------------------------------------------------------
          open( newunit = unit, &
                file   = trim(xs_coef_file), &
@@ -509,13 +509,13 @@
                iostat = istat )
          if( istat /= 0 ) then
 !----------------------------------------------------------------------
-!	... Open error exit
+!       ... Open error exit
 !----------------------------------------------------------------------
             write(errmsg,*) 'mo_jshort::xs_init: error ',istat,' opening file ',trim(xs_coef_file)
             errflg = 1
          else
 !----------------------------------------------------------------------
-!	... read file
+!       ... read file
 !----------------------------------------------------------------------
             read(unit,901)
             do i = 1,20
@@ -558,7 +558,7 @@
 
       subroutine jno_init
 !-------------------------------------------------------------
-!    	... Initialization for no photolysis
+!       ... Initialization for no photolysis
 !-------------------------------------------------------------
 
       implicit none
@@ -569,8 +569,8 @@
       real(r8), dimension(24) :: a, b, c
 
 !------------------------------------------------------------------------------
-!   	... 6 sub-intervals for O2 5-0 at 265K,
-!	    2 sub-sub-intervals for NO 0-0 at 250K
+!       ... 6 sub-intervals for O2 5-0 at 265K,
+!           2 sub-sub-intervals for NO 0-0 at 250K
 !------------------------------------------------------------------------------
       a(:) = (/    0._r8,       0._r8,       0._r8,       0._r8, &
                    5.12e-02_r8, 5.68e-03_r8, 1.32e-18_r8, 4.41e-17_r8, &
@@ -580,8 +580,8 @@
                    4.50e-02_r8, 5.00e-03_r8, 4.67e-19_r8, 4.35e-17_r8 /)
 
 !------------------------------------------------------------------------------
-!   	... sub-intervals for o2 9-0 band,
-!	    2 sub-sub-intervals for no 1-0 at 250 k
+!       ... sub-intervals for o2 9-0 band,
+!           2 sub-sub-intervals for no 1-0 at 250 k
 !------------------------------------------------------------------------------
       b(:) = (/        0._r8,       0._r8,       0._r8,       0._r8, &
                        0._r8,       0._r8,       0._r8,       0._r8, &
@@ -591,8 +591,8 @@
                  3.48e-02_r8, 3.86e-03_r8, 2.21e-18_r8, 6.00e-17_r8 /)
 
 !------------------------------------------------------------------------------
-! 	... sub-intervals for o2 10-0 band,
-!	    2 sub-sub-intervals for no 1-0 at 250 k
+!       ... sub-intervals for o2 10-0 band,
+!           2 sub-sub-intervals for no 1-0 at 250 k
 !------------------------------------------------------------------------------
       c(:) = (/  4.50e-02_r8, 5.00e-03_r8, 1.80e-18_r8, 1.40e-16_r8, &
                  1.80e-01_r8, 2.00e-02_r8, 1.50e-18_r8, 1.52e-16_r8, &
@@ -618,7 +618,7 @@
 
       subroutine jshort_timestep_init( nbins_in, wl_edges )
 !---------------------------------------------------------------
-!	... set etfphot if required
+!       ... set etfphot if required
 !---------------------------------------------------------------
 
       use mo_util,               only : rebin
@@ -654,11 +654,11 @@
 !                                                                              !
 !==============================================================================!
 !   Input:                                                                     !
-!	n2cc....... N2 concentration, molecule cm-3			       !
-!       o2cc....... O2 concentration, molecule cm-3			       !
-!	o3cc....... O3 concentration, molecule cm-3			       !
-!	nocc....... NO concentration, molecule cm-3			       !
-!	n2cc....... N2 concentration, molecule cm-3			       !
+!       n2cc....... N2 concentration, molecule cm-3                            !
+!       o2cc....... O2 concentration, molecule cm-3                            !
+!       o3cc....... O3 concentration, molecule cm-3                            !
+!       nocc....... NO concentration, molecule cm-3                            !
+!       n2cc....... N2 concentration, molecule cm-3                            !
 !     zen........ zenith angle, units = degrees                                !
 !     tlev....... Temperature Profile (K)                                      !
 !     zkm ....... Altitude, km                                                 !
@@ -674,15 +674,15 @@
 !                                                                              !
 !    1) Call sphers (taken from TUV)                                           !
 !         -> derives dsdh and nid used in slant column routines                !
-!	  -> zenith angle dependent                                            !
+!         -> zenith angle dependent                                            !
 !                                                                              !
 !    2) Call  slant_col (taken from TUV)                                       !
-!		-> derives the slant column for each species                   !
+!               -> derives the slant column for each species                   !
 !                                                                              !
 !    3) Calls get_crs                                                          !
-!		-> read a NetCDF file                                          !
-!		-> returns cross sections*quantum yields for all species that  !
-!		   have absorption below 200nm.                                !
+!               -> read a NetCDF file                                          !
+!               -> returns cross sections*quantum yields for all species that  !
+!                  have absorption below 200nm.                                !
 !                                                                              !
 !    4) Derives transmission and photolysis rates for selective species        !
 !                                                                              !
@@ -691,59 +691,59 @@
 !   Created by Doug Kinnison, 3/14/2002                                        !
 !==============================================================================!
 
-	implicit none
+        implicit none
 
-	integer, parameter :: branch	  = 2       ! two photolysis pathways for JO2
-	real(r8), parameter    :: km2cm	  = 1.e5_r8
+        integer, parameter :: branch      = 2       ! two photolysis pathways for JO2
+        real(r8), parameter    :: km2cm   = 1.e5_r8
 
 !------------------------------------------------------------------------------
 !     ... dummy arguments
 !------------------------------------------------------------------------------
-	integer, intent(in)     :: nlev                 ! model vertical levels
-	real(r8), intent(in)    :: zen	                ! Zenith angle (degrees)
+        integer, intent(in)     :: nlev                 ! model vertical levels
+        real(r8), intent(in)    :: zen                  ! Zenith angle (degrees)
         real(r8), intent(in)    :: n2cc(nlev)           ! Molecular Nitrogen conc (mol/cm^3)
-	real(r8), intent(in)    :: o2cc(nlev)		! Molecular Oxygen conc (mol/cm^3)
-	real(r8), intent(in)    :: o3cc(nlev)		! Ozone concentration (mol/cm^3)
-        real(r8), intent(in)    :: nocc(nlev)		! Nitric Oxide conc (mol/cm^3)
-	real(r8), intent(in)    :: tlev(nlev)		! Temperature profile
-	real(r8), intent(in)    :: zkm(nlev)		! Altitude, km
-	real(r8), intent(out)   :: jo2_sht(nlev,branch) ! JO2, sec-1, <200nm
-	real(r8), intent(out)   :: jno_sht(nlev)        ! JNO, sec-1, SRB
-	real(r8), intent(out)   :: jsht(:,:)	        ! Additional J's
+        real(r8), intent(in)    :: o2cc(nlev)           ! Molecular Oxygen conc (mol/cm^3)
+        real(r8), intent(in)    :: o3cc(nlev)           ! Ozone concentration (mol/cm^3)
+        real(r8), intent(in)    :: nocc(nlev)           ! Nitric Oxide conc (mol/cm^3)
+        real(r8), intent(in)    :: tlev(nlev)           ! Temperature profile
+        real(r8), intent(in)    :: zkm(nlev)            ! Altitude, km
+        real(r8), intent(out)   :: jo2_sht(nlev,branch) ! JO2, sec-1, <200nm
+        real(r8), intent(out)   :: jno_sht(nlev)        ! JNO, sec-1, SRB
+        real(r8), intent(out)   :: jsht(:,:)            ! Additional J's
         character(len=*), intent(out) :: errmsg
         integer, intent(out)          :: errflg
 
 !------------------------------------------------------------------------------
 !     ... local variables
 !------------------------------------------------------------------------------
-	integer :: k 			     ! Altitude index
-	integer :: wn			     ! Wavelength index
-	integer :: astat
-        integer :: nid(0:nlev)	             ! Number of layers crossed by the direct
+        integer :: k                         ! Altitude index
+        integer :: wn                        ! Wavelength index
+        integer :: astat
+        integer :: nid(0:nlev)               ! Number of layers crossed by the direct
                                              ! beam when travelling from the top of the
-			                     ! atmosphere to layer i; NID(i), i = 0..NZ-1
+                                             ! atmosphere to layer i; NID(i), i = 0..NZ-1
         real(r8) :: hfactor
-	real(r8) :: dsdh(0:nlev,nlev)        ! Slant path of direct beam through each
+        real(r8) :: dsdh(0:nlev,nlev)        ! Slant path of direct beam through each
                                              ! layer crossed  when travelling from the top of
-				             ! the atmosphere to layer i; DSDH(i,j), i = 0.
-					     ! NZ-1, j = 1..NZ-1   (see sphers.f)
+                                             ! the atmosphere to layer i; DSDH(i,j), i = 0.
+                                             ! NZ-1, j = 1..NZ-1   (see sphers.f)
         real(r8), allocatable :: fnorm(:,:)      ! Normalized ETF
-	real(r8), allocatable :: trans_o2(:,:)   ! Transmission o2 (total)
+        real(r8), allocatable :: trans_o2(:,:)   ! Transmission o2 (total)
         real(r8), allocatable :: trans_o3(:,:)   ! Transmission, ozone
-	real(r8), allocatable :: wrk(:)	     ! wrk array
-	real(r8) :: jo2_lya(nlev)	     ! Total photolytic rate constant for Ly alpha
-	real(r8) :: jo2_srb(nlev)	     ! Total JO2  for SRB
-	real(r8) :: jo2_src(nlev)            ! Total JO2 for SRC
-	real(r8) :: delz(nlev)               ! layer thickness (cm)
-	real(r8) :: o2scol(nlev)             ! O2 Slant Column
-        real(r8) :: o3scol(nlev)	     ! O3 Slant Column
-        real(r8) :: noscol(nlev)	     ! NO Slant Column
-        real(r8) :: rmla(nlev)		     ! Transmission, Lyman Alpha (other species)
-	real(r8) :: ro2la(nlev)		     ! Transmission, Lyman Alpha (for JO2)
-	real(r8) :: tlevmin(nlev)
-	real(r8) :: abs_col(nlev)
+        real(r8), allocatable :: wrk(:)      ! wrk array
+        real(r8) :: jo2_lya(nlev)            ! Total photolytic rate constant for Ly alpha
+        real(r8) :: jo2_srb(nlev)            ! Total JO2  for SRB
+        real(r8) :: jo2_src(nlev)            ! Total JO2 for SRC
+        real(r8) :: delz(nlev)               ! layer thickness (cm)
+        real(r8) :: o2scol(nlev)             ! O2 Slant Column
+        real(r8) :: o3scol(nlev)             ! O3 Slant Column
+        real(r8) :: noscol(nlev)             ! NO Slant Column
+        real(r8) :: rmla(nlev)               ! Transmission, Lyman Alpha (other species)
+        real(r8) :: ro2la(nlev)              ! Transmission, Lyman Alpha (for JO2)
+        real(r8) :: tlevmin(nlev)
+        real(r8) :: abs_col(nlev)
         real(r8) :: tsrb(nlev,nsrbtuv)       ! Transmission in the SRB
-	real(r8) :: xs_o2srb(nlev,nsrbtuv)   ! Cross section * QY for O2 in SRB
+        real(r8) :: xs_o2srb(nlev,nsrbtuv)   ! Cross section * QY for O2 in SRB
 
         errmsg = ''
         errflg = 0
@@ -795,7 +795,7 @@
 !------------------------------------------------------------------------------
       do wn = 1,nw
          abs_col(:)     = min( (xs_o3a(wn) + xs_o3b(wn))*o3scol(:),100._r8 )
-	 trans_o3(:,wn) = exp( -abs_col(:) )
+         trans_o3(:,wn) = exp( -abs_col(:) )
       end do
 
 !------------------------------------------------------------------------------
@@ -807,7 +807,7 @@
 !------------------------------------------------------------------------------
       do wn = 1,nsrc_tot
          abs_col(:) = min( xs_o2src(wn)*o2scol(:),100._r8 )
-	 trans_o2(:,wn) = exp( -abs_col(:) )
+         trans_o2(:,wn) = exp( -abs_col(:) )
       end do
 
 !------------------------------------------------------------------------------
@@ -893,8 +893,8 @@
 !------------------------------------------------------------------------------
 #ifdef USE_ESSL
       call dgemm( 'N', 'N', nlev, 1, nsrc_tot, &
-		  1._r8, fnorm, nlev, wrk, nw, &
-		  0._r8, jo2_src, nlev )
+                  1._r8, fnorm, nlev, wrk, nw, &
+                  0._r8, jo2_src, nlev )
 #else
       jo2_src(:) = matmul( fnorm(:,1:nsrc_tot),wrk(1:nsrc_tot) )
 #endif
@@ -903,7 +903,7 @@
 !------------------------------------------------------------------------------
       do k = 1,nlev
          wrk(1:nsrb_tot) = xs_o2srb(k,1:nsrb_tot)*wlintv(nsrc_tot+1:nsrc_tot+nsrb_tot)
-	 jo2_srb(k)      = dot_product( fnorm(k,nsrc_tot+1:nsrc_tot+nsrb_tot),wrk(1:nsrb_tot) )
+         jo2_srb(k)      = dot_product( fnorm(k,nsrc_tot+1:nsrc_tot+nsrb_tot),wrk(1:nsrb_tot) )
       end do
 
 !------------------------------------------------------------------------------
@@ -931,8 +931,8 @@
 !------------------------------------------------------------------------------
 #if defined USE_ESSL
       call dgemm( 'N', 'N', nlev, nj, nw, &
- 	          1._r8, fnorm, nlev, xs_wl, nw, &
- 	          0._r8, jsht, nlev )
+                  1._r8, fnorm, nlev, xs_wl, nw, &
+                  0._r8, jsht, nlev )
 #else
       jsht(:,:) = matmul( fnorm,xs_wl )
 #endif
@@ -975,8 +975,8 @@
 !------------------------------------------------------------------------------
       integer, intent(in)  :: nlev              ! number model vertical levels
       integer, intent(out) :: nid(0:nlev)       ! see above
-      real(r8), intent (in) :: zenith_angle		! zenith_angle
-      real(r8), intent (in) :: z(nlev)		! geometric altitude (km)
+      real(r8), intent (in) :: zenith_angle             ! zenith_angle
+      real(r8), intent (in) :: z(nlev)          ! geometric altitude (km)
       real(r8), intent (out) :: dsdh(0:nlev,nlev)   ! see above
 
 
@@ -1050,9 +1050,9 @@
            if( zenith_angle > 90._r8 ) then
               do j = 1,nlayer
                  if( rpsinz < (zd(j-1) + re) .and.  rpsinz >= (zd(j) + re) ) then
-		    id = j
-		    exit
-		 end if
+                    id = j
+                    exit
+                 end if
               end do
            end if
 
@@ -1112,10 +1112,10 @@
 !------------------------------------------------------------------------------
       integer, intent(in) :: nlev
       integer, intent(in) :: nid(0:nlev)                ! see above
-      real(r8), intent(in)    :: delz(nlev)	        ! layer thickness (cm)
-      real(r8), intent(in)    :: dsdh(0:nlev,nlev)	! see above
+      real(r8), intent(in)    :: delz(nlev)             ! layer thickness (cm)
+      real(r8), intent(in)    :: dsdh(0:nlev,nlev)      ! see above
       real(r8), intent(in)    :: absden(nlev)           ! absorber concentration (molec. cm-3)
-      real(r8), intent(out)   :: scol(nlev)		! absorber Slant Column (molec. cm-2)
+      real(r8), intent(out)   :: scol(nlev)             ! absorber Slant Column (molec. cm-2)
 
 !------------------------------------------------------------------------------
 !       ... Local variables
@@ -1135,11 +1135,11 @@
 !     ... compute column increments (logarithmic integrals)
 !------------------------------------------------------------------------------
       do k = 1,nlev-1
-	if( absden(k) /= 0._r8 .and. absden(k+1) /= 0._r8 ) then
+        if( absden(k) /= 0._r8 .and. absden(k+1) /= 0._r8 ) then
            cz(nlev-k) = (absden(k) - absden(k+1))/log( absden(k)/absden(k+1) ) * delz(k)
-	else
+        else
            cz(nlev-k) = .5_r8*(absden(k) + absden(k+1)) * delz(k)
-	end if
+        end if
       end do
 
 !------------------------------------------------------------------------------
@@ -1152,9 +1152,9 @@
            hscale     = 20.e5_r8
          else
            hscale     = 10.e5_r8
-         endif
+         end if
          cz(nlev-1) = cz(nlev-1) + hscale * absden(1)
-      endif
+      end if
 
 !------------------------------------------------------------------------------
 !       ...  Calculate vertical and slant column from each level:
@@ -1238,22 +1238,22 @@
 !     ... Calculate reduction factors at every altitude
 !------------------------------------------------------------------------------
       do k = 1,nlev
-	 wrk = 0._r8
+         wrk = 0._r8
          do i = 1,2 ! pc Dan Marsh
-	    term = e(i)*o2scol(k)
-	    if( term < 100._r8 ) then
+            term = e(i)*o2scol(k)
+            if( term < 100._r8 ) then
                wrk = wrk + d(i) * exp( -term )
-	    end if
+            end if
          end do
-	 ro2(k) = wrk
-	 wrk = 0._r8
-	 do i = 1,3
-	    term = c(i)*o2scol(k)
-	    if( term < 100._r8 ) then
+         ro2(k) = wrk
+         wrk = 0._r8
+         do i = 1,3
+            term = c(i)*o2scol(k)
+            if( term < 100._r8 ) then
                wrk = wrk + b(i) * exp( -term )
-	    end if
+            end if
          end do
-	 rm(k) = wrk
+         rm(k) = wrk
       end do
 
       end subroutine lymana
@@ -1315,24 +1315,24 @@
       kbot = 0
 
       do k = 1,nlev
-	x  = log( o2col(k) )
-	if( x >= lno2_llimit .and. x <= lno2_ulimit ) then
+        x  = log( o2col(k) )
+        if( x >= lno2_llimit .and. x <= lno2_ulimit ) then
           call effxs( x, tlev(k), xs, errmsg, errflg )
           if( errflg /= 0 ) return
           xscho2(k,:) = xs(:)
-	else if( x < lno2_llimit ) then
-	   ktop1 = k-1
+        else if( x < lno2_llimit ) then
+           ktop1 = k-1
            ktop  = min( ktop1,ktop )
-	else if( x > lno2_ulimit ) then
-	   kbot = k
-	end if
+        else if( x > lno2_ulimit ) then
+           kbot = k
+        end if
       end do
 
       if ( kbot == nlev ) then
          tsrb(:,:) = 0._r8
          xscho2(:,:) = 0._r8
          return
-      endif
+      end if
 !------------------------------------------------------
 !     ... Fill in cross section where X is out of range
 !         by repeating edge table values
@@ -1351,12 +1351,12 @@
                end do
             else
                xscho2(nlev,:) = 2.0e-19_r8
-            endif
+            end if
          else
             do k = 1,kbot
                xscho2(k,:) = 2.0e-19_r8
-            enddo
-         endif
+            end do
+         end if
 
       else
          do k = 1,kbot
@@ -1365,38 +1365,38 @@
          do k = ktop+1,nlev
             xscho2(k,:) = xscho2(ktop,:)
          end do
-      endif
+      end if
 
 !-------------------------------------------------------
 !     ... Calculate incremental optical depths
 !-------------------------------------------------------
       do i = 1,nsrbtuv
         do k = 1,nlev-1
-	   if( nid(nlev-k) /= -1 ) then
+           if( nid(nlev-k) /= -1 ) then
 !-------------------------------------------------------
 !     ... Calculate an optical depth weighted by density
 !-------------------------------------------------------
                num   = xscho2(k+1,i)*o2col(k+1) - xscho2(k,i)*o2col(k)
-	       if( num == 0._r8 ) then
+               if( num == 0._r8 ) then
                   write(iulog,*) 'calc_o2srb : o2col(k:k+1),xscho2(k:k+1,i) = ',o2col(k:k+1),xscho2(k:k+1,i),' @ i,k = ',i,k
-	       end if
+               end if
                term1 = log( xscho2(k+1,i)/xscho2(k,i) )
                term2 = log( o2col(k+1)/o2col(k) )
-	       if( term2 == 0._r8 ) then
+               if( term2 == 0._r8 ) then
                   write(errmsg,*) 'calc_o2srb : o2col(k:k+1),xscho2(k:k+1,i) = ',o2col(k:k+1),xscho2(k:k+1,i),' @ i,k = ',i,k
                   errflg = 1
                   return
-	       end if
+               end if
                den = 1._r8 + log( xscho2(k+1,i)/xscho2(k,i) )/log( o2col(k+1)/o2col(k) )
                dto2 = abs(num/den)
-	       if( dto2  < 100._r8 ) then
+               if( dto2  < 100._r8 ) then
                   dtsrb(k) = exp( -dto2 )
-	       else
+               else
                   dtsrb(k) = 0._r8
-	       end if
+               end if
           else
             dtsrb(k) = 0._r8
-	  end if
+          end if
         end do
 !-----------------------------------------------
 !     ... Calculate Transmission for SRB
@@ -1411,7 +1411,7 @@
            do k = nlev-1,1,-1
               tsrb(k,i) = tsrb(k+1,i)*dtsrb(k)
            end do
-        endif
+        end if
 
       end do
 
@@ -1439,7 +1439,7 @@
       implicit none
 
 !-------------------------------------------------------------
-!	... Dummy arguments
+!       ... Dummy arguments
 !-------------------------------------------------------------
       real(r8), intent(in)  :: x
       real(r8), intent(in)  :: t
@@ -1448,7 +1448,7 @@
       integer, intent(out)          :: errflg
 
 !-------------------------------------------------------------
-!	... Local variables
+!       ... Local variables
 !-------------------------------------------------------------
       real(r8)  :: a(nsrbtuv), b(nsrbtuv)
 
@@ -1469,7 +1469,7 @@
 !-------------------------------------------------------------
 
 !-------------------------------------------------------------
-!	... Dummy arguments
+!       ... Dummy arguments
 !-------------------------------------------------------------
       real(r8), intent(in)  :: x
       real(r8), intent(out) :: a(nsrbtuv), b(nsrbtuv)
@@ -1477,7 +1477,7 @@
       integer, intent(out)          :: errflg
 
 !-------------------------------------------------------------
-!	... Local variables
+!       ... Local variables
 !-------------------------------------------------------------
       integer :: i
 
@@ -1492,7 +1492,7 @@
 
 !-------------------------------------------------------------
 !     ... evaluate at each wavelength
-!	  for a set of 20 Chebyshev coeficients
+!         for a set of 20 Chebyshev coeficients
 !-------------------------------------------------------------
       do i = 1,nsrbtuv
          a(i) = evalchebpoly( ac(:,i), x )
@@ -1580,7 +1580,7 @@
       real(r8), intent(out)   :: jno(nlev)
 
 !------------------------------------------------------------------------------
-!	... Local variables
+!       ... Local variables
 !------------------------------------------------------------------------------
       integer     :: i, iw, lev
       real(r8)    :: jno50
@@ -1589,17 +1589,17 @@
       real(r8)    :: tauo3(nlev,num_ms93tuv)
 
 !------------------------------------------------------------------------------
-!   	... O3 SRB Cross Sections from WMO 1985, interpolated onto MS, 1993 grid
+!       ... O3 SRB Cross Sections from WMO 1985, interpolated onto MS, 1993 grid
 !------------------------------------------------------------------------------
       real(r8), save :: xso3_ms93(num_ms93tuv) = (/ 7.3307600e-19_r8, 6.9660105E-19_r8, 5.9257699E-19_r8, 4.8372219E-19_r8 /)
 
 !------------------------------------------------------------------------------
-!   	... delta wavelength of the MS, 1993 grid
+!       ... delta wavelength of the MS, 1993 grid
 !------------------------------------------------------------------------------
       real(r8), save :: wlintv_ms93(num_ms93tuv) = (/ 1.50_r8, 1.50_r8, 5.6_r8, 2.3_r8 /)
 
 !------------------------------------------------------------------------------
-!   	... O2 SRB Cross Sections for the six ODF regions, MS, 1993
+!       ... O2 SRB Cross Sections for the six ODF regions, MS, 1993
 !------------------------------------------------------------------------------
       real(r8), save :: cs250(6)  = (/ 1.117e-23_r8, 2.447e-23_r8, 7.188e-23_r8, 3.042e-22_r8, 1.748e-21_r8, 1.112e-20_r8 /)
       real(r8), save :: cs290(6)  = (/ 1.350e-22_r8, 2.991e-22_r8, 7.334e-22_r8, 3.074e-21_r8, 1.689e-20_r8, 1.658e-19_r8 /)
@@ -1614,11 +1614,11 @@
       end do
 
 !------------------------------------------------------------------------------
-!   	... Call PJNO Function to derive SR Band JNO contributions
+!       ... Call PJNO Function to derive SR Band JNO contributions
 !         Called in order of wavelength interval (shortest firs)
 !------------------------------------------------------------------------------
       do lev = 1,nlev
-	 jno100   = pjno( 1, cs2100, wtno100, csno100 )
+         jno100   = pjno( 1, cs2100, wtno100, csno100 )
          jno90    = pjno( 2, cs290,  wtno90,  csno90 )
          jno50    = pjno( 4, cs250,  wtno50,  csno50 )
          jno(lev) = jno50 + jno90 + jno100
@@ -1628,19 +1628,19 @@
 
       function pjno( w, cso2, wtno, csno )
 !------------------------------------------------------------------------------
-!   	... uses xsec at center of g subinterval for o2
+!       ... uses xsec at center of g subinterval for o2
 !           uses mean values for no
 !------------------------------------------------------------------------------
        implicit none
 
 !------------------------------------------------------------------------------
-!	... parameters
+!       ... parameters
 !------------------------------------------------------------------------------
       integer, parameter :: ngint = 6
       integer, parameter :: nno = 2
 
 !----------------------------------------------------------------
-!	... Dummy arguments
+!       ... Dummy arguments
 !----------------------------------------------------------------
       integer, intent(in)     :: w
       real(r8),    intent(in) :: cso2(ngint)
@@ -1648,12 +1648,12 @@
       real(r8),    intent(in) :: wtno(ngint,nno)
 
 !----------------------------------------------------------------
-!	... Function declarations
+!       ... Function declarations
 !----------------------------------------------------------------
       real(r8) :: pjno
 
 !----------------------------------------------------------------
-!	... Local variables
+!       ... Local variables
 !----------------------------------------------------------------
       integer  ::  jj, i, k
       real(r8) :: tauno
@@ -1664,25 +1664,25 @@
       real(r8) :: jno1
 
 !----------------------------------------------------------------
-!	... derive the photolysis frequency for no within a given
+!       ... derive the photolysis frequency for no within a given
 !         srb (i.e., 5-0, 9-0, 10-0)
 !----------------------------------------------------------------
       jno = 0._r8
       do k = 1,ngint
-	 tauo2 = o2scol(lev) * cso2(k)
-	 if( tauo2 < 50._r8 ) then
-	    transo2 = exp( -tauo2 )
-	 else
-	    transo2 = 0._r8
-	 end if
+         tauo2 = o2scol(lev) * cso2(k)
+         if( tauo2 < 50._r8 ) then
+            transo2 = exp( -tauo2 )
+         else
+            transo2 = 0._r8
+         end if
          jno1 = 0._r8
          do jj = 1,nno
             tauno = noscol(lev)*csno(k,jj)
-	    if( tauno < 50._r8 ) then
-	       transno = exp( -tauno )
-	    else
-	       transno = 0._r8
-	    end if
+            if( tauno < 50._r8 ) then
+               transno = exp( -tauno )
+            else
+               transno = 0._r8
+            end if
             jno1 = jno1 + csno(k,jj) * wtno(k,jj) * transno
          end do
          jno = jno + jno1*transo2
@@ -1691,7 +1691,7 @@
       pjno = wlintv_ms93(w)*etfphot_ms93(w)*tauo3(lev,w)*jno
 
 !----------------------------------------------------------------
-!	... correct for the predissociation of the deltq 1-0
+!       ... correct for the predissociation of the deltq 1-0
 !         transition in the srb (5-0)
 !----------------------------------------------------------------
       if( w == 4 ) then

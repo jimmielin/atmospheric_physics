@@ -166,14 +166,14 @@ contains
           write(errmsg,*) 'gas_drydep_init: '//trim(drydep_list(ispc))//' is not included in species set'
           errflg = 1
           return
-       endif
+       end if
 
-    enddo
+    end do
 
     crb = (difft/diffm)**(2._kind_phys/3._kind_phys) !.666666_kind_phys
 
     !-------------------------------------------------------------------------------------
-    ! 	... get species indices
+    !   ... get species indices
     !-------------------------------------------------------------------------------------
     xpan_ndx      = get_spc_ndx( 'XPAN' )
     xmpan_ndx     = get_spc_ndx( 'XMPAN' )
@@ -237,8 +237,8 @@ contains
        if (ndx>0) then
           tag_cnt = tag_cnt+1
           cotag_ndx(tag_cnt) = ndx
-       endif
-    enddo
+       end if
+    end do
 
     do i=1,nddvels
        if ( mapping(i) > 0 ) then
@@ -246,8 +246,8 @@ contains
           m = get_spc_ndx( test_name )
           has_dvel(m) = .true.
           map_dvel(m) = i
-       endif
-    enddo
+       end if
+    end do
 
   end subroutine gas_drydep_init
 
@@ -262,7 +262,7 @@ contains
     !-------------------------------------------------------------------------------------
 
     !-------------------------------------------------------------------------------------
-    ! 	... dummy arguments
+    !   ... dummy arguments
     !-------------------------------------------------------------------------------------
 
     real(kind_phys), intent(in)      :: icefrac(:)
@@ -290,7 +290,7 @@ contains
     real(kind_phys), intent(inout)   :: dflx(:,:)            ! deposition flux (/cm^2/s)
 
     !-------------------------------------------------------------------------------------
-    ! 	... local variables
+    !   ... local variables
     !-------------------------------------------------------------------------------------
     real(kind_phys) :: ocnice_dvel(ncol,gas_pcnst)
     real(kind_phys) :: ocnice_dflx(ncol,gas_pcnst)
@@ -304,7 +304,7 @@ contains
 
     where( lndfrac(:ncol) < 0._kind_phys )
        lndfrac(:ncol) = 0._kind_phys
-    endwhere
+    end where
 
     !-------------------------------------------------------------------------------------
     !   ... initialize
@@ -330,23 +330,23 @@ contains
        !-------------------------------------------------------------------------------------
        dvelocity(:ncol,spc_ndx(ispec)) = lnd_dvel(:ncol,ispec)*lndfrac(:ncol) &
                                        + ocnice_dvel(:ncol,spc_ndx(ispec))
-    enddo
+    end do
 
     !-------------------------------------------------------------------------------------
     !        ... special adjustments
     !-------------------------------------------------------------------------------------
     if( mpan_ndx>0 ) then
        dvelocity(:ncol,mpan_ndx) = dvelocity(:ncol,mpan_ndx)/3._kind_phys
-    endif
+    end if
     if( xmpan_ndx>0 ) then
        dvelocity(:ncol,xmpan_ndx) = dvelocity(:ncol,xmpan_ndx)/3._kind_phys
-    endif
+    end if
     if( hcn_ndx>0 ) then
        dvelocity(:ncol,hcn_ndx) = ocnice_dvel(:ncol,hcn_ndx) ! should be zero over land
-    endif
+    end if
     if( ch3cn_ndx>0 ) then
        dvelocity(:ncol,ch3cn_ndx) = ocnice_dvel(:ncol,ch3cn_ndx) ! should be zero over land
-    endif
+    end if
 
     ! HCOOH, use CH3COOH dep.vel
     if( hcooh_ndx > 0 .and. ch3cooh_ndx > 0 ) then
@@ -363,70 +363,70 @@ contains
        !
     if( hcl_ndx>0 ) then
        dvelocity(:ncol,hcl_ndx) = 2.00_kind_phys
-    endif
+    end if
     if( hbr_ndx>0 ) then
        dvelocity(:ncol,hbr_ndx) = 2.00_kind_phys
-    endif
+    end if
     if( hocl_ndx>0 ) then
        dvelocity(:ncol,hocl_ndx) = 1.00_kind_phys
-    endif
+    end if
     if( clono2_ndx>0 ) then
        dvelocity(:ncol,clono2_ndx) = 1.00_kind_phys
-    endif
+    end if
     if( hobr_ndx>0 ) then
        dvelocity(:ncol,hobr_ndx) = 1.60_kind_phys
-    endif
+    end if
     if( br2_ndx>0 ) then
        dvelocity(:ncol,br2_ndx) = 1.00_kind_phys
-    endif
+    end if
     if( brono2_ndx>0 ) then
        dvelocity(:ncol,brono2_ndx) = 0.50_kind_phys
-    endif
+    end if
     if( i2o2_ndx>0 ) then
        dvelocity(:ncol,i2o2_ndx) = 1.00_kind_phys
-    endif
+    end if
     if( i2o3_ndx>0 ) then
        dvelocity(:ncol,i2o3_ndx) = 1.00_kind_phys
-    endif
+    end if
     if( i2o4_ndx>0 ) then
        dvelocity(:ncol,i2o4_ndx) = 1.00_kind_phys
-    endif
+    end if
     if( hi_ndx>0 ) then
        dvelocity(:ncol,hi_ndx) = 1.00_kind_phys
-    endif
+    end if
     if( hoi_ndx>0 ) then
        dvelocity(:ncol,hoi_ndx) = 0.75_kind_phys
-    endif
+    end if
     if( ino2_ndx>0 ) then
        dvelocity(:ncol,ino2_ndx) = 0.75_kind_phys
-    endif
+    end if
     if( iono2_ndx>0 ) then
        dvelocity(:ncol,iono2_ndx) = 0.75_kind_phys
-    endif
+    end if
 !     if( ipart_ndx>0 ) then
 !        dvelocity(:ncol,ipart_ndx) = 1.00_kind_phys
 !     endif
     if( chcl2o2_ndx>0 ) then
        dvelocity(:ncol,chcl2o2_ndx) = 1.00_kind_phys
-    endif
+    end if
     if( cocl2_ndx>0 ) then
        dvelocity(:ncol,cocl2_ndx) = 1.00_kind_phys
-    endif
+    end if
     if( brcl_ndx>0 ) then
        dvelocity(:ncol,brcl_ndx) = 1.00_kind_phys
-    endif
+    end if
     if( ibr_ndx>0 ) then
        dvelocity(:ncol,ibr_ndx) = 1.00_kind_phys
-    endif
+    end if
     if( icl_ndx>0 ) then
        dvelocity(:ncol,icl_ndx) = 1.00_kind_phys
-    endif
+    end if
     if( brno2_ndx>0 ) then
        dvelocity(:ncol,brno2_ndx) = 0.50_kind_phys
-    endif
+    end if
     if( clno2_ndx>0 ) then
        dvelocity(:ncol,clno2_ndx) = 0.50_kind_phys
-    endif
+    end if
 ! ========================================================================
 
     !-------------------------------------------------------------------------------------
@@ -437,18 +437,18 @@ contains
     if( cohc_ndx>0 .and. co_ndx>0 ) then
        dvelocity(:ncol,cohc_ndx) = dvelocity(:ncol,co_ndx)
        dflx(:ncol,cohc_ndx) = dvelocity(:ncol,co_ndx) * term(:ncol) * mmr(:ncol,plev,cohc_ndx)
-    endif
+    end if
     if( come_ndx>0 .and. co_ndx>0 ) then
        dvelocity(:ncol,come_ndx) = dvelocity(:ncol,co_ndx)
        dflx(:ncol,come_ndx) = dvelocity(:ncol,co_ndx) * term(:ncol) * mmr(:ncol,plev,come_ndx)
-    endif
+    end if
 
     if ( co_ndx>0 ) then
        do i=1,tag_cnt
           dvelocity(:ncol,cotag_ndx(i)) = dvelocity(:ncol,co_ndx)
           dflx(:ncol,cotag_ndx(i)) = dvelocity(:ncol,co_ndx) * term(:ncol) * mmr(:ncol,plev,cotag_ndx(i))
-       enddo
-    endif
+       end do
+    end if
 
     do ispec = 1,nddvels
        !-------------------------------------------------------------------------------------
@@ -486,7 +486,7 @@ contains
     !-------------------------------------------------------------------------------------
 
     !-------------------------------------------------------------------------------------
-    ! 	... dummy arguments
+    !   ... dummy arguments
     !-------------------------------------------------------------------------------------
     integer, intent(in)   :: ncol
     real(kind_phys), intent(in)      :: sfc_temp(:)          ! surface temperature (K)
@@ -512,7 +512,7 @@ contains
     real(kind_phys), intent(in), optional      :: icefrc(:)
 
     !-------------------------------------------------------------------------------------
-    ! 	... local variables
+    !   ... local variables
     !-------------------------------------------------------------------------------------
     real(kind_phys), parameter :: scaling_to_cm_per_s = 100._kind_phys
     real(kind_phys), parameter :: rain_threshold      = 1.e-7_kind_phys  ! of the order of 1cm/day expressed in m/s
@@ -600,12 +600,12 @@ contains
       beglt = beglandtype
     else
       beglt = 1
-    endif
+    end if
     if (present( endlandtype)) then
       endlt = endlandtype
     else
       endlt = n_land_type
-    endif
+    end if
 
     !-------------------------------------------------------------------------------------
     ! initialize
@@ -697,7 +697,7 @@ contains
     end do col_loop
 
     !-------------------------------------------------------------------------------------
-    ! 	... form working arrays
+    !   ... form working arrays
     !-------------------------------------------------------------------------------------
     lcl_frc_landuse(:,:) = 0._kind_phys
 
@@ -707,12 +707,12 @@ contains
           ! land type 8 is used for sea ice
           lcl_frc_landuse(i,7) = ocnfrc(i)
           lcl_frc_landuse(i,8) = icefrc(i)
-       enddo
-    endif
+       end do
+    end if
     do lt = 1,n_land_type
        do i=1,ncol
           fr_lnduse(i,lt) = lcl_frc_landuse(i,lt) > 0._kind_phys
-       enddo
+       end do
     end do
 
     !-------------------------------------------------------------------------------------
@@ -892,27 +892,27 @@ contains
              if( fr_lnduse(i,lt) ) then
                 sndx = index_season(i,lt)
                 !-------------------------------------------------------------------------------------
-                ! 	... no effect if sfc_temp < O C
+                !       ... no effect if sfc_temp < O C
                 !-------------------------------------------------------------------------------------
                 if( sfc_temp(i) > tmelt ) then
                    if( has_dew(i) ) then
                       rlux_o3(i,lt)     = 3000._kind_phys*rlu(sndx,lt)/(1000._kind_phys + rlu(sndx,lt))
                       if( o3_ndx > 0 ) then
                          rlux(i,lt,o3_ndx) = rlux_o3(i,lt)
-                      endif
+                      end if
                       if( o3a_ndx > 0 ) then
                          rlux(i,lt,o3a_ndx) = rlux_o3(i,lt)
-                      endif
+                      end if
                    end if
                    if( has_rain(i) ) then
                       ! rlux(i,lt,o3_ndx) = 1./(1.e-3 + (1./(3.*rlu(sndx,lt))))
                       rlux_o3(i,lt)     = 3000._kind_phys*rlu(sndx,lt)/(1000._kind_phys + 3._kind_phys*rlu(sndx,lt))
                       if( o3_ndx > 0 ) then
                          rlux(i,lt,o3_ndx) = rlux_o3(i,lt)
-                      endif
+                      end if
                       if( o3a_ndx > 0 ) then
                          rlux(i,lt,o3a_ndx) = rlux_o3(i,lt)
-                      endif
+                      end if
                    end if
                 end if
 
@@ -1002,10 +1002,10 @@ contains
                    resc(i) = max( 10._kind_phys,resc(i) )
 
                    lnd_frc(i) = lcl_frc_landuse(i,lt)
-                endif
-             enddo
+                end if
+             end do
              !-------------------------------------------------------------------------------------
-             ! 	... compute average deposition velocity
+             !  ... compute average deposition velocity
              !-------------------------------------------------------------------------------------
              select case( solsym(ispec) )
              case( 'SO2' )
@@ -1013,11 +1013,11 @@ contains
                    where( fr_lnduse(:ncol,lt) )
                       ! assume no surface resistance for SO2 over water`
                       wrk(:) = wrk(:) + lnd_frc(:)/(dep_ra(:ncol,lt) + dep_rb(:ncol,lt))
-                   endwhere
+                   end where
                 else
                    where( fr_lnduse(:ncol,lt) )
                       wrk(:) = wrk(:) + lnd_frc(:)/(dep_ra(:ncol,lt) + dep_rb(:ncol,lt) + resc(:))
-                   endwhere
+                   end where
                 end if
 
                 !  JFL - increase in dry deposition of SO2 to improve bias over US/Europe
@@ -1026,11 +1026,11 @@ contains
              case( 'SO4' )
                 where( fr_lnduse(:ncol,lt) )
                    wrk(:) = wrk(:) + lnd_frc(:)/(dep_ra(:ncol,lt) + rds(:,lt))
-                endwhere
+                end where
              case( 'NH4', 'NH4NO3', 'XNH4NO3' )
                 where( fr_lnduse(:ncol,lt) )
                    wrk(:) = wrk(:) + lnd_frc(:)/(dep_ra(:ncol,lt) + 0.5_kind_phys*rds(:,lt))
-                endwhere
+                end where
 
              !-------------------------------------------------------------------------------------
              !  ... special case for Pb (for consistency with offline code)
@@ -1039,11 +1039,11 @@ contains
                 if( lt == 7 ) then
                    where( fr_lnduse(:ncol,lt) )
                       wrk(:) = wrk(:) + lnd_frc(:) * 0.05e-2_kind_phys
-                   endwhere
+                   end where
                 else
                    where( fr_lnduse(:ncol,lt) )
                       wrk(:ncol) = wrk(:ncol) + lnd_frc(:ncol) * 0.2e-2_kind_phys
-                   endwhere
+                   end where
                 end if
 
              !-------------------------------------------------------------------------------------
@@ -1052,7 +1052,7 @@ contains
              case( 'CB1', 'CB2', 'OC1', 'OC2', 'SOAM', 'SOAI', 'SOAT', 'SOAB','SOAX' )
                 where( fr_lnduse(:ncol,lt) )
                    wrk(:ncol) = wrk(:ncol) + lnd_frc(:ncol) * 0.10e-2_kind_phys
-                endwhere
+                end where
 
              !-------------------------------------------------------------------------------------
              ! deposition over ocean for HCN, CH3CN
@@ -1062,12 +1062,12 @@ contains
                 if( lt == 7 ) then ! over ocean only
                    where( fr_lnduse(:ncol,lt) .and. snow(:ncol) < 0.01_kind_phys  )
                       wrk(:ncol) = wrk(:ncol) + lnd_frc(:ncol) * 0.2e-2_kind_phys
-                   endwhere
+                   end where
                 end if
              case default
                 where( fr_lnduse(:ncol,lt) )
                    wrk(:ncol) = wrk(:ncol) + lnd_frc(:ncol)/(dep_ra(:ncol,lt) + dep_rb(:ncol,lt) + resc(:ncol))
-                endwhere
+                end where
              end select
           end do lt_loop
 
@@ -1103,7 +1103,7 @@ contains
              wrk(:ncol) = 1.00e-2_kind_phys
           case( 'BRCL', 'IBR', 'ICL' )  ! WSY: these three newly added also mapped to Br2
              wrk(:ncol) = 1.00e-2_kind_phys
-          case( 'BRNO2', 'CLNO2' )	    ! WSY: these two newly added also mapped to BrONO2
+          case( 'BRNO2', 'CLNO2' )          ! WSY: these two newly added also mapped to BrONO2
              wrk(:ncol) = 0.50e-2_kind_phys    !      this is close to N2O5 dry deposition at high latitudes (Joyce et al 2014) just FYI
           end select
           !
@@ -1120,7 +1120,7 @@ contains
     if ( beglt > 1 ) return
 
     !-------------------------------------------------------------------------------------
-    ! 	... special adjustments
+    !   ... special adjustments
     !-------------------------------------------------------------------------------------
     if( mpan_ndx > 0 ) then
        if( has_dvel(mpan_ndx) ) then
@@ -1201,7 +1201,7 @@ contains
     convert_to_upper = .false.
     if ( present( ignore_case ) ) then
        convert_to_upper = ignore_case
-    endif
+    end if
 
     get_spc_ndx = -1
     do m = 1,gas_pcnst
@@ -1209,7 +1209,7 @@ contains
           match = trim( spc_name ) == trim( solsym(m) )
        else
           match = trim( to_upper( spc_name ) ) == trim( to_upper( solsym(m) ) )
-       endif
+       end if
        if( match ) then
           get_spc_ndx = m
           exit
@@ -1220,14 +1220,14 @@ contains
 
 function to_upper(str)
 
-!----------------------------------------------------------------------- 
-! Purpose: 
+!-----------------------------------------------------------------------
+! Purpose:
 ! Convert character string to upper case.
-! 
-! Method: 
+!
+! Method:
 ! Use achar and iachar intrinsics to ensure use of ascii collating sequence.
 !
-!----------------------------------------------------------------------- 
+!-----------------------------------------------------------------------
    implicit none
 
    character(len=*), intent(in) :: str      ! String to convert to upper case

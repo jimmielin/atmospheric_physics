@@ -134,7 +134,7 @@ subroutine gas_wetdep_neu_init( gas_wetdep_method, gas_wetdep_cnt_in, pcnst_in, 
       case ( 'CLONO2','BRONO2','HCL','HOCL','HOBR','HBR' )
          if ( .not. any(species_name_table == test_name)) then
             test_name = 'HNO3'
-         endif
+         end if
       case (  'Pb', 'HF', 'COF2', 'COFCL')
          test_name = 'HNO3'
       case ( 'NH_50W', 'NDEP', 'NHDEP', 'NH4', 'NH4NO3' )
@@ -150,7 +150,7 @@ subroutine gas_wetdep_neu_init( gas_wetdep_method, gas_wetdep_cnt_in, pcnst_in, 
       case(  'SOAGbb4' )
          test_name = 'SOAGff4'
     end select
-  endif
+  end if
 !
     do l = 1,n_species_table
 !
@@ -223,8 +223,8 @@ subroutine gas_wetdep_neu_init( gas_wetdep_method, gas_wetdep_cnt_in, pcnst_in, 
            if ( gas_wetdep_list(n) == gas_wetdep_ice_uptake_list(m) ) then
               found = .true.
               exit find_loop
-           endif
-        enddo find_loop
+           end if
+        end do find_loop
 
         if ( found ) then
            ice_uptake(n) = .true.
@@ -234,10 +234,10 @@ subroutine gas_wetdep_neu_init( gas_wetdep_method, gas_wetdep_cnt_in, pcnst_in, 
            errmsg = 'gas_wetdep_neu_init: gas_wetdep_ice_uptake_list is not consistent with gas_wetdep_list'
            errflg = 1
            return
-        endif
+        end if
 
-     endif
-  enddo
+     end if
+  end do
 !
   return
 !
@@ -390,15 +390,15 @@ subroutine gas_wetdep_neu_run(ncol,pver,mmr,pmid,pdel,zint,tfld,delt, &
         dk1s(:) = e298*exp( dhr*wrk(:) )
         where( heff(:,k,m) /= 0._kind_phys )
           heff(:,k,m) = heff(:,k,m)*(1._kind_phys + dk1s(:)*ph_inv)
-        elsewhere
+        else where
           test_flag = 1
           heff(:,k,m) = dk1s(:)*ph_inv
-        endwhere
+        end where
       end if
 !
       if (k.eq.1 .and. maxval(test_flag) > 0 .and. debug .and. masterproc ) then
          write(iulog, '(a,i4)') 'heff for m=',m
-      endif
+      end if
 !
       if( dheff(5,l) /= 0._kind_phys ) then
         if( nh3_ndx > 0 .or. co2_ndx > 0 .or. so2_ndx > 0 .or. so4_ndx > 0 .or. so4s_ndx > 0 ) then
@@ -467,8 +467,8 @@ subroutine gas_wetdep_neu_run(ncol,pver,mmr,pmid,pdel,zint,tfld,delt, &
       if ( abs( lats(i)*rad2deg ) > 60._kind_phys ) then
         if ( pmid(i,k) < 20000._kind_phys) then
            dtwr(i,k,:) = 0._kind_phys
-        endif
-      endif
+        end if
+      end if
     end do
   end do
 !
@@ -489,7 +489,7 @@ subroutine gas_wetdep_neu_run(ncol,pver,mmr,pmid,pdel,zint,tfld,delt, &
 !
     if ( debug .and. masterproc ) then
        write(iulog,*) 'mo_neu ',mapping_to_mmr(m),(wk_out(1:ncol))
-    endif
+    end if
     wd_tend_int(1:ncol,mapping_to_mmr(m)) = wk_out(1:ncol)
 !
   end do
@@ -643,7 +643,7 @@ species_loop : &
          deltarime_wrk(:lpar) = -9999._kind_phys
          rax_wrk(:lpar,:) = zero
          fax_wrk(:lpar,:) = zero
-       endif
+       end if
 
 !-----------------------------------------------------------------------
 !  check whether soluble in ice
@@ -680,7 +680,7 @@ species_loop : &
          CFXX(LE) = max( CFMIN,CFR(LE) )
        else
          CFXX(LE) = CFR(LE)
-       endif
+       end if
 
        rnew_flag(1:le) = .false.
 
@@ -736,31 +736,31 @@ has_rls : &
 !------(after RNEW if statements)
 !-----------------------------------------------------------------------
            FAX = max( zero,FAMA*(one - evaprate(l)) )
-           RAX = RAMA								     !kg/m2/s
+           RAX = RAMA                                                                !kg/m2/s
            if ( debug ) then
              if( (l == 3 .or. l == 2) ) then
                write(*,*) 'washout: l,rls,fax = ',l,rls(l),fax
-             endif
-           endif
+             end if
+           end if
            if( FAMA > zero ) then
              if( freezing(l) ) then
                DAX = DAMA      !mm
              else
                DAX = four    !mm - not necessary
-             endif
+             end if
            else
              DAX = zero
-           endif
+           end if
 
            if( RAMA > zero ) then
              QTEVAPAXP = min( QTTOPAA,EVAPRATE(L)*QTTOPAA )
            else
              QTEVAPAXP = zero
-           endif
+           end if
            if( is_hno3 ) then
              rax_wrk(l,1) = rax
              fax_wrk(l,1) = fax
-           endif
+           end if
 
 
 !-----------------------------------------------------------------------
@@ -771,7 +771,7 @@ has_rls : &
              RNEW_TST = RLS(L)/(GAREA * WRK)
            else
              RNEW_TST = 10._kind_phys
-           endif
+           end if
            RNEW = RLSOG(L) - (RAX*FAX + RCA*FCA)     !GBA*CF
            rnew_wrk(l) = rnew_tst
            if ( debug ) then
@@ -780,8 +780,8 @@ has_rls : &
                write(*,*) 'washout: rls,rax,fax,rca,fca'
                write(*,'(1p,5g15.7)') rls(l),rax,fax,rca,fca
                write(*,*) ' '
-             endif
-           endif
+             end if
+           end if
 !-----------------------------------------------------------------------
 !  if RNEW>0, there is growth and/or new precip formation
 !-----------------------------------------------------------------------
@@ -816,12 +816,12 @@ has_rnew:  if( rlsog(l) > adj_factor*(rax*fax + rca*fca) ) then
 !
 !              call endrun()
 !
-             endif
+             end if
              rnew_flag(l) = .true.
              CLWX = max( CLWC(L)+CIWC(L),CWMIN*CFXX(L) )
              if( is_hno3 ) then
                clwx_wrk(l) = clwx
-             endif
+             end if
 !-----------------------------------------------------------------------
 !  Area of old cloud and new cloud
 !-----------------------------------------------------------------------
@@ -841,17 +841,17 @@ is_freezing : &
                  RHOSNOW = RHOSNOWFIX
                else
                  RHOSNOW = 0.303_kind_phys*(TEM(L) - TFROZ)*RHOSNOWFIX
-               endif
+               end if
                if( FCXA > zero ) then
                  if( DCA > zero ) then
                    DELTARIMEMASS = CLWX*QM(L)*(FCXA/CFXX(L))* &
                      (one - exp( (-COLEFFSNOW/(DCA*1.e-3_kind_phys))*((RCA)/(2._kind_phys*RHOSNOW))*DTSCAV ))   !uses GBA R
                  else
                    DELTARIMEMASS = zero
-                 endif
+                 end if
                else
                  DELTARIMEMASS = zero
-               endif
+               end if
 !-----------------------------------------------------------------------
 !  Increase in precip rate due to riming (kg/m2/s):
 !  Limit to total increase in R in cloud
@@ -860,10 +860,10 @@ is_freezing : &
                  DELTARIME = min( RNEW/FCXA,DELTARIMEMASS/(FCXA*GAREA*DTSCAV) ) !GBA
                else
                  DELTARIME = zero
-               endif
+               end if
                if( is_hno3 ) then
                  deltarime_wrk(l) = deltarime
-               endif
+               end if
 !-----------------------------------------------------------------------
 !  Find diameter of rimed precip, must be at least .1mm
 !-----------------------------------------------------------------------
@@ -871,7 +871,7 @@ is_freezing : &
                  DOR = max( DMIN,(((RCA+DELTARIME)/RCA)**VOLPOW)*DCA )
                else
                  DOR = zero
-               endif
+               end if
 !-----------------------------------------------------------------------
 !  If there is some in-cloud precip left, we have new precip formation
 !  Will be spread over whole cloud fraction
@@ -904,17 +904,17 @@ is_freezing : &
                      write(*,*) 'washout: wemp,remp.dnew @ l = ',l
                      write(*,'(1p,3g15.7)') wemp,remp,dnew
                      write(*,*) ' '
-                   endif
-                 endif
+                   end if
+                 end if
                  DNEW = max( DMIN,DNEW )
                  if( FCXB > zero ) then
                    DCXB = DNEW
                  else
                    DCXB = zero
-                 endif
+                 end if
                else
                  DCXB = zero
-               endif
+               end if
 
                if( FCXA > zero ) then
                  WEMP = (CLWX*QM(L)*(FCXA/CFXX(L)))/(GAREA*FCXA*DELZ(L)) !kg/m3
@@ -925,7 +925,7 @@ is_freezing : &
                  DCXA = max( DMIN,DCXA )
                else
                  DCXA = zero
-               endif
+               end if
                if ( debug ) then
                  if( is_hno3 .and. l >= 15 ) then
                    write(*,*) ' '
@@ -935,7 +935,7 @@ is_freezing : &
                    write(*,'(1p,5g15.7)') dcxa,dcxb,wemp,remp,demp
                    write(*,*) ' '
                  end if
-               endif
+               end if
 
                if( QTT(L) > zero ) then
 !-----------------------------------------------------------------------
@@ -957,18 +957,18 @@ is_freezing : &
                      WRK       = QTRAIN/CFXX(L)
                      QTRAINCXA = FCXA*WRK
                      QTRAINCXB = FCXB*WRK
-                   elseif( LICETYP == 2 ) then
+                   else if( LICETYP == 2 ) then
                      QTRAINCXA = zero
                      QTRAINCXB = zero
-                   endif
+                   end if
                    if( debug .and. is_hno3 .and. l == kdiag ) then
                      write(*,*) ' '
                      write(*,*) 'washout: Ice Scavenging'
                      write(*,*) 'washout: qtraincxa, qtraincxb, fcxa, fcxb, qt_rain, cfxx(l), wrk @ level = ',l
                      write(*,'(1p,7g15.7)') qtraincxa, qtraincxb, fcxa, fcxb, qt_rain(l), cfxx(l), wrk
                      write(*,*) ' '
-                   endif
-                 endif
+                   end if
+                 end if
 !-----------------------------------------------------------------------
 !  For ice, accretion removal for hno3 and aerosols is propotional to riming,
 !  no accretion removal for gases
@@ -982,7 +982,7 @@ is_freezing : &
                        RHOSNOW = RHOSNOWFIX
                      else
                        RHOSNOW = 0.303_kind_phys*(TEM(L) - TFROZ)*RHOSNOWFIX
-                     endif
+                     end if
                      QTCXA = QTT(L)*FCXA
                      call DISGAS( CLWX*(FCXA/CFXX(L)), FCXA, TCMASS(N),   &
                                   HSTAR(L,N), TEM(L), POFL(L),            &
@@ -994,23 +994,23 @@ is_freezing : &
                          write(*,*) 'washout: fcxa,dca,rca,qtdisstar @ l = ',l
                          write(*,'(1p,4g15.7)') fcxa,dca,rca,qtdisstar
                          write(*,*) ' '
-                       endif
-                     endif
+                       end if
+                     end if
                      QTRIMECXA = QTCXA*                             &
                         (one - exp((-COLEFFSNOW/(DCA*1.e-3_kind_phys))*       &
                         (RCA/(2._kind_phys*RHOSNOW))*                         &  !uses GBA R
                         (QTDISSTAR/QTCXA)*DTSCAV))
                      QTRIMECXA = min( QTRIMECXA, &
                         ((RNEW*GAREA*DTSCAV)/(CLWX*QM(L)*(FCXA/CFXX(L))))*QTDISSTAR)
-                   elseif( LICETYP == 2 ) then
+                   else if( LICETYP == 2 ) then
                      QTRIMECXA = zero
-                   endif
-                 endif
+                   end if
+                 end if
                else
                  QTRAINCXA = zero
                  QTRAINCXB = zero
                  QTRIMECXA = zero
-               endif
+               end if
 !-----------------------------------------------------------------------
 !  For ice, no washout in interstitial cloud air
 !-----------------------------------------------------------------------
@@ -1028,7 +1028,7 @@ is_freezing : &
                    (one - exp( -0.24_kind_phys*COLEFFRAIN*((RCA)**0.75_kind_phys)*DTSCAV ))  !local
                else
                  DELTARIMEMASS = zero
-               endif
+               end if
 !-----------------------------------------------------------------------
 !  Increase in precip rate due to riming (kg/m2/s):
 !  Limit to total increase in R in cloud
@@ -1037,7 +1037,7 @@ is_freezing : &
                  DELTARIME = min( RNEW/FCXA,DELTARIMEMASS/(FCXA*GAREA*DTSCAV) ) !GBA
                else
                  DELTARIME = zero
-               endif
+               end if
 !-----------------------------------------------------------------------
 !  If there is some in-cloud precip left, we have new precip formation
 !-----------------------------------------------------------------------
@@ -1050,7 +1050,7 @@ is_freezing : &
                  DCXB = FOUR
                else
                  DCXB = zero
-               endif
+               end if
 !-----------------------------------------------------------------------
 !                         RAIN SCAVENGING
 !  For rain, rainout both hno3/aerosols and gases using new precip
@@ -1072,8 +1072,8 @@ is_freezing : &
                      write(*,*) 'washout: qtraincxa, qtraincxb, fcxa, fcxb, qt_rain, cfxx(l), wrk @ level = ',l
                      write(*,'(1p,7g15.7)') qtraincxa, qtraincxb, fcxa, fcxb, qt_rain(l), cfxx(l), wrk
                      write(*,*) ' '
-                   endif
-                 endif
+                   end if
+                 end if
 !-----------------------------------------------------------------------
 !  For rain, accretion removal is propotional to riming
 !  caclulate for hno3/aerosols and gases
@@ -1094,12 +1094,12 @@ is_freezing : &
                       ((RNEW*GAREA*DTSCAV)/(CLWX*QM(L)*(FCXA/CFXX(L))))*QTDISSTAR)
                  else
                    QTRIMECXA = zero
-                 endif
+                 end if
                else
                  QTRAINCXA = zero
                  QTRAINCXB = zero
                  QTRIMECXA = zero
-               endif
+               end if
 !-----------------------------------------------------------------------
 !  For rain, washout gases and HNO3/aerosols using rain from above old cloud
 !  Washout for HNO3/aerosols is only on non-dissolved portion, impaction-style
@@ -1112,7 +1112,7 @@ is_freezing : &
                      QTWASHCXA = QTPRECIP*(one - exp( -0.24_kind_phys*COLEFFAER*((RCA)**0.75_kind_phys)*DTSCAV ))   !local
                    else
                      QTWASHCXA = zero
-                   endif
+                   end if
                    QTEVAPCXA = zero
                  else
                    RWASH = RCA*GAREA                                !kg/s local
@@ -1123,10 +1123,10 @@ is_freezing : &
                    else
                      QTWASHCXA = zero
                      QTEVAPCXA = zero
-                   endif
-                 endif
-               endif
-             endif is_freezing
+                   end if
+                 end if
+               end if
+             end if is_freezing
 !-----------------------------------------------------------------------
 !  If RNEW<O, confine precip to area of cloud above
 !  FCXA does not require a minimum (could be zero if R(L).le.what
@@ -1136,7 +1136,7 @@ is_freezing : &
              CLWX = CLWC(L) + CIWC(L)
              if( is_hno3 ) then
                clwx_wrk(l) = clwx
-             endif
+             end if
              FCXA = FCA
              FCXB = max( zero,CFXX(L)-FCXA )
              RCXB = zero
@@ -1161,12 +1161,12 @@ is_freezing : &
                    RAXADJ = RAXADJF/FAXADJ
                  else
                    RAXADJ = zero
-                 endif
+                 end if
                else
                  RAXADJ = zero
                  RAMPCT = zero
                  FAXADJ = zero
-               endif
+               end if
              else
                RCXA = zero
                if( FAX > zero ) then
@@ -1177,13 +1177,13 @@ is_freezing : &
                    RAXADJ = RAXADJF/FAXADJ
                  else
                    RAXADJ = zero
-                 endif
+                 end if
                else
                  RAXADJ = zero
                  RAMPCT = zero
                  FAXADJ = zero
-               endif
-             endif
+               end if
+             end if
 
              QTEVAPAXP = min( QTTOPAA,QTTOPAA - (RAMPCT*(QTTOPAA-QTEVAPAXP)) )
              FAX = FAXADJ
@@ -1191,8 +1191,8 @@ is_freezing : &
              if ( debug ) then
                if( (l == 3 .or. l == 2) ) then
                  write(*,*) 'washout: l,fcxa,fax = ',l,fcxa,fax
-               endif
-             endif
+               end if
+             end if
 
 !-----------------------------------------------------------------------
 !                IN-CLOUD EVAPORATION/WASHOUT
@@ -1235,10 +1235,10 @@ is_freezing_a : &
                      QTEVAPCXA = min( QTTOPCA,QTEVAPCXA )
                    else
                      QTEVAPCXA = zero
-                   endif
-                 elseif( LICETYP == 2 ) then
+                   end if
+                 else if( LICETYP == 2 ) then
                    QTEVAPCXA = zero
-                 endif
+                 end if
                else is_freezing_a
                  QTEVAPCXAP = (RCA - RCXA)/RCA*QTTOPCA
                  DCXA = FOUR
@@ -1252,22 +1252,22 @@ is_freezing_a : &
                        QTWASHCXA = (QTCXA - QTDISCXA)*(one - exp( -0.24_kind_phys*COLEFFAER*((RCXA)**0.75_kind_phys)*DTSCAV )) !local
                      else
                        QTWASHCXA = zero
-                     endif
+                     end if
                      QTEVAPCXAW = zero
                    else
                      QTWASHCXA  = zero
                      QTEVAPCXAW = zero
-                   endif
+                   end if
                  else
                    RWASH = RCXA*GAREA                         !kg/s local
                    call WASHGAS( RWASH, FCXA, DTSCAV, QTTOPCA, HSTAR(L,N), &
                                  TEM(L), POFL(L), QM(L),                   &
                                  QTCXA-QTDISCXA, QTWASHCXA, QTEVAPCXAW )
-                 endif
+                 end if
                  QTEVAPCXA = QTEVAPCXAP + QTEVAPCXAW
-               endif is_freezing_a
-             endif
-           endif has_rnew
+               end if is_freezing_a
+             end if
+           end if has_rnew
 
 !-----------------------------------------------------------------------
 !                 AMBIENT WASHOUT
@@ -1287,15 +1287,15 @@ is_freezing_a : &
                  call WASHGAS( RWASH, FAX, DTSCAV, QTTOPAA, HSTAR(L,N), &
                                TEM(L), POFL(L), QM(L), QTAX,            &
                                QTWASHAX, QTEVAPAXW )
-               endif
+               end if
              else
                QTEVAPAXW = zero
                QTWASHAX  = zero
-             endif
+             end if
            else
              QTEVAPAXW = zero
              QTWASHAX  = zero
-           endif
+           end if
            QTEVAPAX = QTEVAPAXP + QTEVAPAXW
 
 !-----------------------------------------------------------------------
@@ -1313,7 +1313,7 @@ is_freezing_a : &
              fcxb_wrk(l) = fcxb
              rax_wrk(l,2) = rax
              fax_wrk(l,2) = fax
-           endif
+           end if
 upper_level : &
            if( L > 1 ) then
              if( CFR(LM1) >= CFMIN ) then
@@ -1324,14 +1324,14 @@ upper_level : &
                  cf_trigger(lm1) = .true.
                else
                  CFXX(LM1) = CFR(LM1)
-               endif
+               end if
                if( is_hno3 .and. lm1 == kdiag .and. debug ) then
                  write(*,*) ' '
                  write(*,*) 'washout: rls,garea,rcxa,fcxa,rcxb,fcxb,rax,fax'
                  write(*,'(1p,8g15.7)') rls(lm1),garea,rcxa,fcxa,rcxb,fcxb,rax,fax
                  write(*,*) ' '
-               endif
-             endif
+               end if
+             end if
 !-----------------------------------------------------------------------
 !  Figure out what will go into ambient and cloud below
 !  Don't do for lowest level
@@ -1342,21 +1342,21 @@ upper_level : &
              else
                AMPCT   = zero
                AMCLPCT = zero
-             endif
+             end if
              if( FCXB > zero ) then
                CLNEWPCT = max( zero,min( (CFXX(LM1) - FCXA)/FCXB,one ) )
                CLNEWAMPCT = one - CLNEWPCT
              else
                CLNEWPCT   = zero
                CLNEWAMPCT = zero
-             endif
+             end if
              if( FCXA > zero ) then
                CLOLDPCT = max( zero,min( CFXX(LM1)/FCXA,one ) )
                CLOLDAMPCT = one - CLOLDPCT
              else
                CLOLDPCT   = zero
                CLOLDAMPCT = zero
-             endif
+             end if
 !-----------------------------------------------------------------------
 !  Remix everything for the next level
 !-----------------------------------------------------------------------
@@ -1376,40 +1376,40 @@ upper_level : &
                    write(*,*) 'washout: rax,fax,amclpct,dax'
                    write(*,'(1p,4g15.7)') rax,fax,amclpct,dax
                    write(*,*) ' '
-                 endif
-               endif
+                 end if
+               end if
 
-	       if (RCA > zero) then
-	         DCA = (RCXA*FCXA*CLOLDPCT)/(RCA*FCA)*DCXA + &
+               if (RCA > zero) then
+                 DCA = (RCXA*FCXA*CLOLDPCT)/(RCA*FCA)*DCXA + &
                        (RCXB*FCXB*CLNEWPCT)/(RCA*FCA)*DCXB + &
                        (RAX*FAX*AMCLPCT)/(RCA*FCA)*DAX
-	       else
-	         DCA = zero
-		 FCA = zero
-	       endif
+               else
+                 DCA = zero
+                 FCA = zero
+               end if
 
              else
                FCA = zero
                DCA = zero
                RCA = zero
-             endif
+             end if
 
              FAMA = FCXA + FCXB + FAX - CFXX(LM1)
              if( FAMA > zero ) then
                RAMA = (RCXA*FCXA*CLOLDAMPCT + RCXB*FCXB*CLNEWAMPCT + RAX*FAX*AMPCT)/FAMA
-	       if( RAMA > zero ) then
+               if( RAMA > zero ) then
                  DAMA = (RCXA*FCXA*CLOLDAMPCT)/(RAMA*FAMA)*DCXA +  &
                         (RCXB*FCXB*CLNEWAMPCT)/(RAMA*FAMA)*DCXB +  &
                         (RAX*FAX*AMPCT)/(RAMA*FAMA)*DAX
-	       else
-		  FAMA = zero
+               else
+                  FAMA = zero
                   DAMA = zero
-	       endif
+               end if
              else
                FAMA = zero
                DAMA = zero
                RAMA = zero
-             endif
+             end if
            else upper_level
              AMPCT      = zero
              AMCLPCT    = zero
@@ -1417,9 +1417,9 @@ upper_level : &
              CLNEWAMPCT = zero
              CLOLDPCT   = zero
              CLOLDAMPCT = zero
-           endif upper_level
+           end if upper_level
          else has_rls
-	   RNEW = zero
+           RNEW = zero
            QTEVAPCXA = QTTOPCA
            QTEVAPAX = QTTOPAA
            if( L > 1 ) then
@@ -1432,8 +1432,8 @@ upper_level : &
 !              endif
              else
                CFXX(LM1) = CFR(LM1)
-             endif
-           endif
+             end if
+           end if
            AMPCT      = zero
            AMCLPCT    = zero
            CLNEWPCT   = zero
@@ -1446,12 +1446,12 @@ upper_level : &
            FAMA       = zero
            DCA        = zero
            DAMA       = zero
-         endif has_rls
+         end if has_rls
 
          if( do_diag .and. is_hno3 ) then
            fama_wrk(l) = fama
            rama_wrk(l) = rama
-         endif
+         end if
 !-----------------------------------------------------------------------
 !  Net loss can not exceed QTT in each region
 !-----------------------------------------------------------------------
@@ -1474,21 +1474,21 @@ upper_level : &
            frc(l,1) = qtnetlcxa
            frc(l,2) = qtnetlcxb
            frc(l,3) = qtnetlax
-         endif
+         end if
          if( debug .and. is_hno3 .and. l == kdiag ) then
            write(*,*) ' '
            write(*,*) 'washout: qtraincxa, qtraincxb, qtrimecxa @ level = ',l
            write(*,'(1p,3g15.7)') qtraincxa, qtraincxb, qtrimecxa
            write(*,*) ' '
-         endif
+         end if
          if ( debug ) then
            if( (l == 3 .or. l == 2) ) then
              write(*,*) 'washout: hno3, hno3, qtnetlca,b, qtnetlax @ level = ',l
              write(*,'(1p,5g15.7)') qttnew(l), qtt(l), qtnetlcxa, qtnetlcxb, qtnetlax
              write(*,*) 'washout: qtwashax, qtevapax,fax,fama'
              write(*,'(1p,5g15.7)') qtwashax, qtevapax, fax, fama
-           endif
-         endif
+           end if
+         end if
 
          QTTOPCAX = (QTTOPCA + QTNETLCXA)*CLOLDPCT + QTNETLCXB*CLNEWPCT + (QTTOPAA + QTNETLAX)*AMCLPCT
          QTTOPAAX = (QTTOPCA + QTNETLCXA)*CLOLDAMPCT + QTNETLCXB*CLNEWAMPCT + (QTTOPAA + QTNETLAX)*AMPCT
@@ -1554,8 +1554,8 @@ upper_level : &
            write(*,*) 'washout: qtnetlax'
            write(*,'(1p,5g15.7)') frc(1:le,3)
            write(*,*) ' '
-         endif
-       endif
+         end if
+       end if
 !-----------------------------------------------------------------------
 !  reload new tracer mass and rescale moments: check upper limits (LE)
 !-----------------------------------------------------------------------
@@ -1591,12 +1591,12 @@ upper_level : &
 
       if(TM .ge. TICE) then
          QTDIS=(HSTAR*(QT/(QM*CFX))*0.029_kind_phys*(PR/1.0e3_kind_phys))*(CLWX*QM)
-      elseif (TM .le. TMIX) then
+      else if (TM .le. TMIX) then
          MUEMP=exp(-14.2252_kind_phys+(1.55704e-1_kind_phys*TM)-(7.1929e-4_kind_phys*(TM**2.0_kind_phys)))
          QTDIS=MUEMP*(MOLMASS/18._kind_phys)*(CLWX*QM)
       else
        QTDIS=RETEFF*((HSTAR*(QT/(QM*CFX))*0.029_kind_phys*(PR/1.0e3_kind_phys))*(CLWX*QM))
-      endif
+      end if
 
       return
       end subroutine DISGAS
@@ -1704,7 +1704,7 @@ upper_level : &
 !--too much of T in rain, must degas/evap T
          QTWASH = 0._kind_phys
          QTEVAP = QTRTOP - QTMAX
-      endif
+      end if
 
       return
       end subroutine WASHGAS
@@ -1732,7 +1732,7 @@ upper_level : &
          THETA=exp(-1.43_kind_phys*dlog10(7._kind_phys*RRATEX))+2.8_kind_phys
       else
          THETA=5._kind_phys
-      endif
+      end if
       PHI=RRATEX/(3600._kind_phys*10._kind_phys) !cgs units
       ETA=exp((3.01_kind_phys*THETA)-10.5_kind_phys)
       BETA=THETA/(1._kind_phys+0.638_kind_phys)

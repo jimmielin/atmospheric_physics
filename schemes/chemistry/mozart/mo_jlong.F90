@@ -25,14 +25,14 @@
       real(r8), parameter :: wc_o3_a = 310.32_r8   ! (nm)
       real(r8), parameter :: wc_o3_b = 1179.87_r8  ! (nm)
 
-      integer               :: nw      		! wavelengths >200nm
-      integer               :: nt      		! number of temperatures in xsection table
-      integer               :: np_xs   		! number of pressure levels in xsection table
-      integer               :: numj    		! number of photorates in xsqy, rsf
-      integer               :: nump    		! number of altitudes in rsf
-      integer               :: numsza  		! number of zen angles in rsf
-      integer               :: numalb  		! number of albedos in rsf
-      integer               :: numcolo3		! number of o3 columns in rsf
+      integer               :: nw               ! wavelengths >200nm
+      integer               :: nt               ! number of temperatures in xsection table
+      integer               :: np_xs            ! number of pressure levels in xsection table
+      integer               :: numj             ! number of photorates in xsqy, rsf
+      integer               :: nump             ! number of altitudes in rsf
+      integer               :: numsza           ! number of zen angles in rsf
+      integer               :: numalb           ! number of albedos in rsf
+      integer               :: numcolo3         ! number of o3 columns in rsf
       real(r4), allocatable :: xsqy(:,:,:,:)
       real(r8), allocatable :: wc(:)
       real(r8), allocatable :: we(:)
@@ -125,7 +125,7 @@
       if (amIRoot) then
          write(iulog,*) 'jlong_init: etfphot after data rebin'
          write(iulog,'(1p,5g15.7)') etfphot(:)
-      endif
+      end if
 
       jlong_used = .true.
 
@@ -133,7 +133,7 @@
 
       subroutine jlong_timestep_init( nbins_in, wl_edges )
 !---------------------------------------------------------------
-!	... rebin the current solar photon flux (CAM jlong_timestep_init)
+!       ... rebin the current solar photon flux (CAM jlong_timestep_init)
 !---------------------------------------------------------------
       use mo_util,               only : rebin
       use solar_irradiance_data, only : sol_etf
@@ -562,7 +562,7 @@
          do w = 1,nw
             wrk = wlintv(w)
             rsf_tab(w,:,:,:,:) = wrk*rsf_tab(w,:,:,:,:)
-         enddo
+         end do
 
       end if Masterproc_only2
 
@@ -617,10 +617,10 @@
 !        will be derived.
 !==============================================================================
 
-	implicit none
+        implicit none
 
 !------------------------------------------------------------------------------
-!    	... dummy arguments
+!       ... dummy arguments
 !------------------------------------------------------------------------------
       integer, intent (in)     :: nlev               ! number vertical levels
       real(r8), intent(in)     :: sza_in             ! solar zenith angle (degrees)
@@ -628,23 +628,23 @@
       real(r8), intent(in)     :: p_in(nlev)         ! midpoint pressure (hPa)
       real(r8), intent(in)     :: t_in(nlev)         ! Temperature profile (K)
       real(r8), intent(in)     :: colo3_in(nlev)     ! o3 column density (molecules/cm^3)
-      real(r8), intent(out)    :: j_long(:,:)	     ! photo rates (1/s)
+      real(r8), intent(out)    :: j_long(:,:)        ! photo rates (1/s)
       character(len=*), intent(out) :: errmsg
       integer,          intent(out) :: errflg
 
 !----------------------------------------------------------------------
-!  	... local variables
+!       ... local variables
 !----------------------------------------------------------------------
       integer  ::  astat
       integer  ::  k, km, m
       integer  ::  wn
-      integer  ::  t_index					! Temperature index
+      integer  ::  t_index                                      ! Temperature index
       integer  ::  pndx
       real(r8) ::  ptarget
       real(r8) ::  delp
       real(r8) ::  hfactor
-      real(r8), allocatable :: rsf(:,:)	        ! Radiative source function
-      real(r8), allocatable :: xswk(:,:)	! working xsection array
+      real(r8), allocatable :: rsf(:,:)         ! Radiative source function
+      real(r8), allocatable :: xswk(:,:)        ! working xsection array
 
       errmsg = ''
       errflg = 0
@@ -684,35 +684,35 @@
 level_loop_1 : &
       do k = 1,nlev
 !----------------------------------------------------------------------
-!   	... get index into xsqy
+!       ... get index into xsqy
 !----------------------------------------------------------------------
         t_index = t_in(k) - 148.5_r8
         t_index = min( 201,max( t_index,1) )
 !----------------------------------------------------------------------
-!   	... find pressure level
+!       ... find pressure level
 !----------------------------------------------------------------------
-	ptarget = p_in(k)
-	if( ptarget >= prs(1) ) then
-	   do wn = 1,nw
-	      xswk(:,wn) = xsqy(:,wn,t_index,1)
-	   end do
-	else if( ptarget <= prs(np_xs) ) then
-	   do wn = 1,nw
-	      xswk(:,wn) = xsqy(:,wn,t_index,np_xs)
-	   end do
-	else
-	   do km = 2,np_xs
-	      if( ptarget >= prs(km) ) then
-		 pndx = km - 1
-		 delp = (prs(pndx) - ptarget)*dprs(pndx)
-		 exit
-	      end if
-	   end do
-	   do wn = 1,nw
-	      xswk(:,wn) = xsqy(:,wn,t_index,pndx) &
+        ptarget = p_in(k)
+        if( ptarget >= prs(1) ) then
+           do wn = 1,nw
+              xswk(:,wn) = xsqy(:,wn,t_index,1)
+           end do
+        else if( ptarget <= prs(np_xs) ) then
+           do wn = 1,nw
+              xswk(:,wn) = xsqy(:,wn,t_index,np_xs)
+           end do
+        else
+           do km = 2,np_xs
+              if( ptarget >= prs(km) ) then
+                 pndx = km - 1
+                 delp = (prs(pndx) - ptarget)*dprs(pndx)
+                 exit
+              end if
+           end do
+           do wn = 1,nw
+              xswk(:,wn) = xsqy(:,wn,t_index,pndx) &
                            + delp*(xsqy(:,wn,t_index,pndx+1) - xsqy(:,wn,t_index,pndx))
-	   end do
-	end if
+           end do
+        end if
         j_long(:,k) = matmul( xswk(:,:),rsf(:,k) )
       end do level_loop_1
 
@@ -730,7 +730,7 @@ level_loop_1 : &
       implicit none
 
 !------------------------------------------------------------------------------
-!    	... dummy arguments
+!       ... dummy arguments
 !------------------------------------------------------------------------------
       real(r8), intent(in)  :: alb_in(:)       ! albedo
       real(r8), intent(in)  :: sza_in          ! solar zenith angle (degrees)
@@ -742,7 +742,7 @@ level_loop_1 : &
       integer,          intent(out) :: errflg
 
 !----------------------------------------------------------------------
-!  	... local variables
+!       ... local variables
 !----------------------------------------------------------------------
       integer  ::  astat
       integer  ::  is, iv, ial
@@ -792,11 +792,11 @@ Level_loop : &
 !        ... find albedo indicies
 !----------------------------------------------------------------------
          do ial = 1,numalb
-	    if( alb(ial) > alb_in(k) ) then
-	       exit
-	    end if
-	 end do
-	 albind = max( min( ial,numalb ) - 1,1 )
+            if( alb(ial) > alb_in(k) ) then
+               exit
+            end if
+         end do
+         albind = max( min( ial,numalb ) - 1,1 )
 !----------------------------------------------------------------------
 !        ... find pressure level indicies
 !----------------------------------------------------------------------
@@ -809,8 +809,8 @@ Level_loop : &
          else
             do iz = izl,nump
                if( p(iz) < p_in(k) ) then
-	          izl = iz
-	          exit
+                  izl = iz
+                  exit
                end if
             end do
             pind  = max( min( iz,nump ),2 )
@@ -835,53 +835,53 @@ Level_loop : &
                end if
             end do
             ratindl = max( min( iv,numcolo3 ) - 1,1 )
-	 else
+         else
             ratindl = ratindu
             v3ratl  = o3rat(ratindu)
-	 end if
+         end if
 
 !----------------------------------------------------------------------
 !        ... compute the weigths
 !----------------------------------------------------------------------
-	 ial   = albind
-	 ialp1 = ial + 1
-	 iv    = ratindl
+         ial   = albind
+         ialp1 = ial + 1
+         iv    = ratindl
 
          dels(2)  = max( 0._r8,min( 1._r8,(v3ratl - o3rat(iv)) * del_o3rat(iv) ) )
          dels(3)  = max( 0._r8,min( 1._r8,(alb_in(k) - alb(ial)) * del_alb(ial) ) )
 
-	 wrk1         = (1._r8 - dels(2))*(1._r8 - dels(3))
-	 wghtl(0,0,0) = wrk0*wrk1
-	 wghtl(1,0,0) = dels(1)*wrk1
-	 wrk1         = (1._r8 - dels(2))*dels(3)
-	 wghtl(0,0,1) = wrk0*wrk1
-	 wghtl(1,0,1) = dels(1)*wrk1
-	 wrk1         = dels(2)*(1._r8 - dels(3))
-	 wghtl(0,1,0) = wrk0*wrk1
-	 wghtl(1,1,0) = dels(1)*wrk1
-	 wrk1         = dels(2)*dels(3)
-	 wghtl(0,1,1) = wrk0*wrk1
-	 wghtl(1,1,1) = dels(1)*wrk1
+         wrk1         = (1._r8 - dels(2))*(1._r8 - dels(3))
+         wghtl(0,0,0) = wrk0*wrk1
+         wghtl(1,0,0) = dels(1)*wrk1
+         wrk1         = (1._r8 - dels(2))*dels(3)
+         wghtl(0,0,1) = wrk0*wrk1
+         wghtl(1,0,1) = dels(1)*wrk1
+         wrk1         = dels(2)*(1._r8 - dels(3))
+         wghtl(0,1,0) = wrk0*wrk1
+         wghtl(1,1,0) = dels(1)*wrk1
+         wrk1         = dels(2)*dels(3)
+         wghtl(0,1,1) = wrk0*wrk1
+         wghtl(1,1,1) = dels(1)*wrk1
 
-	 iv  = ratindu
+         iv  = ratindu
          dels(2)  = max( 0._r8,min( 1._r8,(v3ratu - o3rat(iv)) * del_o3rat(iv) ) )
 
-	 wrk1         = (1._r8 - dels(2))*(1._r8 - dels(3))
-	 wghtu(0,0,0) = wrk0*wrk1
-	 wghtu(1,0,0) = dels(1)*wrk1
-	 wrk1         = (1._r8 - dels(2))*dels(3)
-	 wghtu(0,0,1) = wrk0*wrk1
-	 wghtu(1,0,1) = dels(1)*wrk1
-	 wrk1         = dels(2)*(1._r8 - dels(3))
-	 wghtu(0,1,0) = wrk0*wrk1
-	 wghtu(1,1,0) = dels(1)*wrk1
-	 wrk1         = dels(2)*dels(3)
-	 wghtu(0,1,1) = wrk0*wrk1
-	 wghtu(1,1,1) = dels(1)*wrk1
+         wrk1         = (1._r8 - dels(2))*(1._r8 - dels(3))
+         wghtu(0,0,0) = wrk0*wrk1
+         wghtu(1,0,0) = dels(1)*wrk1
+         wrk1         = (1._r8 - dels(2))*dels(3)
+         wghtu(0,0,1) = wrk0*wrk1
+         wghtu(1,0,1) = dels(1)*wrk1
+         wrk1         = dels(2)*(1._r8 - dels(3))
+         wghtu(0,1,0) = wrk0*wrk1
+         wghtu(1,1,0) = dels(1)*wrk1
+         wrk1         = dels(2)*dels(3)
+         wghtu(0,1,1) = wrk0*wrk1
+         wghtu(1,1,1) = dels(1)*wrk1
 
-	 iz   = pind
-	 iv   = ratindl
-	 ivp1 = iv + 1
+         iz   = pind
+         iv   = ratindl
+         ivp1 = iv + 1
          do wn = 1,nw
             psum_l(wn) = wghtl(0,0,0) * rsf_tab(wn,iz,is,iv,ial) &
                          + wghtl(0,0,1) * rsf_tab(wn,iz,is,iv,ialp1) &
@@ -893,9 +893,9 @@ Level_loop : &
                          + wghtl(1,1,1) * rsf_tab(wn,iz,isp1,ivp1,ialp1)
          end do
 
-	 iz   = iz - 1
-	 iv   = ratindu
-	 ivp1 = iv + 1
+         iz   = iz - 1
+         iv   = ratindu
+         ivp1 = iv + 1
          do wn = 1,nw
             psum_u = wghtu(0,0,0) * rsf_tab(wn,iz,is,iv,ial) &
                      + wghtu(0,0,1) * rsf_tab(wn,iz,is,iv,ialp1) &
