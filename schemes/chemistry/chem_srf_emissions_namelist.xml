@@ -5,7 +5,7 @@
 <entry_id_pg version="2.0">
 
   <entry id="srf_emis_specifier">
-    <type>char*256(100)</type>
+    <type>char*256(1000)</type>
     <category>chemistry</category>
     <group>chem_srf_emissions_nl</group>
     <standard_name>specifier_for_chem_surface_emissions</standard_name>

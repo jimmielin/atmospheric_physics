@@ -59,7 +59,7 @@
   </entry>
 
   <entry id="gas_wetdep_list">
-    <type>char*32(100)</type>
+    <type>char*32(1000)</type>
     <category>cam_chem</category>
     <group>gas_wetdep_neu_nl</group>
     <standard_name>list_of_gas_phase_wet_deposition_species</standard_name>
