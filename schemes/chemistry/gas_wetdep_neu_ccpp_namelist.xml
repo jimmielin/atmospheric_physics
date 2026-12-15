@@ -68,9 +68,19 @@
       List of gas species subject to Neu and Prather wet removal. Each entry
       must be a registered constituent present in the Henry's law table
       (chem_dep_data). An empty list disables the scheme.
+
+      CAM has no static default for this list: its build-namelist derives it
+      per mechanism (ChemNamelist.pm::get_gas_wetdep_list intersects the
+      mechanism species with mozart_master_gas_wetdep_list.xml).
+      The mechanism defaults below mirror the derived values of the matching
+      CAM compsets (ghg_mam4: FHISTC_LTso; trop_strat_mam5_t1s1: FHISTC_MTt1s)
+      and should be replaced by the same derivation at mechanism generation
+      time, so the lists cannot drift when a mechanism changes.
     </desc>
     <values>
       <value>''</value>
+      <value chem_mechanism="ghg_mam4">'DMS','H2O2','H2SO4','SO2','SOAG'</value>
+      <value chem_mechanism="trop_strat_mam5_t1s1">'ALKNIT','ALKOOH','BCARY','BENZENE','BENZOOH','BEPOMUC','BIGALD','BIGALD1','BIGALD2','BIGALD3','BIGALD4','BIGALK','BIGENE','BRONO2','BZALD','BZOOH','C2H2','C2H4','C2H5OH','C2H5OOH','C2H6','C3H6','C3H7OOH','C3H8','C6H5OOH','CH2O','CH3CHO','CH3CN','CH3COCH3','CH3COCHO','CH3COOH','CH3COOOH','CH3OH','CH3OOH','CLONO2','CO','COF2','COFCL','CRESOL','DMS','EOOH','GLYALD','GLYOXAL','H2O2','H2SO4','HBR','HCL','HCN','HCOOH','HF','HNO3','HO2NO2','HOBR','HOCL','HONITR','HPALD','HYAC','HYDRALD','IEPOX','ISOP','ISOPNITA','ISOPNITB','ISOPNOOH','ISOPOOH','IVOC','MACR','MACROOH','MEK','MEKOOH','MPAN','MTERP','MVK','N2O5','NC4CH2OH','NC4CHO','NDEP','NH3','NH4','NHDEP','NO','NO2','NOA','NTERPOOH','ONITR','PAN','PBZNIT','PHENOL','PHENOOH','POOH','ROOH','SO2','SOAG0','SOAG1','SOAG2','SOAG3','SOAG4','SVOC','TEPOMUC','TERP2OOH','TERPNIT','TERPOOH','TERPROD1','TERPROD2','TOLOOH','TOLUENE','XOOH','XYLENES','XYLENOOH','XYLOL','XYLOLOOH'</value>
     </values>
   </entry>
 
