@@ -249,17 +249,65 @@ contains
       drydep_species_names(i) = drydep_list(i)
 
       ! Match each drydep_list species to its row in the chem_dep_data parameter
-      ! tables (O3 maps to table entry 'OX'; other legacy shr_drydep_init synonym
-      ! remaps are not enabled).
+      ! tables. Species absent from the table fall back to the synonym remaps
+      ! of CESM shr_drydep_init: O3-family tracers use the 'OX' row, and
+      ! aerosol-phase species (NH4, SO4, carbon aerosols) take a placeholder
+      ! row whose gas-phase parameters the run phase never reads - their
+      ! velocity branches in gas_drydep use aerosol surface resistance or
+      ! fixed velocities, matching CAM.
       test_name = drydep_species_names(i)
       if (trim(test_name) == 'O3') then
         test_name = 'OX'
       end if
       mapping(i) = chem_dep_data_species_ndx(test_name)
       if (mapping(i) < 1) then
+        select case (trim(test_name))
+        case ('O3S', 'O3INERT', 'O3A')
+          test_name = 'OX'
+        case ('Pb', 'NH4NO3', 'XNH4NO3', 'XHNO3')
+          test_name = 'HNO3'
+        case ('SOGM', 'SOGI', 'SOGT', 'SOGB', 'SOGX')
+          test_name = 'CH3OOH'
+        case ('SOA', 'SO4', 'CB1', 'CB2', 'OC1', 'OC2', 'NH4', &
+              'SA1', 'SA2', 'SA3', 'SA4')
+          test_name = 'OX'  ! placeholder: aerosol-resistance branch at run time
+        case ('SOAM', 'SOAI', 'SOAT', 'SOAB', 'SOAX')
+          test_name = 'OX'  ! placeholder: fixed-velocity branch at run time
+        case ('SOAGbb0')
+          test_name = 'SOAGff0'
+        case ('SOAGbb1')
+          test_name = 'SOAGff1'
+        case ('SOAGbb2')
+          test_name = 'SOAGff2'
+        case ('SOAGbb3')
+          test_name = 'SOAGff3'
+        case ('SOAGbb4')
+          test_name = 'SOAGff4'
+        case ('XMPAN')
+          test_name = 'MPAN'
+        case ('XPAN')
+          test_name = 'PAN'
+        case ('XNO')
+          test_name = 'NO'
+        case ('XNO2')
+          test_name = 'NO2'
+        case ('XONIT')
+          test_name = 'ONIT'
+        case ('XONITR')
+          test_name = 'ONITR'
+        case ('XHO2NO2')
+          test_name = 'HO2NO2'
+        case default
+          test_name = ''
+        end select
+        if (len_trim(test_name) > 0) then
+          mapping(i) = chem_dep_data_species_ndx(test_name)
+        end if
+      end if
+      if (mapping(i) < 1) then
         errflg = 1
         write(errmsg,'(a)') 'gas_drydep_ccpp_init: '//trim(drydep_species_names(i))// &
-             ' is not in the deposition parameter tables (synonym remaps are not wired in CAM-SIMA)'
+             ' is not in the deposition parameter tables and no shr_drydep synonym applies'
         return
       end if
       foxd(i) = dfoxd(mapping(i))
