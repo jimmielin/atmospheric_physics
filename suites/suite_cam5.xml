@@ -45,6 +45,11 @@
     <scheme>chem_vmr_metadata</scheme>
     <scheme>modal_aero_gasaerexch_setup</scheme>
 
+    <!-- Deposition parameter tables (init phase only). Must be listed before
+         every consumer whose init validates the tables: gas_wetdep_neu_ccpp,
+         modal_aero_setsox_ccpp and the gas drydep cluster. -->
+    <scheme>chem_dep_data</scheme>
+
     <!-- INITIALIZE ZM NAMELIST (init phase only) -->
     <scheme>zm_conv_options</scheme>
 
@@ -467,7 +472,6 @@
     <scheme>chem_vmr_scatter</scheme>
 
     <!-- MAM microphysics cluster -->
-    <scheme>chem_dep_data</scheme>
     <scheme>mam_vmr_checkpoint_presetsox</scheme>
     <scheme>modal_aero_setsox_ccpp</scheme><!-- dropsonde:portable=setsox_sub -->
     <scheme>mam_setsox_tendency</scheme>
