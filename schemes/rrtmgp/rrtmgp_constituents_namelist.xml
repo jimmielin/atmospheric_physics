@@ -106,6 +106,18 @@
         'CFC11',
         'CFC12'
       </value>
+      <!-- Under ghg and trop_strat chemistry CAM feeds radiation's CFC11 with
+           CFC11STAR, the equivalent-forcing surrogate chem_cfc11star computes
+           from CFC11 plus the lumped halons. -->
+      <value chem_mechanism="ghg_mam4">
+        'O2',
+        'CO2',
+        'O3:O3RAD',
+        'N2O',
+        'CH4',
+        'CFC11:CFC11STAR',
+        'CFC12'
+      </value>
       <!-- Full chemistry solves O3 prognostically; radiation reads it directly. -->
       <value chem_mechanism="trop_strat_mam5_t1s1">
         'O2',
@@ -113,7 +125,7 @@
         'O3',
         'N2O',
         'CH4',
-        'CFC11',
+        'CFC11:CFC11STAR',
         'CFC12'
       </value>
     </values>
