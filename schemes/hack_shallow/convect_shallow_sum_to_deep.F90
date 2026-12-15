@@ -28,6 +28,8 @@ contains
        qc_deep,                               &
        cnt_deep,                              &
        cnb_deep,                              &
+       ideep,                                 &
+       il2g,                                  &
        ! Shallow convection inputs
        cmfmc_sh,                              &
        qc_sh,                                 &
@@ -52,8 +54,14 @@ contains
       real(kind_phys),   intent(in)    :: cmfmc_deep(:,:)        ! Deep convection cloud mass flux [kg m-2 s-1]
       real(kind_phys),   intent(in)    :: rprddp(:,:)            ! Deep convection convective rainout Q tendency [kg kg-1 s-1]
       real(kind_phys),   intent(in)    :: qc_deep(:,:)           ! Deep convection cloud water tendency [kg kg-1 s-1]
-      integer,           intent(in)    :: cnt_deep(:)            ! Deep convection cloud top index [index] (jctop / jt)
-      integer,           intent(in)    :: cnb_deep(:)            ! Deep convection cloud base index [index] (jcbot / maxg)
+      ! The deep indices arrive in ZM's native GATHERED layout: element i
+      ! describes the i-th convective column, valid only for i <= il2g, and
+      ! ideep maps it to its physics column. They must be scattered before
+      ! any per-column use (CAM does this in zm_conv_intr for jctop/jcbot).
+      integer,           intent(in)    :: cnt_deep(:)            ! Deep convection cloud top index, gathered [index] (jt)
+      integer,           intent(in)    :: cnb_deep(:)            ! Deep convection launch level index, gathered [index] (maxg)
+      integer,           intent(in)    :: ideep(:)               ! physics-column index of each gathered convective column [index]
+      integer,           intent(in)    :: il2g                   ! number of gathered convective columns (lengath) [index]
 
       ! Shallow convective inputs
       real(kind_phys),   intent(in)    :: cmfmc_sh(:,:)          ! Shallow convection cloud mass flux [kg m-2 s-1]
@@ -99,10 +107,19 @@ contains
       ! CMFDQR is the shallow convective rainout only. The total is stored in RPRDTOT.
       rprdtot(:ncol,:pver) = rprdsh(:ncol,:pver) + rprddp(:ncol,:pver)
 
-      ! Merge the shallow and deep convective "cloud top/base" and compute pressures
-      ! Note: Indices decrease with height
-      cnt(:ncol) = cnt_deep(:ncol)
-      cnb(:ncol) = cnb_deep(:ncol)
+      ! Scatter the gathered deep top/launch-level indices to physics columns
+      ! exactly as CAM zm_conv_intr fills jctop/jcbot: columns without active
+      ! deep convection carry top = pver and base = 1, which the merge below
+      ! and the downstream lightning guard treat as "no deep convection".
+      cnt(:ncol) = pver
+      cnb(:ncol) = 1
+      do i = 1, il2g
+        cnt(ideep(i)) = cnt_deep(i)
+        cnb(ideep(i)) = cnb_deep(i)
+      end do
+
+      ! Merge the shallow and deep convective "cloud top/base" and compute
+      ! pressures (CAM convect_shallow_tend). Indices decrease with height.
       do i = 1, ncol
         ! if shallow cloud top is higher then use shallow cloud top
         if(cnt_sh(i) < cnt(i)) cnt(i) = cnt_sh(i)
@@ -113,18 +130,10 @@ contains
         ! if cloud base is at model top then set it to cloud top
         if(cnb(i) == 1) cnb(i) = cnt(i)
 
-        ! ensure cloud top and cloud base indices are within range
-        if(cnt(i) < 1 .or. cnb(i) < 1 .or. cnt(i) > pver .or. cnb(i) > pver) then
-          ! set to a set of "safe" values
-          ! (cnt-cnb should not be zero to avoid division errors with this quantity)
-          cnt(i) = pver-1
-          cnb(i) = pver
-        endif
-
         ! set pressures
         p_cnt(i) = pmid(i, cnt(i))
         p_cnb(i) = pmid(i, cnb(i))
-      enddo
+      end do
 
 
   end subroutine convect_shallow_sum_to_deep_run

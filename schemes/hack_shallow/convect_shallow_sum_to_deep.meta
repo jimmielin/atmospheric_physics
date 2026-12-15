@@ -65,6 +65,18 @@
   type = integer
   dimensions = (horizontal_loop_extent)
   intent = in
+[ ideep ]
+  standard_name = horizontal_index_of_convective_columns_for_deep_convection_for_convective_columns
+  units = index
+  type = integer
+  dimensions = (horizontal_loop_extent)
+  intent = in
+[ il2g ]
+  standard_name = index_of_last_column_of_gathered_deep_convection_arrays
+  units = index
+  type = integer
+  dimensions = ()
+  intent = in
 [ cmfmc_sh ]
   standard_name = atmosphere_convective_mass_flux_due_to_shallow_convection
   units = kg m-2 s-1
