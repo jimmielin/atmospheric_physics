@@ -317,8 +317,104 @@
   <group name="physics_after_coupler">
 
     <!--
-      Chemistry and aerosols
+      Interactive chemistry (CAM's chem_timestep_tend + chem_emissions).
+      Runs before vertical diffusion, per CAM's tphysac ordering.
+      Mechanism-generic: CAM_CHEM_MECHANISM selects the compiled mechanism
+      package(s) and the chem_mechanism namelist picks one at run time
+      (e.g. ghg_mam4, trop_strat_mam5_t1s1, or '' for no chemistry),
+      so this scheme list serves every mechanism.
+      The order follows the gated suite_mam_gas_phase_chemistry with
+      free-running adaptations:
+      - chem_vmr_fill_invariants is included so invariant VMRs come from
+        the prescribed oxidant constituents each step (the gate suite
+        omits it to preserve snapshot-provided invariants).
+      - Integer convective cloud indices for lightning come from
+        convect_shallow_sum_to_deep in the before_coupler group, so the
+        convective_cloud_indices_from_snapshot shim is not used.
+      - The snapshot-only VMR copies (mam_vmr_checkpoint_postnewnuc,
+        mam_vmr_checkpoint_postcoag) are dropped; the entry and presetsox
+        checkpoints remain because unpack and the setsox/NH4 bookkeeping
+        use them as tendency baselines.
     -->
+    <scheme>mam_constituents</scheme>
+    <scheme>chem_mechanism_select</scheme>
+    <scheme>chem_species_map</scheme>
+    <scheme>prescribe_lower_boundary_conditions</scheme>
+    <scheme>prescribed_oxidants</scheme>
+
+    <scheme>mam_mode_metadata</scheme>
+    <scheme>chem_vmr_metadata</scheme>
+    <scheme>modal_aero_gasaerexch_setup</scheme>
+
+    <!-- Start-of-step CFC11STAR radiation surrogate -->
+    <scheme>chem_cfc11star</scheme>
+
+    <!-- Gas surface emissions: zero the chemistry constituent surface
+         fluxes, then accumulate MEGAN and file emissions. The fluxes
+         enter the state through tracer vertical diffusion below.
+         MEGAN must precede chem_srf_emissions so SF<name> diagnostics
+         include MEGAN fluxes. -->
+    <scheme>chem_cflx_zero</scheme>
+    <scheme>chem_megan_emissions</scheme>
+    <scheme>chem_srf_emissions</scheme>
+
+    <!-- Lightning flash rates and NO production -->
+    <scheme>lightning_nox</scheme>
+    <scheme>lightning_nox_diagnostics</scheme>
+
+    <scheme>tropopause_find</scheme>
+    <scheme>chem_mean_mass</scheme>
+    <scheme>chem_vmr_pack</scheme>
+    <scheme>chem_vmr_fill_invariants</scheme>
+    <scheme>chem_vmr_checkpoint_entry</scheme>
+
+    <!-- Gas-phase chemistry chain -->
+    <scheme>chem_h2o_vmr</scheme>
+    <scheme>chem_vmr_gather</scheme>
+    <scheme>chem_ccmi_tracers</scheme>
+    <scheme>chem_setinv</scheme>
+    <scheme>aerosol_strat_surface_area</scheme>
+    <scheme>chem_strat_aerosol_sad</scheme>
+    <scheme>chem_rate_constants</scheme>
+    <scheme>chem_strat_het_rates</scheme>
+    <scheme>aerosol_surface_area</scheme>
+    <scheme>chem_usrrxt_gas</scheme>
+    <scheme>chem_trop_aerosol_uptake</scheme>
+    <scheme>chem_ghg_rates</scheme>
+    <scheme>chem_ghg_rates_diagnostics</scheme>
+    <!-- Output tagged thermal rates before ST80_25 tau masking -->
+    <scheme>chem_rate_constants_diagnostics</scheme>
+    <scheme>chem_strat_tau_mask</scheme>
+    <scheme>chem_rate_constants_adjust</scheme>
+    <scheme>chem_photolysis_table</scheme>
+    <scheme>chem_photolysis_diagnostics</scheme>
+    <scheme>chem_photolysis_adjust</scheme>
+    <scheme>chem_extfrc</scheme>
+    <scheme>chem_gas_phase_solver</scheme>
+    <scheme>chem_prod_loss_diagnostics</scheme>
+    <scheme>chem_o3s_reset</scheme>
+    <scheme>chem_nat_settling</scheme>
+    <scheme>chem_vmr_scatter</scheme>
+
+    <!-- MAM microphysics cluster -->
+    <scheme>chem_dep_data</scheme>
+    <scheme>mam_vmr_checkpoint_presetsox</scheme>
+    <scheme>modal_aero_setsox_ccpp</scheme><!-- dropsonde:portable=setsox_sub -->
+    <scheme>mam_setsox_tendency</scheme>
+    <scheme>modal_aero_gasaerexch_ccpp</scheme>
+    <scheme>modal_aero_rename_ccpp</scheme><!-- dropsonde:portable=modal_aero_rename_run -->
+    <scheme>mam_vmr_apply</scheme>
+    <scheme>modal_aero_newnuc_ccpp</scheme><!-- dropsonde:portable=modal_aero_newnuc_run -->
+    <scheme>modal_aero_coag_ccpp</scheme><!-- dropsonde:portable=modal_aero_coag_run -->
+    <scheme>mam_nh4_from_nh3</scheme>
+
+    <scheme>chem_negtrc</scheme>
+    <scheme>chem_fixed_lower_bc</scheme>
+    <scheme>chem_ghg_lower_bc</scheme>
+    <scheme>chem_vmr_unpack</scheme>
+    <scheme>apply_constituent_tendencies</scheme>
+    <scheme>qneg</scheme>
+    <scheme>geopotential_temp</scheme>
 
     <!--
       Orographic form drag: Beljaars SGO
