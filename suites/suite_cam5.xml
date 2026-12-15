@@ -23,11 +23,17 @@
     <!-- Prescribe ozone for radiation. -->
     <scheme>prescribed_ozone</scheme>
 
-    <!-- Prescribe aerosols for microphysics (nochem BAM) -->
-    <scheme>prescribed_aerosols</scheme>
-
-    <!-- Rebin seasalt from 4bin prescribed to 2bin -->
-    <scheme>rebin_seasalt</scheme>
+    <!-- MAM constituents and chemistry mechanism registration/metadata
+         (register/init phases only). Listed first so their init phases
+         run before every scheme that depends on the constituent set,
+         mode tables and species maps. The chemistry run sequence itself
+         is in physics_after_coupler. -->
+    <scheme>mam_constituents</scheme>
+    <scheme>chem_mechanism_select</scheme>
+    <scheme>chem_species_map</scheme>
+    <scheme>mam_mode_metadata</scheme>
+    <scheme>chem_vmr_metadata</scheme>
+    <scheme>modal_aero_gasaerexch_setup</scheme>
 
     <!-- INITIALIZE ZM NAMELIST (init phase only) -->
     <scheme>zm_conv_options</scheme>
@@ -170,14 +176,15 @@
     <scheme>park_macrophysics_save_qtlcwat</scheme>
 
     <!--
-      microp_aero: microphysics-aerosol coupling
-      In nochem BAM mode, per CAM5 physpkg.F90 microp_aero_run runs
-      immediately before the microphysics driver:
+      microp_aero: microphysics-aerosol coupling (MAM modal aerosols)
+      Per CAM5 physpkg.F90 microp_aero_run runs immediately before the
+      microphysics driver:
         0.  tropopause_find (chemical and cold-point tropopause)
         1.  compute_subgrid_vertical_velocity (TKE variant)
         2.  scale_subgrid_vertical_velocity
         3.  nucleate_ice_ccpp
-        4b. ndrop_bam (BAM droplet activation)
+        4a. droplet_activation (MAM dropmixnuc)
+        5.  contact_freezing_modal (coarse-dust contact freezing inputs)
     -->
 
     <!-- Find chemical and cold-point tropopause -->
@@ -199,11 +206,20 @@
          Updates NAAI, NAAI_HOM etc. for PUMAS -->
     <scheme>nucleate_ice_ccpp</scheme>
     <scheme>nucleate_ice_diagnostics</scheme>
+    <!-- With use_preexisting_ice, ice nucleation produces constituent
+         tendencies that must be applied before droplet activation -->
+    <scheme>apply_constituent_tendencies</scheme>
+    <scheme>qneg</scheme>
 
-    <!-- Droplet activation (BAM)
-         Computes npccn, nacon for microphysical schemes, ccn, naer2_diag for diag. -->
-    <scheme>ndrop_bam_ccpp</scheme>
-    <scheme>ndrop_bam_diagnostics</scheme>
+    <!-- Droplet activation (MAM): dropmixnuc computes npccn for the
+         microphysics and vertically mixes the aerosol constituents -->
+    <scheme>droplet_activation_ccpp</scheme>
+    <scheme>droplet_activation_diagnostics</scheme>
+    <scheme>apply_constituent_tendencies</scheme>
+    <scheme>qneg</scheme>
+
+    <!-- Coarse-dust contact freezing inputs for PUMAS -->
+    <scheme>contact_freezing_modal</scheme>
 
     <!-- cloud microphysics (PUMAS) -->
 
@@ -237,6 +253,33 @@
 
     <!-- State diagnostics -->
     <scheme>sima_state_diagnostics</scheme>
+
+    <!--
+      MAM aerosol wet processes (CAM's aero_model_wetdep): mode size
+      adjustment and water uptake, deep convective transport and
+      scavenging (convproc; the gathered convective-column indices come
+      from zm_convr earlier in the step), then stratiform and shallow
+      wet scavenging. aero_wetdep writes fracis, which
+      zm_conv_convtran reads on the next timestep, matching CAM's lag.
+      Water uptake needs the tropopause found earlier in this group.
+    -->
+    <scheme>modal_aero_calcsize_ccpp</scheme>
+    <scheme>modal_aero_calcsize_diagnostics</scheme>
+    <scheme>modal_aero_calcdry_ccpp</scheme>
+    <scheme>modal_aero_wateruptake_ccpp</scheme>
+    <scheme>modal_aero_wateruptake_diagnostics</scheme>
+    <scheme>apply_constituent_tendencies</scheme>
+    <scheme>qneg</scheme>
+
+    <scheme>aero_convproc_ccpp</scheme>
+    <!-- Must run before aero_wetdep_ccpp so SFWETC records convective-only aerdepwet -->
+    <scheme>aero_convproc_diagnostics</scheme>
+    <scheme>aero_wetdep_ccpp</scheme>
+    <scheme>aero_wetdep_diagnostics</scheme>
+    <scheme>apply_constituent_tendencies</scheme>
+    <scheme>qneg</scheme>
+    <!-- Wet deposition fluxes to the surface models -->
+    <scheme>aero_deposition_setwet_ccpp</scheme>
 
     <!--
       Cloud water inputs for radiation
@@ -343,15 +386,8 @@
         checkpoints remain because unpack and the setsox/NH4 bookkeeping
         use them as tendency baselines.
     -->
-    <scheme>mam_constituents</scheme>
-    <scheme>chem_mechanism_select</scheme>
-    <scheme>chem_species_map</scheme>
     <scheme>prescribe_lower_boundary_conditions</scheme>
     <scheme>prescribed_oxidants</scheme>
-
-    <scheme>mam_mode_metadata</scheme>
-    <scheme>chem_vmr_metadata</scheme>
-    <scheme>modal_aero_gasaerexch_setup</scheme>
 
     <!-- Start-of-step CFC11STAR radiation surrogate -->
     <scheme>chem_cfc11star</scheme>
@@ -365,11 +401,24 @@
     <scheme>chem_megan_emissions</scheme>
     <scheme>chem_srf_emissions</scheme>
 
+    <!-- Aerosol surface emissions (dust, sea salt; CAM's
+         aero_model_emissions, called from chem_emissions) -->
+    <scheme>modal_aero_emissions_ccpp</scheme>
+    <scheme>aero_emissions_diagnostics</scheme>
+
     <!-- Lightning flash rates and NO production -->
     <scheme>lightning_nox</scheme>
     <scheme>lightning_nox_diagnostics</scheme>
 
     <scheme>tropopause_find</scheme>
+
+    <!-- Gas-phase wet removal (Neu and Prather 2012). The tendency
+         accumulates into the constituent tendencies and is applied with
+         the chemistry tendencies at the end of this block, so the
+         solver sees pre-wetdep constituents as in CAM. -->
+    <scheme>gas_wetdep_neu_ccpp</scheme>
+    <scheme>gas_wetdep_neu_diagnostics</scheme>
+
     <scheme>chem_mean_mass</scheme>
     <scheme>chem_vmr_pack</scheme>
     <scheme>chem_vmr_fill_invariants</scheme>
@@ -414,6 +463,13 @@
     <scheme>modal_aero_newnuc_ccpp</scheme><!-- dropsonde:portable=modal_aero_newnuc_run -->
     <scheme>modal_aero_coag_ccpp</scheme><!-- dropsonde:portable=modal_aero_coag_run -->
     <scheme>mam_nh4_from_nh3</scheme>
+
+    <!-- Gas-phase dry deposition: Wesely over ocean and sea ice merged
+         with coupler-imported land deposition velocities; the deposition
+         flux is merged into the constituent surface fluxes applied by
+         tracer vertical diffusion. -->
+    <scheme>gas_drydep_ccpp</scheme>
+    <scheme>gas_drydep_diagnostics</scheme>
 
     <scheme>chem_negtrc</scheme>
     <scheme>chem_fixed_lower_bc</scheme>
@@ -514,6 +570,15 @@
     <scheme>qneg</scheme>
     <scheme>geopotential_temp</scheme>
     <scheme>update_dry_static_energy</scheme>
+
+    <!-- MAM aerosol dry deposition and gravitational settling (CAM's
+         aero_model_drydep, after vertical diffusion in tphysac) -->
+    <scheme>modal_aero_drydep_ccpp</scheme>
+    <scheme>aero_drydep_diagnostics</scheme>
+    <scheme>apply_constituent_tendencies</scheme>
+    <scheme>qneg</scheme>
+    <!-- Dry deposition fluxes to the surface models -->
+    <scheme>aero_deposition_setdry_ccpp</scheme>
 
     <!--
       Gravity wave drag.
