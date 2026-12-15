@@ -18,6 +18,16 @@
   <group name="physics_before_coupler">
     <!-- Helper schemes to read all possible constituents from file and/or namelist -->
     <scheme>to_be_ccppized_temporary</scheme>
+
+    <!-- Lower-boundary, prescribed-oxidant and CFC11STAR data fill at the
+         start of the step, before anything radiative: radiation must see
+         current-step values (matching CAM's chem_timestep_init placement),
+         and prescribe_radiative_gas_concentrations_init binds LBC-driven
+         gases so the lower-boundary init must run first. -->
+    <scheme>prescribe_lower_boundary_conditions</scheme>
+    <scheme>prescribed_oxidants</scheme>
+    <scheme>chem_cfc11star</scheme>
+
     <scheme>prescribe_radiative_gas_concentrations</scheme>
 
     <!-- Prescribe ozone for radiation. -->
@@ -395,11 +405,6 @@
         checkpoints remain because unpack and the setsox/NH4 bookkeeping
         use them as tendency baselines.
     -->
-    <scheme>prescribe_lower_boundary_conditions</scheme>
-    <scheme>prescribed_oxidants</scheme>
-
-    <!-- Start-of-step CFC11STAR radiation surrogate -->
-    <scheme>chem_cfc11star</scheme>
 
     <!-- Gas surface emissions: zero the chemistry constituent surface
          fluxes, then accumulate MEGAN and file emissions. The fluxes
