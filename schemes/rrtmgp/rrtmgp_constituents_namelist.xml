@@ -90,7 +90,24 @@
        H2O is always taken from the water vapor constituent and needs no entry.
     </desc>
     <values>
+      <!-- Ozone comes from the O3RAD radiation climatology (prescribed_ozone),
+           not the bare O3 constituent: under reduced chemistry the two are
+           different datasets by design — a high-temporal-cadence zonal-mean
+           ozone climatology for radiation vs the 3D monthly oxidant fields
+           for chemistry (Neely et al. 2014, doi:10.1002/2014GL061627).
+           Remapping 'O3' to the chemistry-owned constituent instead is a
+           supported self-consistency configuration. -->
       <value>
+        'O2',
+        'CO2',
+        'O3:O3RAD',
+        'N2O',
+        'CH4',
+        'CFC11',
+        'CFC12'
+      </value>
+      <!-- Full chemistry solves O3 prognostically; radiation reads it directly. -->
+      <value chem_mechanism="trop_strat_mam5_t1s1">
         'O2',
         'CO2',
         'O3',

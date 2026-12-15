@@ -1,6 +1,11 @@
 ! read and provide prescribed ozone for radiation
 ! this is a simple example of a CCPP scheme using the CAM-SIMA tracer_data utility.
 !
+! The constituent is registered as O3RAD, not O3: this scheme carries a
+! radiation forcing dataset, while the bare O3 name belongs to whichever
+! chemistry scheme owns the true ozone (a mechanism, or prescribed_oxidants).
+! Radiation binds this copy through its rad_climate 'O3:O3RAD' entry.
+!
 ! Based on original CAM version from: Francis Vitt
 module prescribed_ozone
   use ccpp_kinds,  only: kind_phys
@@ -27,7 +32,9 @@ module prescribed_ozone
 
   ! namelist options
   logical                     :: has_prescribed_ozone = .false.
-  character(len=8), parameter :: ozone_name = 'O3' ! standard name of the output field
+  ! Constituent name of the radiation ozone climatology.
+  ! Deliberately not the bare 'O3', which the chemistry owner of ozone registers.
+  character(len=8), parameter :: ozone_name = 'O3RAD'
 
 contains
 
@@ -83,10 +90,11 @@ contains
     call ozone_constituents(1)%instantiate( &
          std_name          = trim(ozone_name), &
          diag_name         = trim(ozone_name), &
-         long_name         = 'prescribed ozone (O3)', &
+         long_name         = 'prescribed ozone for radiation (O3)', &
          units             = 'kg kg-1', &
          vertical_dim      = 'vertical_layer_dimension', &
-         min_value         = chem_constituent_qmin(trim(ozone_name)), &
+         ! qmin is keyed on the species carried (ozone), not the constituent name.
+         min_value         = chem_constituent_qmin('O3'), &
          advected          = .false., &
          water_species     = .false., &
          mixing_ratio_type = 'dry', &
@@ -206,8 +214,8 @@ contains
       return
     end if
 
-    ! check for 'O3' constituent where prescribed ozone will be written to
-    ! which will be read by radiation.
+    ! find the O3RAD constituent this scheme registered;
+    ! radiation reads it through its rad_climate 'O3:O3RAD' mapping.
     call ccpp_constituent_index(trim(ozone_name), &
          id_o3, errmsg=errmsg, errcode=errflg)
     if (errflg /= 0) return
