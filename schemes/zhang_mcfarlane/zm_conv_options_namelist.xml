@@ -13,7 +13,11 @@
   <kind>kind_phys</kind>
   <desc> Autoconversion coefficient over land in ZM deep convection scheme. </desc>
   <values>
+     <!-- 0.0075 is CAM's value for the CLUBB (clubb_sgs) combos only; the
+          plain cam5 physics package (park macrop + UW shallow) uses 0.0059
+          (namelist_defaults_cam.xml, phys="cam5"). -->
      <value>0.0075D0</value>
+     <value phys_suite="cam5">0.0059D0</value>
      <value dyn="se" phys_suite="cam4">0.0035D0</value>
   </values>
 </entry>
@@ -27,7 +31,11 @@
   <kind>kind_phys</kind>
   <desc>Autoconversion coefficient over ocean in ZM deep convection scheme.</desc>
   <values>
+     <!-- 0.0300 is CAM's value for the CLUBB (clubb_sgs) combos only; the
+          plain cam5 physics package uses 0.0450 (namelist_defaults_cam.xml,
+          phys="cam5"). -->
      <value>0.0300D0</value>
+     <value phys_suite="cam5">0.0450D0</value>
      <value dyn="se" phys_suite="cam4">0.0035D0</value>
   </values>
 </entry>
@@ -79,12 +87,16 @@
   <standard_name>flag_for_no_deep_convection_in_pbl</standard_name>
   <units>flag</units>
   <type>logical</type>
-  <desc>Include organization parameterization in ZM.   This value is set to true automatically
-    if -zmconv_org is set in configure.
-    Default: .false., unless -zmconv_org set in configure
+  <desc>Veto ZM deep convective events whose cloud top lies within the PBL,
+    leaving that instability to the shallow scheme. Not a CAM namelist:
+    CAM hardwires this to .true. whenever eddy_scheme is diag_TKE or
+    shallow_scheme is UW (phys_control.F90, phys_deepconv_pbl), so any
+    suite pairing ZM with UW shallow / diag_TKE must set it .true. here.
+    Default: .false.
   </desc>
   <values>
      <value>.false.</value>
+     <value phys_suite="cam5">.true.</value>
   </values>
 </entry>
 
