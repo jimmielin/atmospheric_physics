@@ -116,6 +116,9 @@
     <scheme>clamp_number_concentrations</scheme>
     <scheme>cloud_condensate_floor</scheme>
     <scheme>geopotential_temp</scheme>
+    <!-- Refresh dse after the deep-convection state update: uw_convect_shallow
+         reads s, and CAM hands it a state%s kept consistent by physics_update. -->
+    <scheme>update_dry_static_energy</scheme>
     <scheme>zm_diagnostics</scheme>
 
     <!-- Check that energy and water change matches the boundary fluxes -->
@@ -503,6 +506,11 @@
     <scheme>apply_constituent_tendencies</scheme>
     <scheme>qneg</scheme>
     <scheme>geopotential_temp</scheme>
+    <!-- Refresh dse before the vertical-diffusion cluster: bretherton_park_diff
+         and the vdiff solver baseline (s0/dse0) read s, and until here it still
+         carries the dycore-coupling value, missing every heating applied this
+         step. CAM keeps state%s consistent with T at all times. -->
+    <scheme>update_dry_static_energy</scheme>
 
     <!--
       Orographic form drag: Beljaars SGO
