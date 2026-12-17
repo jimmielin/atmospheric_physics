@@ -50,6 +50,12 @@
   type = real | kind = kind_phys
   dimensions = (horizontal_dimension)
   intent = in
+[ photolysis_provider ]
+  standard_name = photolysis_rate_provider_for_gas_phase_chemistry
+  units = none
+  type = character | kind = len=*
+  dimensions = ()
+  intent = in
 [ xs_coef_file ]
   standard_name = filepath_for_o2_schumann_runge_band_cross_section_coefficients
   units = none
@@ -138,6 +144,12 @@
 [ccpp-arg-table]
   name = chem_photolysis_table_timestep_init
   type = scheme
+[ photolysis_provider ]
+  standard_name = photolysis_rate_provider_for_gas_phase_chemistry
+  units = none
+  type = character | kind = len=*
+  dimensions = ()
+  intent = in
 [ calday ]
   standard_name = fractional_calendar_days_on_end_of_current_timestep
   units = days
@@ -182,6 +194,12 @@
   standard_name = vertical_layer_dimension
   units = count
   type = integer
+  dimensions = ()
+  intent = in
+[ photolysis_provider ]
+  standard_name = photolysis_rate_provider_for_gas_phase_chemistry
+  units = none
+  type = character | kind = len=*
   dimensions = ()
   intent = in
 [ temperature ]

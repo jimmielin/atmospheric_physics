@@ -5,6 +5,8 @@ module chem_photolysis_table
 ! Uses absorber columns from mechanism species/invariants plus optional
 ! above-model-top exo column densities, and solar photon flux from
 ! solar_irradiance_data.
+! Idle unless chem_photolysis_provider selects 'table', so a suite can
+! list it beside another photolysis provider.
 !---------------------------------------------------------------------
   use ccpp_kinds, only: kind_phys
 
@@ -15,12 +17,14 @@ module chem_photolysis_table
   public :: chem_photolysis_table_timestep_init
   public :: chem_photolysis_table_run
 
+  character(len=*), parameter :: provider_name = 'table'
+
 contains
 
 !> \section arg_table_chem_photolysis_table_init Argument Table
 !! \htmlinclude chem_photolysis_table_init.html
   subroutine chem_photolysis_table_init( amIRoot, iulog, mpicom, mpi_root_id, pver, ncols, lat, &
-       xs_coef_file, xs_short_file, xs_long_file, rsf_file, exo_coldens_file, photo_max_zen, &
+       photolysis_provider, xs_coef_file, xs_short_file, xs_long_file, rsf_file, exo_coldens_file, photo_max_zen, &
        nbins_solar, wavelength_endpoints, ptop_ref, num_pr_lev, pi, rearth, errmsg, errflg )
     use mo_photo,           only: photo_inti
     use chem_mechanism_mod, only: mech, chem_mechanism_is_active
@@ -32,6 +36,7 @@ contains
     integer,            intent(in)  :: pver
     integer,            intent(in)  :: ncols                    ! columns on this task
     real(kind_phys),    intent(in)  :: lat(:)                   ! column latitudes [rad]
+    character(len=*),   intent(in)  :: photolysis_provider      ! selected photolysis provider
     character(len=*),   intent(in)  :: xs_coef_file             ! O2 Schumann-Runge band cross-section coefficients
     character(len=*),   intent(in)  :: xs_short_file            ! short-wavelength photolysis cross sections
     character(len=*),   intent(in)  :: xs_long_file             ! photolysis cross sections
@@ -52,6 +57,7 @@ contains
 
     if( .not. chem_mechanism_is_active() ) return
     if( mech%nphot < 1 ) return
+    if( trim( photolysis_provider ) /= provider_name ) return
 
     call photo_inti( xs_coef_file, xs_short_file, xs_long_file, rsf_file, &
                      exo_coldens_file, photo_max_zen, wavelength_endpoints, nbins_solar, &
@@ -62,10 +68,12 @@ contains
 
 !> \section arg_table_chem_photolysis_table_timestep_init Argument Table
 !! \htmlinclude chem_photolysis_table_timestep_init.html
-  subroutine chem_photolysis_table_timestep_init( calday, nbins_solar, wavelength_endpoints, errmsg, errflg )
+  subroutine chem_photolysis_table_timestep_init( photolysis_provider, calday, nbins_solar, &
+       wavelength_endpoints, errmsg, errflg )
     use mo_photo,           only: photo_timestep_init
     use chem_mechanism_mod, only: mech, chem_mechanism_is_active
 
+    character(len=*), intent(in)  :: photolysis_provider      ! selected photolysis provider
     real(kind_phys),  intent(in)  :: calday                   ! day of year at the end of the step
     integer,          intent(in)  :: nbins_solar
     real(kind_phys),  intent(in)  :: wavelength_endpoints(:)
@@ -77,6 +85,7 @@ contains
 
     if( .not. chem_mechanism_is_active() ) return
     if( mech%nphot < 1 ) return
+    if( trim( photolysis_provider ) /= provider_name ) return
 
     call photo_timestep_init( calday, nbins_solar, wavelength_endpoints )
 
@@ -84,13 +93,14 @@ contains
 
 !> \section arg_table_chem_photolysis_table_run Argument Table
 !! \htmlinclude chem_photolysis_table_run.html
-  subroutine chem_photolysis_table_run( ncol, pver, temperature, pmid, pdel, pint, &
+  subroutine chem_photolysis_table_run( ncol, pver, photolysis_provider, temperature, pmid, pdel, pint, &
        zm, zi, phis, rga, zen_angle, srf_alb, clouds, lwc, esfact, invariants, vmr, rate, errmsg, errflg )
     use mo_photo,           only: table_photo, set_ub_col, setcol
     use chem_mechanism_mod, only: mech, chem_mechanism_is_active
 
     integer,          intent(in)    :: ncol
     integer,          intent(in)    :: pver
+    character(len=*), intent(in)    :: photolysis_provider ! selected photolysis provider
     real(kind_phys),  intent(in)    :: temperature(:,:)   ! [K]
     real(kind_phys),  intent(in)    :: pmid(:,:)          ! [Pa]
     real(kind_phys),  intent(in)    :: pdel(:,:)          ! [Pa]
@@ -124,6 +134,7 @@ contains
 
     if( .not. chem_mechanism_is_active() ) return
     if( mech%nphot < 1 ) return
+    if( trim( photolysis_provider ) /= provider_name ) return
 
     allocate( col_delta(ncol,0:pver,max(1,mech%nabscol)), col_dens(ncol,pver,max(1,mech%nabscol)), stat=errflg, errmsg=errmsg )
     if( errflg /= 0 ) then

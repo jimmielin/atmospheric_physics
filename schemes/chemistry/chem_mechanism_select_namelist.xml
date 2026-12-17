@@ -32,4 +32,23 @@
     </values>
   </entry>
 
+  <entry id="chem_photolysis_provider">
+    <type>char*16</type>
+    <category>chem_mechanism</category>
+    <group>chem_mechanism_nl</group>
+    <standard_name>photolysis_rate_provider_for_gas_phase_chemistry</standard_name>
+    <units>none</units>
+    <valid_values>table,tuvx</valid_values>
+    <desc>
+      Source of the photolysis rates of the gas-phase mechanism.
+      'table': the lookup-table scheme (chem_photolysis_table).
+      'tuvx': TUV-x (musica_ccpp_photolysis) mapped onto the mechanism by
+      chem_photolysis_tuvx_map; also set filename_of_tuvx_configuration.
+      The schemes of the provider not selected stay idle.
+    </desc>
+    <values>
+      <value>table</value>
+    </values>
+  </entry>
+
 </entry_id_pg>
