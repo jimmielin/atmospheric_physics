@@ -20,6 +20,9 @@
       public :: sphers
       public :: slant_col
       public :: calc_jno
+      public :: jshort_jno_init
+      public :: nw_ms93
+      public :: we_ms
       public :: nj
 
       save
@@ -555,6 +558,26 @@
  903  format( 17(e23.14,1x))
 
       end subroutine xs_init
+
+      subroutine jshort_jno_init( pver_in, pi, rearth_in )
+!-------------------------------------------------------------
+!       ... Initialize only what sphers, slant_col and calc_jno
+!           need, for a caller that computes j(no) on its own
+!           and takes every other photolysis rate elsewhere,
+!           so no cross-section file is read.
+!-------------------------------------------------------------
+
+      integer,  intent(in) :: pver_in         ! model vertical levels
+      real(r8), intent(in) :: pi
+      real(r8), intent(in) :: rearth_in       ! radius of the earth (m)
+
+      pver   = pver_in
+      rearth = rearth_in
+      d2r    = pi/180._r8
+
+      call jno_init
+
+      end subroutine jshort_jno_init
 
       subroutine jno_init
 !-------------------------------------------------------------
