@@ -16,11 +16,13 @@
       Zero or negative disables the NO production while the flash-rate
       diagnostics stay active.
       Source: CAM lightning_nl lght_no_prd_factor (mo_lightning). CAM
-      raises the default on some production grids (e.g. 1.8 on ne30np4);
-      those resolution-specific values are not carried here.
+      raises the default on some production grids; the ne30np4 value is
+      carried below. CAM's cam6/cam7 FV-grid and offline-dynamics values
+      are not carried (no matching configurations here yet).
     </desc>
     <values>
       <value>1.0</value>
+      <value hgrid="ne30np4">1.80D0</value>
     </values>
   </entry>
 
