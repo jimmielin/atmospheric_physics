@@ -464,7 +464,16 @@
     <scheme>chem_rate_constants_diagnostics</scheme>
     <scheme>chem_strat_tau_mask</scheme>
     <scheme>chem_rate_constants_adjust</scheme>
+    <!-- Photolysis providers; chem_photolysis_provider picks one and the
+         other stays idle. TUV-x also needs filename_of_tuvx_configuration.
+         Keep the TUV-x order: the flux scheme feeds musica_ccpp_photolysis,
+         whose rates chem_photolysis_tuvx_map maps onto the mechanism before
+         chem_photolysis_tuvx_jno fills the j(NO) slot it claimed. -->
     <scheme>chem_photolysis_table</scheme>
+    <scheme>photolysis_extraterrestrial_flux</scheme>
+    <scheme>musica_ccpp_photolysis</scheme>
+    <scheme>chem_photolysis_tuvx_map</scheme>
+    <scheme>chem_photolysis_tuvx_jno</scheme>
     <scheme>chem_photolysis_diagnostics</scheme>
     <scheme>chem_photolysis_adjust</scheme>
     <scheme>chem_extfrc</scheme>

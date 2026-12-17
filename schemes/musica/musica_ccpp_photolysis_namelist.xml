@@ -20,6 +20,7 @@
     </desc>
     <values>
       <value>${RUNDIR}/musica_configurations/terminator/tuvx/config.json</value>
+      <value phys_suite="cam5">none</value>
     </values>
   </entry>
   <entry id="tuvx_dynamic_constituents">
@@ -41,6 +42,7 @@
     </desc>
     <values>
       <value>'CLDLIQ','air','O2','O3'</value>
+      <value chem_mechanism="trop_strat_mam5_t1s1">'air','O2'</value>
     </values>
   </entry>
   <entry id="tuvx_max_solar_zenith_angle">
@@ -55,6 +57,7 @@
     </desc>
     <values>
       <value>110.0</value>
+      <value phys_suite="cam5">97.01</value>
     </values>
   </entry>
 </entry_id_pg>
