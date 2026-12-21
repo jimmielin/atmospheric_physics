@@ -214,10 +214,7 @@ contains
     errflg = 0
 
     allocate( mech_out, stat=errflg, errmsg=errmsg )
-    if( errflg /= 0 ) then
-       errmsg = 'mozart_mechanism_create: allocation failed for mechanism ' // trim( name ) // ': ' // trim( errmsg )
-       return
-    end if
+    if( errflg /= 0 ) return
 
     call define( mech_out, errmsg, errflg )
     if( errflg /= 0 ) then

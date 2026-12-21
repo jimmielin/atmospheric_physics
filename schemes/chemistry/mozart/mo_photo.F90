@@ -110,7 +110,6 @@ contains
     !----------------------------------------------------------------------
     !   ... local variables
     !----------------------------------------------------------------------
-    integer           :: astat
     integer           :: ndx
     integer           :: spc_ndx
     real(r8)              :: pinterp
@@ -147,21 +146,11 @@ contains
     !----------------------------------------------------------------------
     !   ... allocate indexers
     !----------------------------------------------------------------------
-    allocate( lng_indexer(mech%nphot),stat=astat )
-    if( astat /= 0 ) then
-       write(iulog,*) 'photo_inti: lng_indexer allocation error = ',astat
-       errmsg = 'photo_inti: lng_indexer allocation error'
-       errflg = 1
-       return
-    end if
+    allocate( lng_indexer(mech%nphot),stat=errflg, errmsg=errmsg )
+    if( errflg /= 0 ) return
     lng_indexer(:) = 0
-    allocate( sht_indexer(mech%nphot),stat=astat )
-    if( astat /= 0 ) then
-       write(iulog,*) 'photo_inti: Failed to allocate sht_indexer; error = ',astat
-       errmsg = 'photo_inti: Failed to allocate sht_indexer'
-       errflg = 1
-       return
-    end if
+    allocate( sht_indexer(mech%nphot),stat=errflg, errmsg=errmsg )
+    if( errflg /= 0 ) return
     sht_indexer(:) = 0
 
     jno_ndx     = mech%rxt_ndx( 'jno' )
@@ -426,12 +415,8 @@ contains
     !-----------------------------------------------------------------------
     !   ... initialize the monthly day of year times
     !-----------------------------------------------------------------------
-    allocate( days(ntimes), stat=ierr )
-    if( ierr /= 0 ) then
-       errflg = 1
-       errmsg = 'read_exo_coldens: days allocation error'
-       return
-    end if
+    allocate( days(ntimes), stat=errflg, errmsg=errmsg )
+    if( errflg /= 0 ) return
     do n = 1,ntimes
        days(n) = calday_noleap( dates(n) )
     end do
@@ -462,12 +447,8 @@ contains
     call MPI_Bcast( nlat,       1, MPI_INTEGER, mpi_root_id, mpicom, ierr )
     call MPI_Bcast( n_exo_levs, 1, MPI_INTEGER, mpi_root_id, mpicom, ierr )
 
-    allocate( file_lats(nlat), levs(n_exo_levs), coldens(nlat,n_exo_levs,ntimes), stat=ierr )
-    if( ierr /= 0 ) then
-       errflg = 1
-       errmsg = 'read_exo_coldens: allocation error'
-       return
-    end if
+    allocate( file_lats(nlat), levs(n_exo_levs), coldens(nlat,n_exo_levs,ntimes), stat=errflg, errmsg=errmsg )
+    if( errflg /= 0 ) return
 
     if( amIRoot ) then
        iret = nf90_inq_varid( ncid, 'lat', vid )
@@ -483,12 +464,10 @@ contains
     call lininterp_init( file_lats, nlat, lats, ncols, extrap_method_bndry, lat_wgts )
 
     if( has_o2_col ) then
-       allocate( o2_exo_coldens(n_exo_levs,ncols,ntimes), stat=ierr )
-       if( ierr /= 0 ) then
+       allocate( o2_exo_coldens(n_exo_levs,ncols,ntimes), stat=errflg, errmsg=errmsg )
+       if( errflg /= 0 ) then
           call lininterp_finish( lat_wgts )
           if( amIRoot ) iret = nf90_close( ncid )
-          errflg = 1
-          errmsg = 'read_exo_coldens: o2_exo_coldens allocation error'
           return
        end if
        if( amIRoot ) then
@@ -503,12 +482,10 @@ contains
        end do
     end if
     if( has_o3_col ) then
-       allocate( o3_exo_coldens(n_exo_levs,ncols,ntimes), stat=ierr )
-       if( ierr /= 0 ) then
+       allocate( o3_exo_coldens(n_exo_levs,ncols,ntimes), stat=errflg, errmsg=errmsg )
+       if( errflg /= 0 ) then
           call lininterp_finish( lat_wgts )
           if( amIRoot ) iret = nf90_close( ncid )
-          errflg = 1
-          errmsg = 'read_exo_coldens: o3_exo_coldens allocation error'
           return
        end if
        if( amIRoot ) then
@@ -587,7 +564,6 @@ contains
     real(r8), parameter :: Pa2mb         = 1.e-2_r8       ! pascals to mb
 
     integer ::  i, k, m                    ! indicies
-    integer ::  astat
     real(r8) ::  sza
     real(r8) ::  alias_factor
     real(r8) ::  fac1(pver)                ! work space for j(no) calc
@@ -649,23 +625,13 @@ contains
 !-----------------------------------------------------------------
 
     if (nsht>0) then
-       allocate( sht_prates(n_jshrt_levs,nsht),stat=astat )
-       if( astat /= 0 ) then
-          write(iulog,*) 'photo: Failed to allocate sht_prates; error = ',astat
-          errmsg = 'photo: Failed to allocate sht_prates'
-          errflg = 1
-          return
-       end if
+       allocate( sht_prates(n_jshrt_levs,nsht),stat=errflg, errmsg=errmsg )
+       if( errflg /= 0 ) return
     end if
 
     if (nlng>0) then
-       allocate( lng_prates(nlng,pver),stat=astat )
-       if( astat /= 0 ) then
-          write(iulog,*) 'photo: Failed to allocate lng_prates; error = ',astat
-          errmsg = 'photo: Failed to allocate lng_prates'
-          errflg = 1
-          return
-       end if
+       allocate( lng_prates(nlng,pver),stat=errflg, errmsg=errmsg )
+       if( errflg /= 0 ) return
     end if
 
 !-----------------------------------------------------------------

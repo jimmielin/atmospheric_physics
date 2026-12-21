@@ -47,10 +47,7 @@ contains
     errflg = 0
 
     allocate(cfc11star_constituents(1), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = 'chem_cfc11star_register: '//trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
 
     ! Uses CFC11's molar mass since CFC11STAR stands in for CFC11 in radiation.
     call cfc11star_constituents(1)%instantiate( &

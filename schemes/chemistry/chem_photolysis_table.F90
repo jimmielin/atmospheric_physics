@@ -126,10 +126,7 @@ contains
     if( mech%nphot < 1 ) return
 
     allocate( col_delta(ncol,0:pver,max(1,mech%nabscol)), col_dens(ncol,pver,max(1,mech%nabscol)), stat=errflg, errmsg=errmsg )
-    if( errflg /= 0 ) then
-       errmsg = 'chem_photolysis_table_run: allocation failed'
-       return
-    end if
+    if( errflg /= 0 ) return
 
     ! Geopotential heights above sea level [km]
     zsurf(:ncol) = rga * phis(:ncol)

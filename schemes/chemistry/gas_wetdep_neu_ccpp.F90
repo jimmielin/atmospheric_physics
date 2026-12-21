@@ -102,10 +102,7 @@ contains
 
     allocate(gas_wetdep_species_names(gas_wetdep_cnt), ice_uptake_list(num_consts), &
              stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = 'gas_wetdep_neu_ccpp_init: allocation failure: '//trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
     do m = 1, gas_wetdep_cnt
       gas_wetdep_species_names(m) = gas_wetdep_list(m)
     end do
@@ -128,10 +125,7 @@ contains
 
     allocate(mapping_to_mmr(gas_wetdep_cnt), mol_weight(gas_wetdep_cnt), &
              stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = 'gas_wetdep_neu_ccpp_init: allocation failure: '//trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
     do m = 1, gas_wetdep_cnt
       call ccpp_constituent_index(trim(gas_wetdep_species_names(m)), mapping_to_mmr(m), &
            errflg, errmsg)

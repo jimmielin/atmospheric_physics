@@ -298,24 +298,12 @@
          !------------------------------------------------------------------------------
          !       ... allocate arrays (root rank)
          !------------------------------------------------------------------------------
-         allocate( xsqy(numj,nw,nt,np_xs),stat=iret )
-         if( iret /= 0 ) then
-            errmsg = 'get_xsqy: failed to allocate xsqy'
-            errflg = 1
-            return
-         end if
-         allocate( prs(np_xs),dprs(np_xs-1),stat=iret )
-         if( iret /= 0 ) then
-            errmsg = 'get_xsqy: failed to allocate prs,dprs'
-            errflg = 1
-            return
-         end if
-         allocate( xs_o2b(nw,nt,np_xs),xs_o3a(nw,nt,np_xs),xs_o3b(nw,nt,np_xs),stat=iret )
-         if( iret /= 0 ) then
-            errmsg = 'get_xsqy: failed to allocate xs_o2b ... xs_o3b'
-            errflg = 1
-            return
-         end if
+         allocate( xsqy(numj,nw,nt,np_xs),stat=errflg, errmsg=errmsg )
+         if( errflg /= 0 ) return
+         allocate( prs(np_xs),dprs(np_xs-1),stat=errflg, errmsg=errmsg )
+         if( errflg /= 0 ) return
+         allocate( xs_o2b(nw,nt,np_xs),xs_o3a(nw,nt,np_xs),xs_o3b(nw,nt,np_xs),stat=errflg, errmsg=errmsg )
+         if( errflg /= 0 ) return
          !------------------------------------------------------------------------------
          !       ... read cross sections
          !------------------------------------------------------------------------------
@@ -364,24 +352,12 @@
       end subroutine read_xsqy_file
 
       subroutine allocate_arrays
-         allocate( xsqy(numj,nw,nt,np_xs),stat=iret )
-         if( iret /= 0 ) then
-            errmsg = 'get_xsqy: failed to allocate xsqy'
-            errflg = 1
-            return
-         end if
-         allocate( prs(np_xs),dprs(np_xs-1),stat=iret )
-         if( iret /= 0 ) then
-            errmsg = 'get_xsqy: failed to allocate prs,dprs'
-            errflg = 1
-            return
-         end if
-         allocate( xs_o2b(nw,nt,np_xs),xs_o3a(nw,nt,np_xs),xs_o3b(nw,nt,np_xs),stat=iret )
-         if( iret /= 0 ) then
-            errmsg = 'get_xsqy: failed to allocate xs_o2b ... xs_o3b'
-            errflg = 1
-            return
-         end if
+         allocate( xsqy(numj,nw,nt,np_xs),stat=errflg, errmsg=errmsg )
+         if( errflg /= 0 ) return
+         allocate( prs(np_xs),dprs(np_xs-1),stat=errflg, errmsg=errmsg )
+         if( errflg /= 0 ) return
+         allocate( xs_o2b(nw,nt,np_xs),xs_o3a(nw,nt,np_xs),xs_o3b(nw,nt,np_xs),stat=errflg, errmsg=errmsg )
+         if( errflg /= 0 ) return
       end subroutine allocate_arrays
 
       end subroutine get_xsqy
@@ -470,59 +446,25 @@
 !------------------------------------------------------------------------------
 !       ... allocate arrays (all ranks)
 !------------------------------------------------------------------------------
-      allocate( wc(nw),stat=iret )
-      if( iret /= 0 ) then
-         errmsg = 'get_rsf: failed to allocate wc'
-         errflg = 1
-         return
-      end if
-      allocate( wlintv(nw),we(nw+1),etfphot(nw),stat=iret )
-      if( iret /= 0 ) then
-         errmsg = 'get_rsf: failed to allocate wlintv,we,etfphot'
-         errflg = 1
-         return
-      end if
-      allocate( bde_o2_b(nw),bde_o3_a(nw),bde_o3_b(nw),stat=iret )
-      if( iret /= 0 ) then
-         errmsg = 'get_rsf: failed to allocate bde'
-         errflg = 1
-         return
-      end if
-      allocate( p(nump),del_p(nump-1),stat=iret )
-      if( iret /= 0 ) then
-         errmsg = 'get_rsf: failed to allocate p,del_p'
-         errflg = 1
-         return
-      end if
-      allocate( sza(numsza),del_sza(numsza-1),stat=iret )
-      if( iret /= 0 ) then
-         errmsg = 'get_rsf: failed to allocate sza,del_sza'
-         errflg = 1
-         return
-      end if
-      allocate( alb(numalb),del_alb(numalb-1),stat=iret )
-      if( iret /= 0 ) then
-         errmsg = 'get_rsf: failed to allocate alb,del_alb'
-         errflg = 1
-         return
-      end if
-      allocate( o3rat(numcolo3),del_o3rat(numcolo3-1),stat=iret )
-      if( iret /= 0 ) then
-         errmsg = 'get_rsf: failed to allocate o3rat,del_o3rat'
-         errflg = 1
-         return
-      end if
-      allocate( colo3(nump),stat=iret )
-      if( iret /= 0 ) then
-         errmsg = 'get_rsf: failed to allocate colo3'
-         errflg = 1
-         return
-      end if
-      allocate( rsf_tab(nw,nump,numsza,numcolo3,numalb),stat=iret )
-      if( iret /= 0 ) then
+      allocate( wc(nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( wlintv(nw),we(nw+1),etfphot(nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( bde_o2_b(nw),bde_o3_a(nw),bde_o3_b(nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( p(nump),del_p(nump-1),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( sza(numsza),del_sza(numsza-1),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( alb(numalb),del_alb(numalb-1),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( o3rat(numcolo3),del_o3rat(numcolo3-1),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( colo3(nump),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( rsf_tab(nw,nump,numsza,numcolo3,numalb),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) then
          write(iulog,*) 'get_rsf : dimensions = ',nw,nump,numsza,numcolo3,numalb
-         errmsg = 'get_rsf: failed to allocate rsf_tab'
-         errflg = 1
          return
       end if
 
@@ -635,7 +577,6 @@
 !----------------------------------------------------------------------
 !       ... local variables
 !----------------------------------------------------------------------
-      integer  ::  astat
       integer  ::  k, km, m
       integer  ::  wn
       integer  ::  t_index                                      ! Temperature index
@@ -652,18 +593,10 @@
 !----------------------------------------------------------------------
 !        ... allocate variables
 !----------------------------------------------------------------------
-      allocate( rsf(nw,nlev),stat=astat )
-      if( astat /= 0 ) then
-         errmsg = 'jlong_photo: failed to allocate rsf'
-         errflg = 1
-         return
-      end if
-      allocate( xswk(numj,nw),stat=astat )
-      if( astat /= 0 ) then
-         errmsg = 'jlong_photo: failed to allocate xswk'
-         errflg = 1
-         return
-      end if
+      allocate( rsf(nw,nlev),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( xswk(numj,nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
 
 !----------------------------------------------------------------------
 !        ... interpolate table rsf to model variables
@@ -744,7 +677,6 @@ level_loop_1 : &
 !----------------------------------------------------------------------
 !       ... local variables
 !----------------------------------------------------------------------
-      integer  ::  astat
       integer  ::  is, iv, ial
       integer  ::  isp1, ivp1, ialp1
       real(r8), dimension(3)               :: dels
@@ -765,12 +697,8 @@ level_loop_1 : &
 !----------------------------------------------------------------------
 !        ... allocate variables
 !----------------------------------------------------------------------
-      allocate( psum_l(nw),stat=astat )
-      if( astat /= 0 ) then
-         errmsg = 'interpolate_rsf: failed to allocate psum_l'
-         errflg = 1
-         return
-      end if
+      allocate( psum_l(nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
 
 !----------------------------------------------------------------------
 !        ... find the zenith angle index ( same for all levels )

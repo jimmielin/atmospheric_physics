@@ -37,7 +37,6 @@ contains
     character(len=32) :: spec_name, spec_name_cw, num_name, num_name_cw
     character(len=32) :: spec_type, mode_type
     real(kind_phys) :: mw
-    character(len=*), parameter :: subname = 'mam_constituents_register'
 
     ! Nominal molar mass [kg mol-1] for MAM number tracers (CAM adv_mass = 1.0074 g mol-1),
     ! used by chem_vmr_pack/unpack when converting number mixing ratios to/from VMR space.
@@ -48,12 +47,7 @@ contains
 
     call rad_aer_get_info(0, nmodes=nmodes)
 
-    if (nmodes < 1) then
-      allocate(constituent_props(0), stat=errflg, errmsg=errmsg)
-      if (errflg /= 0) errmsg = subname // ': ' // trim(errmsg)
-      return
-    end if
-
+    ! With no modes this allocates an empty constituent list and the loops below are skipped.
     ! Each mode has 2*nspec mass species + 2 number species (interstitial + cloud-borne).
     total_constituents = 0
     do m = 1, nmodes
@@ -62,10 +56,7 @@ contains
     end do
 
     allocate(constituent_props(total_constituents), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = subname // ': ' // trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
     idx = 0
 
     do m = 1, nmodes

@@ -191,10 +191,7 @@ contains
     nclsexp = max( 1, mech%nexplicit )
     allocate( het_rates(ncol,pver,mech%nspecies), extfrc_loc(ncol,pver,nextfrc), &
               stat=errflg, errmsg=errmsg )
-    if( errflg /= 0 ) then
-       errmsg = 'chem_gas_phase_solver_run: allocation failed: ' // trim( errmsg )
-       return
-    end if
+    if( errflg /= 0 ) return
     het_rates(:,:,:)  = 0._kind_phys
     extfrc_loc(:,:,:) = 0._kind_phys
     if( mech%nextfrc > 0 ) extfrc_loc(:,:,:) = extfrc(:ncol,:,:)
@@ -209,10 +206,7 @@ contains
     if( mech%nexplicit > 0 ) then
        allocate( prod_exp(ncol,pver,nclsexp), loss_exp(ncol,pver,nclsexp), &
                  stat=errflg, errmsg=errmsg )
-       if( errflg /= 0 ) then
-          errmsg = 'chem_gas_phase_solver_run: explicit scratch allocation failed: ' // trim( errmsg )
-          return
-       end if
+       if( errflg /= 0 ) return
        ltrop(:) = 0
        call mech%exp_sol_fn( ncol, pver, mech%nspecies, mech%nrxt, nextfrc, nclsexp, vmr, rate, &
                              het_rates, extfrc_loc, dt, ltrop, prod_exp, loss_exp )
@@ -222,10 +216,7 @@ contains
     if( mech%nimplicit > 0 ) then
        allocate( prod_loc(ncol,pver,ncls), loss_loc(ncol,pver,ncls), &
                  stat=errflg, errmsg=errmsg )
-       if( errflg /= 0 ) then
-          errmsg = 'chem_gas_phase_solver_run: implicit scratch allocation failed: ' // trim( errmsg )
-          return
-       end if
+       if( errflg /= 0 ) return
        call mech%imp_sol_fn( ncol, pver, mech%nspecies, mech%nrxt, nextfrc, ncls, vmr, rate, &
                              het_rates, extfrc_loc, dt, prod_loc, loss_loc, nfail_step, nfail_cell )
        prod_out(:ncol,:,:) = prod_loc(:,:,:)

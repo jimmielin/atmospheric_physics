@@ -23,7 +23,6 @@
 !--------------------------------------------------------------
 !      ... local variables
 !--------------------------------------------------------------
-      integer :: ios
       character(len=*), intent(out) :: errmsg
       integer,          intent(out) :: errflg
 
@@ -274,21 +273,13 @@
       if( allocated( rxt_tag_lst ) ) then
          deallocate( rxt_tag_lst )
       end if
-      allocate( rxt_tag_lst(rxt_tag_cnt), stat=ios, errmsg=errmsg )
-      if( ios /= 0 ) then
-         errflg = 1
-         errmsg = 'set_sim_dat: failed to allocate rxt_tag_lst: ' // trim(errmsg)
-         return
-      end if
+      allocate( rxt_tag_lst(rxt_tag_cnt), stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
       if( allocated( rxt_tag_map ) ) then
          deallocate( rxt_tag_map )
       end if
-      allocate( rxt_tag_map(rxt_tag_cnt), stat=ios, errmsg=errmsg )
-      if( ios /= 0 ) then
-         errflg = 1
-         errmsg = 'set_sim_dat: failed to allocate rxt_tag_map: ' // trim(errmsg)
-         return
-      end if
+      allocate( rxt_tag_map(rxt_tag_cnt), stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
       rxt_tag_lst(     1:   200) = [  'jh2o_b                          ', 'jh2o_a                          ', &
                                       'jh2o_c                          ', 'jh2o2                           ', &
                                       'jo2_a                           ', 'jo2_b                           ', &
@@ -618,21 +609,13 @@
       if( allocated( pht_alias_lst ) ) then
          deallocate( pht_alias_lst )
       end if
-      allocate( pht_alias_lst(phtcnt,2), stat=ios, errmsg=errmsg )
-      if( ios /= 0 ) then
-         errflg = 1
-         errmsg = 'set_sim_dat: failed to allocate pht_alias_lst: ' // trim(errmsg)
-         return
-      end if
+      allocate( pht_alias_lst(phtcnt,2), stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
       if( allocated( pht_alias_mult ) ) then
          deallocate( pht_alias_mult )
       end if
-      allocate( pht_alias_mult(phtcnt,2), stat=ios, errmsg=errmsg )
-      if( ios /= 0 ) then
-         errflg = 1
-         errmsg = 'set_sim_dat: failed to allocate pht_alias_mult: ' // trim(errmsg)
-         return
-      end if
+      allocate( pht_alias_mult(phtcnt,2), stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
       pht_alias_lst(:,1) = [  '                ', '                ', '                ', '                ', &
                               'userdefined     ', 'userdefined     ', '                ', '                ', &
                               '                ', '                ', '                ', '                ', &
@@ -748,21 +731,13 @@
       if( allocated( cph_enthalpy ) ) then
          deallocate( cph_enthalpy )
       end if
-      allocate( cph_enthalpy(enthalpy_cnt), stat=ios, errmsg=errmsg )
-      if( ios /= 0 ) then
-         errflg = 1
-         errmsg = 'set_sim_dat: failed to allocate cph_enthalpy: ' // trim(errmsg)
-         return
-      end if
+      allocate( cph_enthalpy(enthalpy_cnt), stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
       if( allocated( cph_rid ) ) then
          deallocate( cph_rid )
       end if
-      allocate( cph_rid(enthalpy_cnt), stat=ios, errmsg=errmsg )
-      if( ios /= 0 ) then
-         errflg = 1
-         errmsg = 'set_sim_dat: failed to allocate cph_rid: ' // trim(errmsg)
-         return
-      end if
+      allocate( cph_rid(enthalpy_cnt), stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
       cph_rid(:)      = [              127,            131,            132,            133,            136, &
                                        139,            140,            141,            142,            145, &
                                        146,            147,            150,            152,            156, &
@@ -774,12 +749,8 @@
       if( allocated( num_rnts ) ) then
          deallocate( num_rnts )
       end if
-      allocate( num_rnts(rxntot-phtcnt), stat=ios, errmsg=errmsg )
-      if( ios /= 0 ) then
-         errflg = 1
-         errmsg = 'set_sim_dat: failed to allocate num_rnts: ' // trim(errmsg)
-         return
-      end if
+      allocate( num_rnts(rxntot-phtcnt), stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
       num_rnts(:) = [       1,     2,     2,     2,     2,     2,     2,     2,     3,     3, &
                             2,     2,     2,     2,     2,     3,     2,     2,     2,     2, &
                             2,     2,     2,     2,     2,     3,     2,     2,     2,     2, &

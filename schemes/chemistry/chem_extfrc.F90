@@ -197,10 +197,7 @@ contains
     if (amIRoot) write(iulog,*) subname//': n_frc_files = ', n_frc_files
 
     allocate(forcings(n_frc_files), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = subname//': failed to allocate forcings array: ' // trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
 
     ! Sort input files by filename so multi-file sources for the same species
     ! are summed in a deterministic order independent of namelist ordering.
@@ -210,10 +207,7 @@ contains
              frc_species_indices(n_frc_files), &
              frc_species_mw(n_frc_files), &
              frc_species_slot(n_frc_files), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = subname//': failed to allocate species tables: ' // trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
 
     ! Build unique species table in sorted first-appearance order
     do m = 1, n_frc_files
@@ -274,10 +268,7 @@ contains
     if (solver_mode) then
       if (allocated(unforced_names)) deallocate(unforced_names)
       allocate(unforced_names(mech%nextfrc), stat=errflg, errmsg=errmsg)
-      if (errflg /= 0) then
-        errmsg = subname//': failed to allocate the unforced species table'
-        return
-      end if
+      if (errflg /= 0) return
       do m = 1, mech%nextfrc
         if (.not. mech%frc_from_dataset(m)) cycle
         if (any(frc_species_names(1:n_frc_species) == mech%extfrc(m))) cycle
@@ -420,10 +411,7 @@ contains
     if (n_frc_files < 1) return
 
     allocate(frcing(ncol, pver, n_frc_species), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = 'chem_extfrc_run: failed to allocate frcing: ' // trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
     frcing(:,:,:) = 0._kind_phys
 
     do m = 1, n_frc_files
@@ -571,7 +559,6 @@ contains
 
     allocate(is_sector(nvars), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname//': failed to allocate is_sector array: ' // trim(errmsg)
       call cam_pio_closefile(ncid)
       return
     end if
@@ -593,7 +580,6 @@ contains
         ! a forcing sector variable must be dimensioned (ncol, lev, time)
         allocate(dimids(vndims), stat=errflg, errmsg=errmsg)
         if (errflg /= 0) then
-          errmsg = subname//': failed to allocate dimids array: ' // trim(errmsg)
           call cam_pio_closefile(ncid)
           return
         end if
@@ -611,7 +597,6 @@ contains
 
     allocate(sectors(nsectors), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname//': failed to allocate sectors array: ' // trim(errmsg)
       deallocate(is_sector)
       call cam_pio_closefile(ncid)
       return

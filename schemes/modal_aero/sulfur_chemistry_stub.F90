@@ -45,10 +45,7 @@ contains
     errflg = 0
 
     allocate(constituent_props(ngas+noxid), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = 'sulfur_chemistry_stub_register: ' // trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
 
     do n = 1, ngas
       call constituent_props(n)%instantiate( &

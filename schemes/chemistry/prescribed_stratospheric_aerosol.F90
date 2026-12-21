@@ -199,10 +199,7 @@ contains
 
     ! Register the constituents: per-mode MMR and radius, plus surface area density
     allocate(strataero_constituents(num_fields), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = subname // ": " // trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
 
     icnst = 0
     do m = 1, n_data_modes

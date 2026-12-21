@@ -180,10 +180,7 @@ contains
     end if
 
     allocate(emissions(n_emis_files), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = subname//': failed to allocate emissions array: ' // trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
 
     ! Sort input files by filename so multi-file sources for the same species
     ! are summed in a deterministic order independent of namelist ordering.
@@ -284,10 +281,7 @@ contains
                emis_species_mw(n_emis_files), &
                sf_names(n_emis_files + megan_n), &
                sf_indices(n_emis_files + megan_n), stat=errflg, errmsg=errmsg)
-      if (errflg /= 0) then
-        errmsg = subname//': failed to allocate species tables: ' // trim(errmsg)
-        return
-      end if
+      if (errflg /= 0) return
 
       ! file species enter the union as they are resolved; seed with the
       ! MEGAN species here and append the file species in register_sf_fields
@@ -490,7 +484,6 @@ contains
 
     allocate(is_sector(nvars), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname//': failed to allocate is_sector array: ' // trim(errmsg)
       call cam_pio_closefile(ncid)
       return
     end if
@@ -519,7 +512,6 @@ contains
         ! a sector variable must be dimensioned (ncol, time)
         allocate(dimids(vndims), stat=errflg, errmsg=errmsg)
         if (errflg /= 0) then
-          errmsg = subname//': failed to allocate dimids array: ' // trim(errmsg)
           call cam_pio_closefile(ncid)
           return
         end if
@@ -537,7 +529,6 @@ contains
 
     allocate(sectors(nsectors), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname//': failed to allocate sectors array: ' // trim(errmsg)
       deallocate(is_sector)
       call cam_pio_closefile(ncid)
       return

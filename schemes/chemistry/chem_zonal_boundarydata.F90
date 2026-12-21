@@ -122,7 +122,6 @@ contains
       errflg = 0
       allocate (datesecs(num_months), stat=errflg, errmsg=errmsg)
       if (errflg /= 0) then
-        errmsg = subname // 'failed to allocate datesecs: ' // trim(errmsg)
         call cleanup()
         return
       end if
@@ -151,7 +150,6 @@ contains
 
     allocate (bnddata%cdates(num_months), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname // 'failed to allocate cdates: ' // trim(errmsg)
       call cleanup()
       return
     end if
@@ -186,7 +184,6 @@ contains
 
     allocate (lat_deg(ncol), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname // 'failed to allocate lat_deg: ' // trim(errmsg)
       call cleanup()
       return
     end if
@@ -197,7 +194,6 @@ contains
     ! File levels are in hPa; convert to log-pressure height [m].
     allocate (pin(nlev), zi(nlev), zo(pver), stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname // 'failed to allocate level coordinates: ' // trim(errmsg)
       call cleanup()
       return
     end if
@@ -221,7 +217,6 @@ contains
     allocate (bnddata%fields(ncol, pver, num_months, bnddata%fieldcnt), &
               stat=errflg, errmsg=errmsg)
     if (errflg /= 0) then
-      errmsg = subname // 'failed to allocate fields: ' // trim(errmsg)
       call cleanup()
       return
     end if
@@ -265,10 +260,7 @@ contains
     call cleanup()
 
     allocate (bnddata%datainst(ncol, pver, bnddata%fieldcnt), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = subname // 'failed to allocate datainst: ' // trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
     bnddata%datainst(:, :, :) = 0._kind_phys
 
   contains

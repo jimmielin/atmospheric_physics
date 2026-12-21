@@ -99,10 +99,7 @@ contains
     end if
 
     allocate(oxidant_names(n_oxidants), oxidant_mw(n_oxidants), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = subname // ": " // trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
     name_loop: do n = 1, n_oxidants
       do k = 1, n_known_oxidants
         if (trim(prescribed_oxidants_specifier(n)) == trim(known_oxidant_names(k))) then
@@ -118,10 +115,7 @@ contains
     end do name_loop
 
     allocate(oxidant_constituents(n_oxidants), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = subname // ": " // trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
 
     do n = 1, n_oxidants
       call oxidant_constituents(n)%instantiate( &
@@ -194,10 +188,7 @@ contains
     ! The registered oxidants are invariant (prescribed, no tendency feedback)
     ! members of the chemistry-aerosol VMR workspace; cache constituent indices.
     allocate(oxidant_const_index(n_oxidants), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = subname // ": " // trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
     do i = 1, n_oxidants
       call ccpp_constituent_index(trim(oxidant_names(i)), idx, errflg, errmsg)
       if (errflg /= 0) return
@@ -225,10 +216,7 @@ contains
     ! Format is (internal field name):(netCDF name); the oxid-file variable name
     ! equals the constituent standard name, so both sides are oxidant_names(i).
     allocate(oxidant_field_index(n_oxidants), stat=errflg, errmsg=errmsg)
-    if (errflg /= 0) then
-      errmsg = subname // ": " // trim(errmsg)
-      return
-    end if
+    if (errflg /= 0) return
     do i = 1, n_oxidants
       tracer_data_specifier(i) = trim(oxidant_names(i))//':'//trim(oxidant_names(i))
     end do

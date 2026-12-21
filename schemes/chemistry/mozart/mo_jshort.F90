@@ -278,60 +278,24 @@
 !------------------------------------------------------------------------------
 !       ... allocate arrays
 !------------------------------------------------------------------------------
-      allocate( wc(nw),stat=ierr )
-      if( ierr /= 0 ) then
-         errmsg = 'get_crs: failed to allocate wc'
-         errflg = 1
-         return
-      end if
-      allocate( we(nw+1),stat=ierr )
-      if( ierr /= 0 ) then
-         errmsg = 'get_crs: failed to allocate we'
-         errflg = 1
-         return
-      end if
-      allocate( wlintv(nw),stat=ierr )
-      if( ierr /= 0 ) then
-         errmsg = 'get_crs: failed to allocate wlintv'
-         errflg = 1
-         return
-      end if
-      allocate( etfphot(nw),stat=ierr )
-      if( ierr /= 0 ) then
-         errmsg = 'get_crs: failed to allocate etfphot'
-         errflg = 1
-         return
-      end if
-      allocate( bde_o2_a(nw),bde_o2_b(nw),bde_o3_a(nw),bde_o3_b(nw),stat=ierr )
-      if( ierr /= 0 ) then
-         errmsg = 'get_crs: failed to allocate bde_o2_a ... bde_o3_b'
-         errflg = 1
-         return
-      end if
-      allocate( etfphot_ms93(nw_ms93),stat=ierr )
-      if( ierr /= 0 ) then
-         errmsg = 'get_crs: failed to allocate etfphot_ms93'
-         errflg = 1
-         return
-      end if
-      allocate( xs_o2src(nw),stat=ierr )
-      if( ierr /= 0 ) then
-         errmsg = 'get_crs: failed to allocate xs_o2src'
-         errflg = 1
-         return
-      end if
-      allocate( xs_o3a(nw),xs_o3b(nw),stat=ierr )
-      if( ierr /= 0 ) then
-         errmsg = 'get_crs: failed to allocate xs_o3a,xs_o3b'
-         errflg = 1
-         return
-      end if
-      allocate( xs_wl(nw,nj),stat=ierr )
-      if( ierr /= 0 ) then
-         errmsg = 'get_crs: failed to allocate xs_wl'
-         errflg = 1
-         return
-      end if
+      allocate( wc(nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( we(nw+1),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( wlintv(nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( etfphot(nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( bde_o2_a(nw),bde_o2_b(nw),bde_o3_a(nw),bde_o3_b(nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( etfphot_ms93(nw_ms93),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( xs_o2src(nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( xs_o3a(nw),xs_o3b(nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( xs_wl(nw,nj),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
       end subroutine allocate_arrays
 
       subroutine read_crs_file
@@ -406,12 +370,8 @@
 !------------------------------------------------------------------------------
       call allocate_arrays
       if( errflg /= 0 ) return
-      allocate( xs_species(nw),stat=ierr )
-      if( ierr /= 0 ) then
-         errmsg = 'get_crs: failed to allocate xs_species'
-         errflg = 1
-         return
-      end if
+      allocate( xs_species(nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
 
 !------------------------------------------------------------------------------
 !       ... read arrays
@@ -718,7 +678,6 @@
 !------------------------------------------------------------------------------
         integer :: k                         ! Altitude index
         integer :: wn                        ! Wavelength index
-        integer :: astat
         integer :: nid(0:nlev)               ! Number of layers crossed by the direct
                                              ! beam when travelling from the top of the
                                              ! atmosphere to layer i; NID(i), i = 0..NZ-1
@@ -752,30 +711,14 @@
         call check_o2_col( o2cc, errmsg, errflg )
         if( errflg /= 0 ) return
 
-      allocate( fnorm(nlev,nw),stat=astat )
-      if( astat /= 0 ) then
-         errmsg = 'jshort_photo: failed to allocate fnorm'
-         errflg = 1
-         return
-      end if
-      allocate( trans_o2(nlev,nw),stat=astat )
-      if( astat /= 0 ) then
-         errmsg = 'jshort_photo: failed to allocate trans_o2'
-         errflg = 1
-         return
-      end if
-      allocate( trans_o3(nlev,nw),stat=astat )
-      if( astat /= 0 ) then
-         errmsg = 'jshort_photo: failed to allocate trans_o3'
-         errflg = 1
-         return
-      end if
-      allocate( wrk(nw),stat=astat )
-      if( astat /= 0 ) then
-         errmsg = 'jshort_photo: failed to allocate wrk'
-         errflg = 1
-         return
-      end if
+      allocate( fnorm(nlev,nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( trans_o2(nlev,nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( trans_o3(nlev,nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
+      allocate( wrk(nw),stat=errflg, errmsg=errmsg )
+      if( errflg /= 0 ) return
 
 !------------------------------------------------------------------------------
 !     ... Derive Slant Path for Spherical Atmosphere

@@ -57,10 +57,7 @@ contains
     if( n == 0 ) return
 
     allocate( lbc_ndx(n), lbc_slot(n), stat=errflg, errmsg=errmsg )
-    if( errflg /= 0 ) then
-       errmsg = 'chem_fixed_lower_bc_init: failed to allocate the species lists: ' // trim( errmsg )
-       return
-    end if
+    if( errflg /= 0 ) return
 
     do m = 1, n
        name = lbc_species_name( m )
