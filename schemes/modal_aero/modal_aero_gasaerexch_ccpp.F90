@@ -7,6 +7,10 @@ module modal_aero_gasaerexch_ccpp
   public :: modal_aero_gasaerexch_setup_init
   public :: modal_aero_gasaerexch_ccpp_run
 
+  ! SOA volatility-bin count resolved at setup, sizes the run-phase
+  ! per-mode SOA tendency workspace.
+  integer :: nsoa_setup = 0
+
 contains
 
   ! Resolve condensable gas and per-mode aerosol constituent indices,
@@ -25,7 +29,7 @@ contains
     use modal_aero_gasaerexch,     only: modal_aero_gasaerexch_init
     use mam_mode_metadata,         only: ntot_amode_val, nspec_max_val, &
                                          nspec_amode_arr, alnsg_amode_arr, &
-                                         specdens_amode_arr, sigmag_amode_arr, &
+                                         specdens_amode_arr, &
                                          specmw_amode_arr, spechygro_arr, &
                                          modeptr_pcarbon_val, modeptr_accum_val, &
                                          lmassptr_amode_arr, numptr_amode_arr, &
@@ -80,6 +84,7 @@ contains
       nsoa = max(nsoa, nsoa_mode)
       npoa = max(npoa, npoa_mode)
     end do
+    nsoa_setup = nsoa
 
     allocate(idx_soag(nsoa), &
              idx_so4_a(ntot_amode), &
@@ -201,7 +206,6 @@ contains
        modeptr_pcarbon    = modeptr_pcarbon_val,    &
        modeptr_accum      = modeptr_accum_val,      &
        alnsg_amode        = alnsg_amode_arr,        &
-       sigmag_amode       = sigmag_amode_arr,       &
        specmw_amode       = specmw_amode_arr,       &
        specdens_amode     = specdens_amode_arr,     &
        spechygro          = spechygro_arr,          &
@@ -291,7 +295,10 @@ contains
                                             dqdt, dotend, qsrflx_gaexch,          &
                                             errmsg, errflg)
     use ccpp_kinds, only: kind_phys
-    use modal_aero_gasaerexch, only: modal_aero_gasaerexch_run
+    use modal_aero_gasaerexch,  only: modal_aero_gasaerexch_run
+    use aerosol_properties_mod, only: aerosol_properties
+    use aerosol_model_instance, only: get_aerosol_model_props
+    use mam_mode_metadata,      only: ntot_amode_val
 
     integer,          intent(in)  :: ncol
     integer,          intent(in)  :: pver
@@ -316,8 +323,21 @@ contains
     character(len=*), intent(out) :: errmsg
     integer,          intent(out) :: errflg
 
+    class(aerosol_properties), pointer :: aero_props
+    ! Per-mode SOA uptake tendencies, a required core output. Kept local until
+    ! the SOA condensation/evaporation diagnostics (qcon/qevap_gaex) are ported.
+    real(kind_phys), allocatable :: dqdt_soa_mode(:,:,:,:)
+
     errmsg = ''
     errflg = 0
+
+    ! The core takes the H2SO4 condensation sink from the aerosol properties
+    ! object (aero_props%gas_uptkrate), shared between the aerosol models.
+    call get_aerosol_model_props('modal_aero_gasaerexch_ccpp_run', aero_props, errmsg, errflg)
+    if (errflg /= 0) return
+
+    allocate(dqdt_soa_mode(ncol, pver, ntot_amode_val, nsoa_setup), stat=errflg, errmsg=errmsg)
+    if (errflg /= 0) return
 
     call modal_aero_gasaerexch_run( &
        ncol          = ncol,          &
@@ -325,6 +345,7 @@ contains
        deltat        = deltat,        &
        top_lev       = top_lev,       &
        loffset       = loffset,       &
+       aero_props    = aero_props,    &
        t             = t,             &
        pmid          = pmid,          &
        pdel          = pdel,          &
@@ -339,6 +360,7 @@ contains
        dqdt          = dqdt,          &
        dotend        = dotend,        &
        qsrflx_gaexch = qsrflx_gaexch, &
+       dqdt_soa_mode = dqdt_soa_mode, &
        errmsg        = errmsg,        &
        errflg        = errflg )
 
