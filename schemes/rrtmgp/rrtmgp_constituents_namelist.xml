@@ -90,13 +90,7 @@
        H2O is always taken from the water vapor constituent and needs no entry.
     </desc>
     <values>
-      <!-- Ozone comes from the O3RAD radiation climatology (prescribed_ozone),
-           not the bare O3 constituent: under reduced chemistry the two are
-           different datasets by design — a high-temporal-cadence zonal-mean
-           ozone climatology for radiation vs the 3D monthly oxidant fields
-           for chemistry (Neely et al. 2014, doi:10.1002/2014GL061627).
-           Remapping 'O3' to the chemistry-owned constituent instead is a
-           supported self-consistency configuration. -->
+      <!-- Default radiation ozone comes from prescribed_ozone (O3RAD; Neely et al. 2014). -->
       <value>
         'O2',
         'CO2',
@@ -106,9 +100,7 @@
         'CFC11',
         'CFC12'
       </value>
-      <!-- Under ghg and trop_strat chemistry CAM feeds radiation's CFC11 with
-           CFC11STAR, the equivalent-forcing surrogate chem_cfc11star computes
-           from CFC11 plus the lumped halons. -->
+      <!-- ghg_mam4 / trop_strat use CFC11STAR for CFC11; full chemistry uses prognostic O3. -->
       <value chem_mechanism="ghg_mam4">
         'O2',
         'CO2',
@@ -118,7 +110,6 @@
         'CFC11:CFC11STAR',
         'CFC12'
       </value>
-      <!-- Full chemistry solves O3 prognostically; radiation reads it directly. -->
       <value chem_mechanism="trop_strat_mam5_t1s1">
         'O2',
         'CO2',

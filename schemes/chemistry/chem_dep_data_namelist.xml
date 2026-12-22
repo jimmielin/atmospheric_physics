@@ -55,8 +55,6 @@
       factors for oxidation (dfoxd), and molecular weights.
     </desc>
     <values>
-      <!-- Mirrors CAM's unguarded drv_flds_in dep_data_file default.
-           Every mechanism needs it: setsox requires the Henry's law tables. -->
       <value>${DIN_LOC_ROOT}/atm/cam/chem/trop_mozart/dvel/dep_data_c20221208.nc</value>
     </values>
   </entry>

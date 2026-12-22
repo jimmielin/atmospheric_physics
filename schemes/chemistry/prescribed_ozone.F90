@@ -1,11 +1,4 @@
-! read and provide prescribed ozone for radiation
-! this is a simple example of a CCPP scheme using the CAM-SIMA tracer_data utility.
-!
-! The constituent is registered as O3RAD, not O3: this scheme carries a
-! radiation forcing dataset, while the bare O3 name belongs to whichever
-! chemistry scheme owns the true ozone (a mechanism, or prescribed_oxidants).
-! Radiation binds this copy through its rad_climate 'O3:O3RAD' entry.
-!
+! Read and provide prescribed ozone for radiation (registered as O3RAD).
 ! Based on original CAM version from: Francis Vitt
 module prescribed_ozone
   use ccpp_kinds,  only: kind_phys
@@ -32,8 +25,7 @@ module prescribed_ozone
 
   ! namelist options
   logical                     :: has_prescribed_ozone = .false.
-  ! Constituent name of the radiation ozone climatology.
-  ! Deliberately not the bare 'O3', which the chemistry owner of ozone registers.
+  ! Registered as O3RAD (not O3) so chemistry owns bare 'O3'; bound via rad_climate 'O3:O3RAD'.
   character(len=8), parameter :: ozone_name = 'O3RAD'
 
 contains
@@ -93,7 +85,7 @@ contains
          long_name         = 'prescribed ozone for radiation (O3)', &
          units             = 'kg kg-1', &
          vertical_dim      = 'vertical_layer_dimension', &
-         ! qmin is keyed on the species carried (ozone), not the constituent name.
+         ! qmin is keyed on the ozone species name
          min_value         = chem_constituent_qmin('O3'), &
          advected          = .false., &
          water_species     = .false., &
@@ -214,8 +206,7 @@ contains
       return
     end if
 
-    ! find the O3RAD constituent this scheme registered;
-    ! radiation reads it through its rad_climate 'O3:O3RAD' mapping.
+    ! Locate the O3RAD constituent registered by this scheme
     call ccpp_constituent_index(trim(ozone_name), &
          id_o3, errmsg=errmsg, errcode=errflg)
     if (errflg /= 0) return

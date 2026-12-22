@@ -173,10 +173,7 @@
     </desc>
     <values>
       <value>'O2','CO2','N2O','CH4','CFC11','CFC12'</value>
-      <!-- Mechanisms that carry these gases as prognostic solution species
-           register their own (advected) constituents, so prescribing them
-           here would collide at constituent registration.
-           Only O2, a fixed invariant in these mechanisms, stays prescribed. -->
+      <!-- Prognostic GHG mechanisms register CO2/N2O/CH4/CFC11/CFC12; keep only O2 -->
       <value chem_mechanism="ghg_mam4">'O2'</value>
       <value chem_mechanism="trop_strat_mam5_t1s1">'O2'</value>
     </values>

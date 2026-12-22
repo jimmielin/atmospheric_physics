@@ -126,9 +126,7 @@ contains
     call lbc_activate_species('CFC11eq', eq_handle)
     has_cfc11eq = eq_handle > 0
 
-    ! CFC11STAR itself is a constituent: the host auto-registers and outputs
-    ! constituent history fields, so only the non-constituent diagnostics
-    ! are added here.
+    ! CFC11STAR is a constituent (history handled by sima_state_diagnostics)
     if (has_cfc11eq) then
       call history_add_field('CFC11STAR0', 'cfc11star_before_cfc11eq_scaling', 'lev', 'avg', 'kg/kg')
       call history_add_field('CFC11EQ_LBC', 'cfc11eq_lower_boundary_mixing_ratio', horiz_only, 'avg', 'mole/mole')
@@ -195,8 +193,6 @@ contains
       end do
     end if
 
-    ! The host outputs the CFC11STAR constituent history field from the
-    ! constituent array; no explicit history_out_field for it here.
     constituents(:ncol,:,star_idx) = cf11star(:ncol,:)
 
   end subroutine chem_cfc11star_run

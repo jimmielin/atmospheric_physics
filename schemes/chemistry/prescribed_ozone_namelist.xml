@@ -104,12 +104,7 @@
       <value sim_type="historical">ozone_1.9x2.5_L26_1850-2005_c091112.nc</value>
       <!-- aquaplanet uses the zonally symmetric APE ozone file -->
       <value aquaplanet="1">apeozone_cam3_5_54.nc</value>
-      <!-- Full chemistry solves O3 prognostically and radiation binds it
-           through the plain 'O3' rad_climate entry, so no ozone climatology
-           is needed; UNSET short-circuits the scheme at register.
-           Setting a file here anyway (with rad_climate 'O3:O3RAD') decouples
-           radiation ozone from the prognostic O3 as a sensitivity
-           configuration. -->
+      <!-- Full chemistry provides prognostic O3 directly to radiation -->
       <value chem_mechanism="trop_strat_mam5_t1s1">UNSET</value>
     </values>
   </entry>

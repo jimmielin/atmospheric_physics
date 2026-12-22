@@ -70,8 +70,6 @@ contains
     num_consts = 0
     count_loop: do const_idx = 1, size(prescribed_ghg_list)
 
-       ! A shorter-than-capacity namelist list leaves trailing entries at the
-       ! generated reader's 'UNSET' sentinel; treat them as end of list.
        if ( len_trim(prescribed_ghg_list(const_idx)) == 0 .or. &
             trim(prescribed_ghg_list(const_idx)) == 'UNSET' ) then
           exit count_loop
@@ -257,8 +255,6 @@ contains
 
     gas_loop: do g = 1, size(prescribed_ghg_list)
 
-      ! Trailing entries of a short namelist list stay at the generated
-      ! reader's 'UNSET' sentinel; treat them as end of list.
       if (len_trim(prescribed_ghg_list(g)) == 0 .or. &
           trim(prescribed_ghg_list(g)) == 'UNSET') then
         exit gas_loop

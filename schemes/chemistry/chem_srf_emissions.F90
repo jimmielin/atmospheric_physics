@@ -48,17 +48,12 @@ module chem_srf_emissions
   character(len=32), allocatable :: sf_names(:)
   integer,           allocatable :: sf_indices(:)
 
-  ! Diurnal-cycle adjustment applied to file emissions, following CAM
-  ! mo_srf_emissions set_srf_emissions: biogenic and VSL halocarbon emission
-  ! files carry daily means, and the flux is reshaped analytically from solar
-  ! geometry so these species emit with a daylight-weighted cycle.
+  ! Solar diurnal-cycle adjustment (CAM mo_srf_emissions::set_srf_emissions)
   integer, parameter :: DIURNAL_NONE = 0  ! no adjustment
-  integer, parameter :: DIURNAL_STEP = 1  ! day/night step, daily mean preserved
+  integer, parameter :: DIURNAL_STEP = 1  ! day/night step preserving daily mean
   integer, parameter :: DIURNAL_SIN2 = 2  ! sin^2 daylight curve, zero at night
   integer,         allocatable :: emis_diurnal_kind(:)
-  ! STEP coefficients: flux is divided by (night + dayw*dayfrac) and multiplied
-  ! by night outside daylight hours. Stored separately (not derived as 1-night)
-  ! to reproduce CAM's literal constants bitwise.
+  ! STEP weights stored separately to match CAM constants bitwise
   real(kind_phys), allocatable :: emis_diurnal_night(:)
   real(kind_phys), allocatable :: emis_diurnal_dayw(:)
   logical :: any_diurnal = .false.
@@ -223,11 +218,8 @@ contains
       end if
     end do
 
-    ! Classify species whose file emissions carry CAM set_srf_emissions'
-    ! solar diurnal cycle. Coefficients are CAM's literals, kept bitwise.
-    ! I2 and HOI remain fail-loud: CAM zeroes their file emissions because
-    ! mo_slh_routines computes them online, and that scheme is not ported,
-    ! so accepting the entry would silently leave the species source-free.
+    ! Assign CAM set_srf_emissions diurnal-cycle adjustments; I2/HOI fail
+    ! loudly because online mo_slh_routines emissions are not ported.
     do n = 1, n_emis_species
       select case (trim(emis_species_names(n)))
       case ('C10H16')
@@ -458,12 +450,8 @@ contains
 
   end subroutine chem_srf_emissions_run
 
-  ! Apply the solar diurnal cycle of CAM mo_srf_emissions set_srf_emissions to
-  ! the per-species file fluxes. Solar geometry (declination, terminator
-  ! longitudes, local solar angle) is computed analytically from the calendar
-  ! day; the arithmetic matches CAM expression-for-expression for bitwise
-  ! reproducibility. STEP species keep their daily mean (reduced at night,
-  ! raised in daylight); SIN2 species emit only in daylight on a sin^2 curve.
+  ! Apply CAM mo_srf_emissions::set_srf_emissions solar diurnal cycle to sflx.
+  ! Arithmetic matches CAM expression-for-expression for bitwise reproducibility.
   subroutine apply_diurnal_adjustment(ncol, calday, lat, lon, pi, sflx)
     integer,         intent(in)    :: ncol
     real(kind_phys), intent(in)    :: calday   ! fractional calendar day of year

@@ -79,11 +79,7 @@
     </desc>
     <values>
       <value>.false.</value>
-      <!-- CAM has no static default: build-namelist sets this true whenever
-           the chemical mechanism includes OCS (prognostic stratospheric
-           sulfate). The mechanism entries below mirror that derivation for
-           the mechanisms carried here; like gas_wetdep_list, this should
-           move to mechanism generation time so it cannot drift. -->
+      <!-- True for mechanisms that include OCS (prognostic stratospheric sulfate) -->
       <value chem_mechanism="trop_strat_mam5_t1s1">.true.</value>
     </values>
   </entry>
@@ -104,12 +100,7 @@
     <values>
       <value>.true.</value>
       <value phys_suite="cam5">.false.</value>
-      <!-- The t1s1 mechanism carries the MAM5 coarse_strat mode, whose
-           stratospheric sulfate cycle needs the accumulation-coarse rename
-           exchange under any physics suite (CAM keys this on cam6/cam7
-           because MAM5-with-strat-mode only exists there; FHISTC_MTt1s is
-           the value source). Placed after the phys_suite entry: ParamGen
-           keeps the last matching value. -->
+      <!-- MAM5 coarse_strat mode requires accumulation-coarse exchange (last match wins) -->
       <value chem_mechanism="trop_strat_mam5_t1s1">.true.</value>
     </values>
   </entry>

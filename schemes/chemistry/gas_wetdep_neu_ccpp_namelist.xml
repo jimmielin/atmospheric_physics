@@ -68,14 +68,8 @@
       List of gas species subject to Neu and Prather wet removal. Each entry
       must be a registered constituent present in the Henry's law table
       (chem_dep_data). An empty list disables the scheme.
-
-      CAM has no static default for this list: its build-namelist derives it
-      per mechanism (ChemNamelist.pm::get_gas_wetdep_list intersects the
-      mechanism species with mozart_master_gas_wetdep_list.xml).
-      The mechanism defaults below mirror the derived values of the matching
-      CAM compsets (ghg_mam4: FHISTC_LTso; trop_strat_mam5_t1s1: FHISTC_MTt1s)
-      and should be replaced by the same derivation at mechanism generation
-      time, so the lists cannot drift when a mechanism changes.
+      Mechanism defaults mirror CAM's ChemNamelist.pm intersection with
+      mozart_master_gas_wetdep_list.xml.
     </desc>
     <values>
       <value>''</value>

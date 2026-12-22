@@ -106,10 +106,6 @@
       If TRUE, weight rebinned coupler dust fluxes in the atmosphere by the
       Zender et al. (2003) soil erodibility factor (soil_erod_file).
       If FALSE, omit atmospheric soil erodibility weighting (e.g. Leung_2023).
-      Default FALSE: the CESM3 dust emission method (drv_flds_in
-      dust_emis_inparm) is Leung_2023, where CLM computes the complete dust
-      flux. A TRUE default silently zeroes dust when soil_erod_file is left
-      unset, which has no stamped default.
       Default: FALSE
     </desc>
     <values>

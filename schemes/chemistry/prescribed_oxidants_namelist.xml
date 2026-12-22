@@ -101,10 +101,9 @@
     </desc>
     <values>
       <value>oxid_1.9x2.5_L26_1850-2005_c091123.nc</value>
-      <!-- ghg_mam4 needs the HALONS invariant, which only the CMIP6
-           halons tracer_cnst file carries (CAM's hist/2000 use cases). -->
+      <!-- ghg_mam4 requires HALONS from the CMIP6 tracer_cnst file -->
       <value chem_mechanism="ghg_mam4">tracer_cnst_halons_3D_L70_1849-2015_CMIP6ensAvg_c180927.nc</value>
-      <!-- Full chemistry computes its oxidants; no prescribed file. -->
+      <!-- Full chemistry solves oxidants prognostically -->
       <value chem_mechanism="trop_strat_mam5_t1s1">UNSET</value>
     </values>
   </entry>
@@ -123,9 +122,6 @@
     <values>
       <value>'O3','OH','NO3','HO2'</value>
       <value chem_mechanism="ghg_mam4">'O3','OH','NO3','HO2','HALONS'</value>
-      <!-- Full chemistry solves O3/OH/NO3/HO2 prognostically; prescribing
-           them here would collide with the mechanism's advected
-           constituents at registration. -->
       <value chem_mechanism="trop_strat_mam5_t1s1">''</value>
     </values>
   </entry>
@@ -156,9 +152,6 @@
     </desc>
     <values>
       <value>CYCLICAL</value>
-      <!-- Transient runs read the oxidant time series directly; the oxidant
-           climatology files carry gap years, so interpolate missing months
-           (matches CAM's historical use cases). -->
       <value sim_type="historical">INTERP_MISSING_MONTHS</value>
     </values>
   </entry>
@@ -174,9 +167,7 @@
       non-zero for 'CYCLICAL' and 0 for all other types). Default: 2000
     </desc>
     <values>
-      <!-- CAM's base tracer_cnst_cycle_yr default -->
       <value>2000</value>
-      <!-- Historical runs use INTERP_MISSING_MONTHS (no cycle year) -->
       <value sim_type="historical">0</value>
     </values>
   </entry>
